@@ -12,6 +12,13 @@ test('Orthodox Easter: 2026 = 12 April, 2027 = 2 May, and other known years', ()
   expect(orthodoxEaster(1900)).toBe('1900-04-22');
 });
 
+test('Orthodox Easter outside 1900–2099 throws: the Julian–Gregorian difference is 13 days only in that range', () => {
+  for (const y of [1899, 2100]) expect(() => orthodoxEaster(y)).toThrow(RangeError);
+  expect(() => orthodoxEaster(2100)).toThrow(/1900.*2099/);
+  expect(() => holidayList(2100)).toThrow(RangeError);
+  expect(orthodoxEaster(2099)).toMatch(/^2099-0[45]-\d{2}$/);
+});
+
 test('holidayList: one row per date, named, Vinerea Mare / Paști / Rusalii at −2, 0, +1, +49, +50', () => {
   const y26 = holidayList(2026), y27 = holidayList(2027);
   expect(y26).toHaveLength(16); // Rusaliile (a doua zi) falls on 1 June 2026, Ziua Copilului: one row
