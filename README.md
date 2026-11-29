@@ -73,7 +73,7 @@ Aplicația este construită pe baza cerințelor din [docs/brief.md](file:///home
 
 - **Server:** Node.js cu TypeScript și Fastify, API RESTful modular; un singur repo cu npm workspaces (`server/`, `client/`, `shared/`), migrări SQL cu `node-pg-migrate`, fără ORM, teste Vitest pe un PostGIS real din `docker compose` ([D-031](file:///home/deny/proiect_web1/docs/agents/decisions/stack-and-tooling.md), D-023).
 - **Client:** React cu TypeScript (Vite), tokenii de design ca variabile CSS (din `docs/design/mocks/shared.css`, fără Tailwind), Leaflet.js cu OpenStreetMap și clustering de markere.
-- **Bază de date:** PostgreSQL cu extensia **PostGIS** (`geography(Point, 4326)` cu index spațial `GIST` pentru interogări instantanee `ST_DWithin` la 50m și `ST_Contains` pentru poligon).
+- **Bază de date:** PostgreSQL cu extensia **PostGIS** (`geography(Point, 4326)` cu index spațial `GIST` pentru interogări instantanee `ST_DWithin` la 50m și `ST_Covers` pentru poligon; `ST_Contains` nu există pentru `geography`).
 - **Procesare imagini:** `sharp` + `exifr` + `heic-convert` pe server:
   1. Extracția automată a coordonatelor GPS din metadatele EXIF ale fotografiilor (inclusiv formate `.heic` culese pe teren) ca sugestie de locație.
   2. Ștergerea completă a metadatelor EXIF (inclusiv GPS) înainte de salvarea publică.

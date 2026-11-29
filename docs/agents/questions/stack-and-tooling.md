@@ -44,6 +44,7 @@
 - **Context:** No account exists yet (owner, 2026-11-29). The app needs a Node.js server, a PostgreSQL database with PostGIS, a place for the photos that survives a redeploy, and SMTP for the emails (D-031, D-032).
 - **Proposed answer:** The simplest free set, not confirmed: **Render** (one web service for server and built client; its free instance sleeps after idle time and wakes in about a minute), **Neon** (free PostgreSQL with PostGIS), **Cloudflare R2** (free S3-compatible storage for the photos, as the free Render disk is wiped at each deploy) and **Brevo** (free SMTP, about 300 emails a day). Accounts to create: GitHub (exists), Render, Neon, Cloudflare and Brevo. The free plans and their limits are checked again on the day of the decision.
 - **Note (2026-11-29):** A `/health` endpoint is left for the deploy part (owner, scaffold plan).
+- **Note (2026-11-29):** The deploy runs `npm run db:migrate` before the server starts, and the server needs `docs/design/cartier.geojson` and `docs/design/strazi.geojson`: `loadGeo` (`server/src/db/geo.ts`) reads them from the repo (Bucata 3).
 
 ## Q-045 · How does the app choose between the light and the dark theme?
 - **Status:** answered

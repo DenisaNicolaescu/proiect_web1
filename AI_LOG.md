@@ -612,3 +612,42 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - ambele au teste, care au picat întâi și apoi au trecut;
     - în `docs/sustinere.md`, numele sărbătorilor sunt cele din cod, iar lista are și duminica Paștelui;
     - `BUILD-PLAN.md` notează că `docs/sustinere.md` există din Bucata 2 și cere ca validarea Bucăților 6 și 11 să limiteze intervalul de date.
+
+## Sesiunea 13 — 29 noiembrie 2026
+
+- **Data:** 2026-11-29
+- **Ce am cerut (What I asked):**  
+  Bucata 3 cu `/plan` și `/build`: schema bazei de date cu `node-pg-migrate`, adică poligonul cartierului, străzile și cele 14 categorii cu SLA.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu două întrebări:
+    - A1: cum ajung poligonul și străzile în bază, dacă migrările sunt în SQL, iar fișierele GeoJSON trebuie să rămână singura sursă;
+    - A2: în ce ordine apar categoriile cu același SLA și subcategoriile.
+  - După aprobare:
+    - prima migrare SQL, cu tabelele `neighbourhood_area`, `streets`, `categories` (SLA de la 1 la 260) și `subcategories`, plus cele 14 categorii și cele 53 de subcategorii;
+    - `loadGeo`, care încarcă cele două fișiere GeoJSON după migrări;
+    - `npm run db:migrate`;
+    - un setup de teste care anulează toate migrările și le rulează din nou la fiecare rulare.
+  - 11 teste noi, pe PostGIS-ul real.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul. La A1 am ales (a): fișierele se încarcă de `migrate`. La A2 am ales (a): SLA, apoi `id` (Q-046).
+  - Am confirmat PATTERN-001, Q-007 (rămâne deschisă) și Q-044 (are o notă nouă: deploy-ul rulează `db:migrate` și are nevoie de fișierele GeoJSON).
+  - Am corectat o afirmație: în PostGIS, `ST_Contains` merge doar pe `geometry`, iar pe `geography` se folosește `ST_Covers`. Am verificat-o în baza noastră: `function st_contains(geography, geography) does not exist`. Am cerut un test (punct înăuntru, punct în afară) și o corectură la D-002, pe care am aprobat-o și am confirmat-o din nou (`ST_Covers` pentru poligon, `ST_DWithin` pentru 50 m).
+  - Pe parcurs:
+    - `WITH ORDINALITY` nu merge pe o listă `VALUES`, așa că subcategoriile se inserează dintr-un singur `VALUES`, în ordinea Primăriei;
+    - `globalSetup` din Vitest nu primește `test.env`, așa că citește `TEST_DATABASE_URL` din configul proiectului;
+    - testele de refuz verifică acum codul erorii Postgres, pentru că la început treceau doar pentru că tabelul încă nu exista.
+  - PATTERN-008 e nou, `candidate`.
+
+  Verificări: `npm test`, `npm run typecheck`, `npm run build`, `npm run db:migrate` (rulat de două ori pe baza `sesizari`), testele mock-urilor (8) și `ledger-lint.py` trec. Commit pe `feat/db-schema`.
+
+- **Continuare (29 noiembrie 2026) — revizia PR #3 și corecturile ei:**  
+  - Am cerut trei revizii în paralel ale PR #3, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO. Nu au găsit probleme importante.
+  - Corecturi în același PR:
+    - `global-setup.ts` refuză să ruleze dacă baza din `TEST_DATABASE_URL` nu se termină în `_test`, pentru că anulează toate migrările din ea. Mesajul nu repetă URL-ul și nici parola. Testul a picat întâi, apoi a trecut. Am verificat de mână că un `TEST_DATABASE_URL` spre `sesizari`, setat din shell, e refuzat și baza de dezvoltare rămâne neatinsă;
+    - „Pista blocată” devine „Pistă blocată” în migrare, în `CATEGORY_TREE` din mock-uri și în testul schemei (am cerut eu schimbarea testului). Interview.md rămâne neschimbat. Corectura e notată în D-004, pe care am confirmat-o din nou;
+    - am notat în ARCHITECTURE.md și în PATTERN-008 că `streets.id` nu e stabil, pentru că `loadGeo` reinserează străzile. Niciun tabel nu se leagă de `streets.id`, iar sesizările păstrează strada ca text (D-014);
+    - migrarea a fost refăcută pe baza de dezvoltare (anulată și rulată din nou), ca să aibă noul nume. Migrarea nu era încă pe `main`.
+
+  Verificări: `npm test` (16 teste pe server), `npm run typecheck`, testele mock-urilor (8) și `ledger-lint.py` trec.

@@ -74,3 +74,34 @@ Termenul se încheie la sfârșitul zilei de vineri, 4 decembrie. Funcția inver
 npm test -w shared -- test/workdays.test.ts               # doar testele zilelor lucrătoare (13)
 npm test -w shared -- test/workdays.test.ts -t "Easter"   # doar testele cu Paștele
 ```
+
+## „Unde e aria cartierului și cum verifici că un punct e în ea?”
+
+**Răspunsul pe scurt.** Poligonul e desenat de mine în `docs/design/cartier.geojson`, fără zonă tampon (D-009), și e
+singura lui sursă. Migrarea SQL (`server/migrations/1764453600000_reference-tables.sql`) creează tabelul
+`neighbourhood_area`, cu un singur rând (`CHECK (id = 1)`) de tip `geography(Polygon, 4326)`. `loadGeo`
+(`server/src/db/geo.ts`) citește fișierul după migrări și pune rândul cu `ST_GeomFromGeoJSON`. La fel ajung cele 22 de
+străzi din `docs/design/strazi.geojson` (D-014). `npm run db:migrate` face ambii pași și poate rula de oricâte ori.
+
+**De ce `ST_Covers` și nu `ST_Contains`.** Coloana e `geography`, ca distanțele să iasă în metri (pentru cei 50 m de
+la duplicate). În PostGIS, `ST_Contains` există doar pentru `geometry`: pe `geography` dă eroarea
+`function st_contains(geography, geography) does not exist`. Pentru `geography` funcția potrivită e `ST_Covers(aria, punct)`,
+care acceptă și un punct aflat chiar pe margine.
+
+**Testele** (`server/test/schema.test.ts`, pe PostGIS-ul real din `docker compose`, D-023):
+
+| Ce dovedește | Testul |
+|---|---|
+| Poligonul din bază e identic cu fișierul (`ST_Equals`) și e un singur rând | `is exactly the polygon of cartier.geojson…`, `a second row is refused` |
+| Un punct din cartier e acoperit, unul din afară nu | `ST_Covers: a point inside the polygon is covered…` |
+| Cele 16 străzi din arie ating poligonul, cele 6 din jur nu | `the 16 streets of the area touch the polygon…` |
+| Cele 14 categorii au SLA-urile din D-004 și subcategoriile Primăriei | `the 14 categories, by SLA then id…` |
+| Un SLA de 0, de 261 sau cu zecimale e refuzat de bază (D-021) | `an SLA of … working days is refused` |
+| `migrate` rulat a doua oară nu schimbă nimic; un fișier greșit e refuzat și rândurile rămân | `running migrate again…`, `a GeoJSON file of the wrong shape…` |
+
+**Comenzile** (din rădăcina repo-ului, cu `npm run db:up` pornit):
+
+```bash
+npm test -w server -- test/schema.test.ts                 # testele schemei (11)
+npm run db:migrate                                         # aduce baza de dezvoltare la zi
+```
