@@ -651,3 +651,55 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - migrarea a fost refăcută pe baza de dezvoltare (anulată și rulată din nou), ca să aibă noul nume. Migrarea nu era încă pe `main`.
 
   Verificări: `npm test` (16 teste pe server), `npm run typecheck`, testele mock-urilor (8) și `ledger-lint.py` trec.
+
+## Sesiunea 14 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  Bucata 4 cu `/plan` și `/build`: modulul de poze, adică GPS citit, redimensionare, EXIF șters și HEIC.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu patru întrebări:
+    - A1: ce intră în bucată;
+    - A2: formatul pozelor scoase;
+    - A3: cu ce se testează HEIC, pentru că originalele nu erau pe mașina WSL;
+    - A4: cât înseamnă „10 MB”.
+  - După aprobare:
+    - `processPhoto` în `server/src/photos/photo.ts`: limitele din D-028, GPS-ul citit cu `exifr` din original, HEIC convertit cu `heic-convert`, rotirea după EXIF, apoi cu `sharp` o poză mare de cel mult 1280 px și o miniatură de 320 × 240, ambele JPEG fără EXIF;
+    - limitele `PHOTO_MAX_BYTES` și `PHOTO_TYPES` în `shared/`;
+    - 21 de teste noi. Pozele de test cu GPS se generează în test, deci nu se comite nicio poză cu GPS.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul. Răspunsurile mele:
+    - A1 (a): doar modulul; `POST /uploads` trece în Bucata 9;
+    - A2 (a): JPEG progresiv, calitate 80, fundal alb;
+    - A3 (a): am copiat cele 24 de originale `.heic` în `docs/field_photos/`, unde rămân ignorate de git;
+    - A4 (a): 10 × 1024 × 1024 octeți.
+  - Am confirmat D-028, D-033 și PATTERN-008. Q-044 rămâne deschisă.
+  - Pe parcurs:
+    - `sharp`, instalat din npm, nu citește HEIC, de aceea e nevoie de `heic-convert`. Pe de altă parte, `heic-convert` aplică deja rotația din HEIC: #01 are în EXIF „Rotate 90 CW”, iar după conversie iese în portret. Deci modulul nu o mai rotește încă o dată;
+    - am rulat modulul pe toate cele 24 de originale. 23 au trecut: GPS-ul se potrivește cu Field.md, au aceeași mărime ca pozele din mock-uri (960×1280) și nu mai au EXIF. **#23 are 13.013.325 de octeți și e refuzată** (`too_large`), deși e în seed. Asta e Q-047, deschisă pentru Bucata 5. #24 are 10.122.422 de octeți: trece cu 10 × 1024 × 1024, dar n-ar fi trecut cu 10.000.000;
+    - o poză HEIC durează 3–8 s;
+    - PATTERN-009 e nou, `candidate`.
+
+  Verificări: `npm test` (37 de teste pe server), `npm run typecheck`, `npm run build`, testele mock-urilor (8) și `ledger-lint.py` trec. Commit pe `feat/photos`.
+
+- **Continuare (30 noiembrie 2026) — D-028, Q-047 și PR-ul:**  
+  - Am aprobat schimbarea lui D-028 și am confirmat-o după editare. Acum D-028 spune explicit:
+    - 10 MB înseamnă 10 × 1024 × 1024 octeți;
+    - tipul se recunoaște după primii octeți ai fișierului;
+    - pozele servite sunt JPEG-uri progresive, la calitate 80, pe fundal alb, fără EXIF.
+  - Q-047 are răspunsul (a): seed-ul, care importă originalele mele, nu aplică limita de 10 MB. Toate celelalte verificări rămân. Răspunsul e notat și la Bucata 5 în `BUILD-PLAN.md`.
+  - La Bucata 9 din `BUILD-PLAN.md` am notat o limită în pixeli pentru HEIC la `POST /uploads`.
+  - N-am făcut merge local; am cerut push și un PR spre `main`.
+
+- **Continuare (30 noiembrie 2026) — revizia PR #4 și corecturile ei:**  
+  - Am cerut trei revizii în paralel ale PR #4, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO.
+    - Securitate și SEO & GEO: nicio problemă. Agentul de securitate a verificat el însuși că nici XMP-ul, nici ICC-ul, nici textul din PNG nu rămân în poze.
+    - Performanță: conversia HEIC trecea printr-un JPEG intermediar la calitate maximă, codat în JavaScript, care costa timp și memorie.
+  - Am aprobat schimbarea lui D-002 și am confirmat-o după editare: `heic-decode` dă pixelii direct lui `sharp`, iar `heic-convert` dispare.
+  - Condiția mea: am rulat din nou modulul pe toate cele 24 de originale, fiecare într-un proces separat, înainte și după schimbare.
+    - Dimensiunile, GPS-ul și lipsa EXIF-ului ies identic.
+    - Pe cele 23 de poze sub 10 MB, timpul mediu a scăzut de la 6,1 la 2,8 s (de la 140 la 63 s în total), iar memoria maximă a procesului de la 936 la 647 MB în medie și de la 1.143 la 693 MB la vârf.
+  - În `BUILD-PLAN.md`, la Bucata 9: `processPhoto` trebuie să întoarcă lățimea și înălțimea pozei mari, pentru `<img>`.
+  - Testele au rămas neschimbate și trec. Am corectat și README-ul: acolo scria `heic-convert` și „JPEG/WebP”, dar codul face doar JPEG.

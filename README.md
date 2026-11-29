@@ -74,10 +74,10 @@ Aplicația este construită pe baza cerințelor din [docs/brief.md](file:///home
 - **Server:** Node.js cu TypeScript și Fastify, API RESTful modular; un singur repo cu npm workspaces (`server/`, `client/`, `shared/`), migrări SQL cu `node-pg-migrate`, fără ORM, teste Vitest pe un PostGIS real din `docker compose` ([D-031](file:///home/deny/proiect_web1/docs/agents/decisions/stack-and-tooling.md), D-023).
 - **Client:** React cu TypeScript (Vite), tokenii de design ca variabile CSS (din `docs/design/mocks/shared.css`, fără Tailwind), Leaflet.js cu OpenStreetMap și clustering de markere.
 - **Bază de date:** PostgreSQL cu extensia **PostGIS** (`geography(Point, 4326)` cu index spațial `GIST` pentru interogări instantanee `ST_DWithin` la 50m și `ST_Covers` pentru poligon; `ST_Contains` nu există pentru `geography`).
-- **Procesare imagini:** `sharp` + `exifr` + `heic-convert` pe server:
+- **Procesare imagini:** `sharp` + `exifr` + `heic-decode` pe server (D-002):
   1. Extracția automată a coordonatelor GPS din metadatele EXIF ale fotografiilor (inclusiv formate `.heic` culese pe teren) ca sugestie de locație.
   2. Ștergerea completă a metadatelor EXIF (inclusiv GPS) înainte de salvarea publică.
-  3. Redimensionare și optimizare web (JPEG/WebP).
+  3. Redimensionare: JPEG progresiv, cel mult 1280 px pe latura lungă, și o miniatură de 320 × 240 (D-011, D-028).
   - Seed-ul trece prin același proces ca o poză încărcată (D-011); GPS-ul din EXIF doar verifică coordonatele din Field.md (abatere > 10 m oprește seed-ul). Fără originale, seed-ul folosește JPEG-urile fără EXIF din repo.
 - **Notificări prin email:** Un job în server rulează în fiecare minut și trimite fiecărui urmăritor un singur email la 5 minute după prima schimbare, cu toate schimbările din acel interval (primele 10 afișate, apoi „și încă N schimbări”), dintr-un tabel de schimbări netrimise ([D-020](file:///home/deny/proiect_web1/docs/agents/decisions/triage-and-workflow.md), D-032). În dezvoltare, emailurile ajung în Mailpit. Emailurile de cont (confirmare, resetare) sunt text simplu și pleacă imediat (D-026).
 - **Decizie:** [D-002](file:///home/deny/proiect_web1/docs/agents/decisions/stack-and-tooling.md#d-002--full-stack-technology-stack-nodejs-react-postgresqlpostgis).
