@@ -35,6 +35,7 @@
 - **Proposed answer:** A Playwright script against the Vite dev server, light and dark, saved to `docs/design/screens/<DS-id>.<light|dark>.png`. Not confirmed; no client exists yet.
 - **Answer:** The proposed answer, confirmed by the owner: Playwright against the Vite dev server, light and dark, at the smallest and largest size, saved to `docs/design/screens/<DS-id>.<light|dark>.png`. Set up in the first build part (the scaffold); the command goes in AGENTS.md section 2. The same Playwright run checks that every view has exactly one `<h1>` in every state (owner, 2026-11-29: the 84 "h1 count" warnings of the mock check came from a Node script that is not in the repo).
 - **Date:** 2026-11-29
+- **Note (2026-11-29):** Two sizes do not fit one name per theme: the file name is `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, with the words of the mocks' `marime` parameter; telefon is 320 px wide (the smallest Mobile width), desktop 1280 px (the mocks' desktop frame) (owner, scaffold plan).
 
 ## Q-044 · Where does the app run live, and which free accounts does the owner need?
 - **Status:** open
@@ -42,3 +43,12 @@
 - **Who answers:** project owner, before the deploy part
 - **Context:** No account exists yet (owner, 2026-11-29). The app needs a Node.js server, a PostgreSQL database with PostGIS, a place for the photos that survives a redeploy, and SMTP for the emails (D-031, D-032).
 - **Proposed answer:** The simplest free set, not confirmed: **Render** (one web service for server and built client; its free instance sleeps after idle time and wakes in about a minute), **Neon** (free PostgreSQL with PostGIS), **Cloudflare R2** (free S3-compatible storage for the photos, as the free Render disk is wiped at each deploy) and **Brevo** (free SMTP, about 300 emails a day). Accounts to create: GitHub (exists), Render, Neon, Cloudflare and Brevo. The free plans and their limits are checked again on the day of the decision.
+- **Note (2026-11-29):** A `/health` endpoint is left for the deploy part (owner, scaffold plan).
+
+## Q-045 · How does the app choose between the light and the dark theme?
+- **Status:** answered
+- **Blocks:** the theme of the client and the dark screenshots (Q-006)
+- **Who answers:** project owner
+- **Context:** No approved screen has a theme control; the tokens are declared on `[data-theme]` (`docs/design/mocks/shared.css`), so the map can keep the light values in both themes.
+- **Answer:** The app follows the system setting (`prefers-color-scheme`), without a button: a script sets `data-theme` on `<html>` from it and follows its changes. The screenshots emulate the theme.
+- **Date:** 2026-11-29

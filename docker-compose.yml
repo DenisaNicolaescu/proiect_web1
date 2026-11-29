@@ -1,0 +1,29 @@
+# Local services (D-023, D-031): PostgreSQL + PostGIS for the app and its tests, Mailpit for the emails (Q-003).
+# Values come from .env (copy .env.example). Ports listen on 127.0.0.1 only.
+services:
+  db:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Setează POSTGRES_USER în .env (vezi .env.example)}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Setează POSTGRES_PASSWORD în .env (vezi .env.example)}
+      POSTGRES_DB: sesizari
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Runs after the image's own 10_postgis.sh, which enables PostGIS in "sesizari"
+      - ./docker/initdb/20-test-db.sql:/docker-entrypoint-initdb.d/20-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d sesizari"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mail:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAIL_UI_PORT:-8025}:8025"
+
+volumes:
+  db-data:

@@ -12,6 +12,7 @@
 - PATTERN-004 · Sign-in returns to the screen it was opened from · approved
 - PATTERN-005 · Header menus are native <details> disclosures · approved
 - PATTERN-006 · Admin screens share their tabs and their "Nu ai acces" view · approved
+- PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows · candidate
 
 ---
 
@@ -25,7 +26,7 @@
 
 ## PATTERN-002 · Mocks share shared.css, shared.js and seed.js and are linked by URL
 - **Status:** approved
-- **Confirmed:** 2026-11-26
+- **Confirmed:** 2026-11-29
 - **Use when:** Drawing or changing any mock in `docs/design/mocks/`
 - **How:** Load `shared.css` before the mock's own `<style>`, and `seed.js` then `shared.js` before its script. Take the state from `mockState()`, render the bar with `mockBar()` and the header with `appbar()`, and link every other screen with `mockHref('<DS-id>', {…})`, which carries `rol`, `tema` and `marime`. A screen without a mock links to `index.html#<DS-id>`. Add the screen to `SCREENS` in `shared.js` with its registry status.
 - **Example:** `docs/design/mocks/DS-002.html`, `docs/design/mocks/DS-001.html`
@@ -67,4 +68,12 @@
 - **How:** Under the page's h1, `adminTabs('<DS-id>')` (`shared.js`) draws the tabs between the admin screens, the current one with `aria-current="page"` (styles `.admin-tabs` in `shared.css`); add the screen to `ADMIN_SCREENS`, so "Administrare" in the header stays marked on it. Every role but `admin` gets `noAccessView(true)`: "Nu ai acces la această pagină", "Pagina e doar pentru admini.", with the link to the map.
 - **Example:** `docs/design/mocks/DS-006.html`, `docs/design/mocks/DS-013.html`
 - **Why:** The owner asked for navigation between DS-006 and DS-013 from "Administrare" (2026-11-29); one helper keeps both screens the same.
+- **Source:** session · confidence medium
+
+## PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows
+- **Status:** candidate
+- **Use when:** A build part builds or changes a view in `client/`
+- **How:** Add `{ id: '<DS-id>', states: [{ name, path }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
+- **Example:** `client/screens.config.ts`, `scripts/screens.ts`, `client/test/tokens.test.ts`
+- **Why:** Q-006 asks for screenshots and the one-`<h1>` check of every view in every state; the mocks keep `shared.css` (PATTERN-002), so the client's copy needs a test.
 - **Source:** session · confidence medium
