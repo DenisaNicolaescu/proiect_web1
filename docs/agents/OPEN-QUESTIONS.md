@@ -39,6 +39,7 @@
 - Q-013 · How does a map pin carry its status name, as DESIGN.md requires? · _answered_
 - Q-015 · In what order is the list on DS-001? · _answered_
 - Q-032 · In what order are the lists of DS-009 (Sesizările mele)? · _answered_
+- Q-046 · In what order are the categories with the same SLA, and the subcategories? · _answered_
 
 ### [Reporting](questions/reporting.md)
 - Q-020 · Does a sesizare have a title, and who writes it? · _answered_

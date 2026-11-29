@@ -13,11 +13,13 @@
 - PATTERN-005 · Header menus are native <details> disclosures · approved
 - PATTERN-006 · Admin screens share their tabs and their "Nu ai acces" view · approved
 - PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows · candidate
+- PATTERN-008 · A schema change is a new SQL migration; the GeoJSON files are loaded by migrate, not copied · candidate
 
 ---
 
 ## PATTERN-001 · Plan-then-build workflow
 - **Status:** approved
+- **Confirmed:** 2026-11-29
 - **Use when:** Implementing any feature, refactor, or multi-line change
 - **How:** Create a plan using `/plan` outlining approach, affected files, tests, and risks; obtain user approval before executing `/build`
 - **Example:** `AGENTS.md:23`
@@ -76,4 +78,12 @@
 - **How:** Add `{ id: '<DS-id>', states: [{ name, path }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
 - **Example:** `client/screens.config.ts`, `scripts/screens.ts`, `client/test/tokens.test.ts`
 - **Why:** Q-006 asks for screenshots and the one-`<h1>` check of every view in every state; the mocks keep `shared.css` (PATTERN-002), so the client's copy needs a test.
+- **Source:** session · confidence medium
+
+## PATTERN-008 · A schema change is a new SQL migration; the GeoJSON files are loaded by migrate, not copied
+- **Status:** candidate
+- **Use when:** A build part adds or changes a table, or needs the polygon or the streets in the database
+- **How:** Add a file `server/migrations/<timestamp>_<name>.sql` with `-- Up Migration` and `-- Down Migration` (node-pg-migrate, D-031); never edit a migration already on `main`. Down undoes Up exactly: the tests' global setup (`server/test/global-setup.ts`) runs every Down, then every Up, on `sesizari_test` at each run. The rows of `neighbourhood_area` and `streets` are not written in SQL: `loadGeo` (`server/src/db/geo.ts`) reloads them from `docs/design/cartier.geojson` and `strazi.geojson` after the migrations, in one transaction; `npm run db:migrate` runs both. A point is inside the area with `ST_Covers(geom, point)` on geography: PostGIS has no `ST_Contains` for geography.
+- **Example:** `server/migrations/1764453600000_reference-tables.sql`, `server/src/db/migrate.ts`, `server/src/db/geo.ts`
+- **Why:** D-009 and D-014 (9) make the two files the only source, which a SQL file cannot read (answer A1 of the Bucata 3 plan, 2026-11-29); running Down at every test run keeps it working.
 - **Source:** session · confidence medium

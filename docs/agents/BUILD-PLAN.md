@@ -8,8 +8,8 @@
 | # | Bucata | Status |
 |---|---|---|
 | 1 | Scheletul: workspaces, TypeScript, Vitest, Docker cu PostGIS și Mailpit, variabile CSS, capturi Playwright | gata (PR #1) |
-| 2 | Funcția pentru zile lucrătoare (Paște ortodox, Rusalii, 1 Decembrie, sărbătorile din Codul muncii art. 139) — twist | gata (branch `feat/workdays`) |
-| 3 | Schema bazei de date (migrări node-pg-migrate): poligonul, străzile, 14 categorii cu SLA | |
+| 2 | Funcția pentru zile lucrătoare (Paște ortodox, Rusalii, 1 Decembrie, sărbătorile din Codul muncii art. 139) — twist | gata (PR #2) |
+| 3 | Schema bazei de date (migrări node-pg-migrate): poligonul, străzile, 14 categorii cu SLA | gata (branch `feat/db-schema`) |
 | 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | |
 | 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`) | |
 | 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2) | |

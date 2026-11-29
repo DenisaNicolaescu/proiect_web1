@@ -7,7 +7,7 @@
 
 ## Overview
 Civic issue map (P08), built in the parts of [BUILD-PLAN.md](BUILD-PLAN.md). One repo with npm workspaces (D-031): a React client, a Fastify server and a
-shared package, on PostgreSQL + PostGIS. Scaffold only so far: no endpoints and no views yet.
+shared package, on PostgreSQL + PostGIS. So far: the reference tables of the database (Bucata 3); no endpoints and no views yet.
 
 ```text
 [Browser: client/ (React + Vite)] <--HTTP--> [server/ (Fastify)] <--SQL--> [PostgreSQL + PostGIS]
@@ -18,7 +18,7 @@ shared package, on PostgreSQL + PostGIS. Scaffold only so far: no endpoints and 
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
 | Shared | `shared/` (`@proiect/shared`) | Code both sides use: working days in `src/workdays.ts` (D-024: `addWorkingDays`, `workingDaysBetween`, `holidayList`, `orthodoxEaster`, `bucharestDay`); types and street normalisation (D-014) come later | — |
-| Server | `server/` | `buildServer()` in `src/app.ts` (tests use `inject`), `src/index.ts` listens on `PORT` | Client, Database, SMTP |
+| Server | `server/` | `buildServer()` in `src/app.ts` (tests use `inject`), `src/index.ts` listens on `PORT`; `src/db/migrate.ts` runs the SQL migrations of `migrations/` and `src/db/geo.ts` loads the GeoJSON files (PATTERN-008) | Client, Database, SMTP |
 | Client | `client/` | React views built from the approved mocks; tokens and base styles in `src/styles/`; theme in `src/theme.ts` | Server |
 | Screenshots | `scripts/screens.ts`, `scripts/h1.ts` | Playwright on the Vite dev server for the views of `client/screens.config.ts` (Q-006) | Client |
 | Local services | `docker-compose.yml`, `docker/initdb/` | PostGIS (`sesizari`, `sesizari_test`) and Mailpit | Server |
@@ -33,8 +33,9 @@ shared package, on PostgreSQL + PostGIS. Scaffold only so far: no endpoints and 
 |---|---|---|---|
 | View state | Client memory | Client | Component state |
 | Theme | `data-theme` on `<html>` | Client | Follows `prefers-color-scheme` (Q-045) |
-| Persistence | PostgreSQL + PostGIS, volume `db-data` | Server | Schema comes with the migrations part (`node-pg-migrate`, D-031) |
-| Tests' data | Database `sesizari_test`, same instance | Server tests | D-023 |
+| Persistence | PostgreSQL + PostGIS, volume `db-data` | Server | `node-pg-migrate` (D-031), table `pgmigrations`. Tables: `neighbourhood_area` (one polygon, D-009), `streets` (22, D-014), `categories` (14, SLA 1–260, D-004, D-021), `subcategories` (53); their order is Q-046. Each build part adds its own migration |
+| Area and streets | `docs/design/cartier.geojson`, `docs/design/strazi.geojson` | Repo | The only source (D-009, D-014); `npm run db:migrate` reloads their rows |
+| Tests' data | Database `sesizari_test`, same instance | Server tests | D-023; `server/test/global-setup.ts` undoes and reruns every migration at each run |
 
 ## Configuration
 | Name | Where set | Used by | Notes |
@@ -45,7 +46,7 @@ shared package, on PostgreSQL + PostGIS. Scaffold only so far: no endpoints and 
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_UI_PORT` | `.env` | Server (later), docker compose | Mailpit (Q-003) |
 
 ## Build, deploy, runtime
-Local only: `npm run db:up`, `npm run dev:server`, `npm run dev:client` (AGENTS.md section 2). `npm run build`
+Local only: `npm run db:up`, `npm run db:migrate`, `npm run dev:server`, `npm run dev:client` (AGENTS.md section 2). `npm run build`
 builds the client; how the server runs in production is decided with the deploy part (Q-044).
 
 ## Boundaries

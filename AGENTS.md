@@ -96,6 +96,8 @@ npx playwright install chromium   # on WSL/Linux also: sudo npx playwright insta
 cp .env.example .env
 # PostGIS (dev "sesizari" + test "sesizari_test") and Mailpit (inbox: http://127.0.0.1:8025)
 npm run db:up                      # npm run db:down to stop
+# Schema: the SQL migrations of server/migrations, then the polygon and streets from docs/design/*.geojson (DATABASE_URL)
+npm run db:migrate
 # Run: server on PORT, client on the Vite dev server (two terminals)
 npm run dev:server
 npm run dev:client
@@ -114,7 +116,7 @@ node --test docs/design/mocks/tests/
 ```
 
 ## 3. Layout
-- `shared/` — code for client and server (D-031); `server/` — Fastify server; `client/` — React client
+- `shared/` — code for client and server (D-031); `server/` — Fastify server (SQL migrations in `server/migrations/`, run by `server/src/db/migrate.ts`); `client/` — React client
   (tokens in `client/src/styles/tokens.css`, a tested copy of the mocks' tokens; views to capture in `client/screens.config.ts`)
 - `scripts/` — the screenshot script and its `<h1>` check; `docker-compose.yml`, `docker/initdb/` — PostGIS and Mailpit
 - `docs/sustinere.md` — short answers for the project defence, with files and test commands

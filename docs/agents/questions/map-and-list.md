@@ -52,3 +52,11 @@
 - **Proposed answer:** The same as DS-001: newest first, by report date (Q-015).
 - **Answer:** Newest first, by report date, in both tabs (owner, 2026-11-29). Drawn in `docs/design/mocks/DS-009.html`.
 - **Date:** 2026-11-29
+
+## Q-046 · In what order are the categories with the same SLA, and the subcategories?
+- **Status:** answered
+- **Blocks:** the order of the categories and subcategories in the filters of DS-001, in DS-003, DS-004, DS-005 and DS-006, and their server query
+- **Who answers:** project owner
+- **Context:** The mocks order the categories by SLA, as in DS-001; ties keep the order of `CATEGORY_TREE` in `docs/design/mocks/shared.js` (e.g. Utilități, Trafic auto…, Fumat…, all at 5), and the subcategories keep Primăria's order (Interview.md). Asked in the Bucata 3 plan (A2).
+- **Answer:** Categories by SLA, then by `id`; subcategories by `id`. The migration inserts them in the order of `CATEGORY_TREE`, so the app shows the mocks' order; a category added later comes last among those with the same SLA. No position column (owner, 2026-11-29, option (a)).
+- **Date:** 2026-11-29
