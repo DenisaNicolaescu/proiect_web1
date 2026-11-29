@@ -10,6 +10,7 @@
 - PATTERN-002 · Mocks share shared.css, shared.js and seed.js and are linked by URL · approved
 - PATTERN-003 · A dialog mock opens over its origin screen and goes back to it · approved
 - PATTERN-004 · Sign-in returns to the screen it was opened from · approved
+- PATTERN-005 · Header menus are native <details> disclosures · approved
 
 ---
 
@@ -48,3 +49,12 @@
 - **Why:** The owner asked that after signing in the person goes back where they were (2026-11-27), as PATTERN-003 does for dialogs.
 - **Source:** interview · confidence medium
 
+
+## PATTERN-005 · Header menus are native <details> disclosures
+- **Status:** approved
+- **Confirmed:** 2026-11-29
+- **Use when:** A control in the app header of a mock opens a short list of links (the phone menu, the account menu)
+- **How:** `<details class="menu-wrap">` with the button as its `<summary>` (`btn` or `avatar`, with an `aria-label`) and a `<nav class="menu" aria-label="…">` of links, each at least `--size-touch` high; the current screen carries `aria-current="page"`; "Ieși din cont" is the last item (`.menu-out`). Built in `appbar()` (`shared.js`), styled in `shared.css`.
+- **Example:** `docs/design/mocks/shared.js` (`appbar`), `docs/design/mocks/DS-010.html`
+- **Why:** Keyboard and screen reader work without script; the same markup for the phone menu and the account menu.
+- **Source:** session · confidence medium

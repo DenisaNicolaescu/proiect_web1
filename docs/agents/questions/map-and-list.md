@@ -42,3 +42,12 @@
 - **Proposed answer:** Newest first, by report date. Split from Q-012, whose other half was answered.
 - **Answer:** Newest first, by report date. Confirmed with the approved DS-001 mock.
 - **Date:** 2026-11-26
+
+## Q-032 · In what order are the lists of DS-009 (Sesizările mele)?
+- **Status:** answered
+- **Blocks:** the order of "Raportate de mine" and "Urmărite" on DS-009, its server query
+- **Who answers:** project owner
+- **Context:** Q-015 answers the order for DS-001 only.
+- **Proposed answer:** The same as DS-001: newest first, by report date (Q-015).
+- **Answer:** Newest first, by report date, in both tabs (owner, 2026-11-29). Drawn in `docs/design/mocks/DS-009.html`.
+- **Date:** 2026-11-29

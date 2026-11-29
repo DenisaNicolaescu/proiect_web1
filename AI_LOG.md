@@ -283,3 +283,77 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 
 - **Continuare (27 noiembrie 2026) — PATTERN-004 aprobat:**  
   Am aprobat PATTERN-004: intrarea în cont se întoarce la ecranul de unde ai venit (`din`, `authReturn()` în `shared.js`). `python3 docs/agents/tools/ledger-lint.py` trece. Modificarea a fost salvată pe branch-ul `chore/pattern-004`, unită în `main` și trimisă pe GitHub.
+
+---
+
+## Sesiunea 8 — 29 noiembrie 2026
+
+- **Data:** 2026-11-29
+- **Ce am cerut (What I asked):**  
+  Mock-urile pentru DS-009 (sesizările mele), DS-010 (profil și notificări) și DS-014 (emailul de notificare grupat), cu statusul `draft`, doar cu tokenii din `DESIGN.md`, cu fișierele comune și regula de legare:
+  - **DS-009:** filele „Raportate de mine” și „Urmărite”; fiecare sesizare cu poză mică, #id, titlu, status, termen și persoane afectate, care deschide DS-002; „Raportată anonim” la autor; link spre sesizarea principală la una fuzionată; operatorul și adminul doar cu „Raportate de mine” (D-012); vizitatorul trimis la DS-007; contul neconfirmat cu mesajul de confirmare.
+  - **DS-010:** nume (cu sfatul „prenume și inițială”), email, schimbarea parolei (D-016), comutatorul pentru emailuri; pagina de dezabonare din email, fără cont, cu repornire.
+  - **DS-014:** un singur email pentru mai multe schimbări (status nou, rezolvată cu poza, respinsă cu motivul, redeschisă cu motivul, unită și unire anulată, Q-024), cu linkuri spre DS-002 și dezabonarea spre DS-010; variantele HTML și text simplu; tema întunecată a clienților de email.
+  
+  Pentru toate: stările de bază, light și dark, telefon și desktop; „Sesizările mele” din antet → DS-009, iconița de cont → DS-010.
+
+- **Ce am primit (What I received):**  
+  Trei mock-uri noi (`DS-009.html`, `DS-010.html`, `DS-014.html`). Asistentul mi-a pus trei întrebări, pe rând:
+  - **Q-029:** poate un cont confirmat să-și schimbe emailul din profil?
+  - **Q-030:** se poate șterge un cont?
+  - **Q-031:** ce face „un singur clic” la dezabonare: deschiderea linkului sau un buton în pagină? (Un scaner de linkuri poate deschide singur linkul.)
+  
+  A mai făcut:
+  - În antet, iconița de cont e acum un link spre DS-010. Pe telefon, butonul de meniu deschide un meniu (Hartă, Statistici, Sesizările mele, Contul meu sau Intră în cont), cu `<details>` (`shared.js`, `shared.css`).
+  - În mock-uri, contul cetățeanului e contul seed „Denisa N.”, ca în DS-002. Toate sesizările seed au același autor, așa că „Urmărite” are aceleași sesizări ca „Raportate de mine”.
+  - Operatorul și adminul văd „SLA” pe DS-009, ca pe DS-002.
+  - A înregistrat întrebările deschise: Q-032 (ordinea din DS-009; propunerea: cele mai noi întâi, ca pe DS-001), Q-033 (cât e valabil linkul de dezabonare), Q-034 (ce se întâmplă după a 10-a schimbare din 5 minute), Q-035 (dacă parola actuală greșită din DS-010 intră în limita de încercări).
+  - A pregătit două propuneri de decizie, din Q-029 și Q-031, care așteaptă aprobarea mea.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  Am decis următoarele:
+  - **Q-029:** emailul unui cont confirmat nu se schimbă. Contul neconfirmat păstrează „Schimbă adresa” (DS-007).
+  - **Q-030:** fără ștergerea contului în acest proiect; întrebarea rămâne deschisă.
+  - **Q-031:** linkul deschide o pagină cu un singur buton, „Oprește emailurile”, fără cont; după el, „Repornește emailurile”.
+  
+  `SCREENS` din `shared.js` (de unde își ia `index.html` lista) și `registry.yaml` sunt actualizate: DS-009, DS-010 și DS-014 sunt în `draft`.
+  
+  Verificări:
+  - Toate stările × rolurile × mărimile mock-urilor noi s-au randat cu Node (636 de randări, fără erori), la fel DS-004, DS-005, DS-007, DS-008 și DS-011 cu antetul nou.
+  - `python3 docs/agents/tools/ledger-lint.py` trece.
+  - Serverul local și browserul headless au fost refuzate de permisiuni, așa că nu există capturi de ecran.
+  
+  Verific mock-urile în browser înainte de commit; nimic nu e încă salvat într-un commit.
+
+- **Continuare (29 noiembrie 2026) — decizii și „Ieși din cont”:**  
+  Am decis următoarele:
+  - **D-018 și D-019 (aprobate):** emailul unui cont confirmat nu se schimbă și nu există ștergerea contului; dezabonarea se face cu un buton în pagină, fără cont.
+  - **Q-030 (rămâne deschisă):** e legată de dreptul la ștergere din GDPR; varianta pentru mai târziu e ștergerea cu anonimizare.
+  - **Q-032:** cele mai noi întâi, în ambele file din DS-009.
+  - **Q-033:** linkul de dezabonare nu expiră (un token unic pe utilizator; acțiunea cere oricum butonul din pagină).
+  - **Q-034:** emailul pleacă la 5 minute după prima schimbare, cu toate schimbările din interval; peste 10, arată primele 10 și „și încă N schimbări”, cu link spre DS-009.
+  - **Q-035:** parola actuală greșită pe DS-010 intră în aceeași limită ca la intrarea în cont (5 încercări în 10 minute).
+  - Am cerut „Ieși din cont” în DS-010 și în meniul de cont din antet, pe desktop și pe telefon, pentru toate rolurile cu cont.
+  
+  Ce s-a făcut:
+  - D-018 și D-019 sunt în ledger; Q-029–Q-035 au răspunsurile mele.
+  - Pe desktop, iconița de cont deschide acum un meniu: „Contul meu” (DS-010) și „Ieși din cont”. Pe telefon, „Ieși din cont” e ultimul în meniu. DS-010 are jos o secțiune „Ieși din cont”.
+  - DS-010: starea nouă „Prea multe încercări”; linkul de dezabonare nu mai are un termen deschis. DS-014: starea nouă „Peste 10 schimbări” (12 schimbări, primele 10 și „și încă 2 schimbări” → DS-009).
+  - Asistentul a înregistrat Q-036 (`investigating`): unde duce „Ieși din cont”. Propunerea: harta, ca vizitator, fără confirmare. A adăugat PATTERN-005 (`candidate`): meniurile din antet sunt `<details>`.
+  - Trei propuneri noi așteaptă aprobarea mea: D-020 (gruparea emailurilor, Q-034), o schimbare a D-019 (linkul nu expiră, Q-033) și o schimbare a D-016 (limita include parola actuală de pe DS-010, Q-035).
+  
+  Verificări: 1.794 de randări cu Node, fără erori (mock-urile noi și DS-004, DS-005, DS-007, DS-008, DS-011, DS-012 cu antetul nou); `ledger-lint.py` trece. Verific în browser înainte de commit; nimic nu e încă salvat într-un commit.
+
+- **Continuare (29 noiembrie 2026) — aprobări și confirmarea mock-urilor:**  
+  Am decis următoarele:
+  - **D-020 (aprobată):** emailul pleacă la 5 minute după prima schimbare, cu toate schimbările din interval; peste 10, primele 10 și „și încă N schimbări” → DS-009.
+  - **D-019 (modificată):** linkul de dezabonare nu expiră (un token pe utilizator).
+  - **D-016 (modificată):** parola actuală greșită de pe DS-010 intră în aceeași limită ca la intrarea în cont.
+  - **Q-036:** după „Ieși din cont” ajungi pe hartă ca vizitator, cu mesajul scurt „Ai ieșit din cont.” (5 secunde, ca „Bine ai revenit”).
+  - **PATTERN-005 (aprobat):** meniurile din antet sunt `<details>`.
+  - **DS-014:** motivele de exemplu (respingerea #10, redeschiderea #17), ora de primire și adresa de email din DS-010 sunt marcate „exemplu”, în ambele variante ale emailului.
+  - Mock-urile DS-009, DS-010 și DS-014 sunt confirmate (`approved`).
+  
+  Asistentul a mutat stilul mesajului scurt (`.toast`) din DS-007 în `shared.css`, a adăugat `signOutToast()` în `shared.js` și l-a apelat din DS-001.
+  
+  Verificări: 1.794 de randări cu Node, fără erori; DS-001–DS-003 trec verificarea de sintaxă (nu se pot randa fără browser); testul cu zilele lucrătoare trece (5 din 5); `ledger-lint.py` trece. Mesajul „Ai ieșit din cont.” pe DS-001 nu a fost văzut încă într-un browser. Am făcut commit, merge în `main` și push.

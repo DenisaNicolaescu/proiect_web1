@@ -175,6 +175,22 @@ a { color: var(--color-primary); }
 .btn:disabled { opacity: 1; background: var(--color-surface-elevated); color: var(--color-text-muted); border-color: var(--color-border); cursor: not-allowed; }
 .avatar { width: var(--size-touch); height: var(--size-touch); border-radius: var(--radius-full); border: 1px solid var(--color-border-input);
   background: var(--color-surface-elevated); color: var(--color-text); display: grid; place-items: center; }
+summary.avatar { list-style: none; cursor: pointer; }
+summary.avatar:hover { background: var(--color-primary-subtle); color: var(--color-primary); }
+summary.avatar[aria-current="page"] { border-color: var(--color-primary); background: var(--color-primary-subtle); color: var(--color-primary); }
+/* Phone menu (appbar): a native <details> disclosure */
+.menu-wrap { position: relative; }
+.menu-wrap > summary { list-style: none; }
+.menu-wrap > summary::-webkit-details-marker { display: none; }
+.menu-wrap[open] > summary { background: var(--color-primary-subtle); color: var(--color-primary); border-color: var(--color-primary); }
+.menu { position: absolute; right: 0; top: calc(100% + var(--space-1)); z-index: 10; display: grid; min-width: calc(var(--space-8) * 7); padding: var(--space-1);
+  background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.menu a { min-height: var(--size-touch); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-radius: var(--radius-md);
+  color: var(--color-text); text-decoration: none; font-size: var(--text-base); line-height: var(--lh-base); font-weight: 500; }
+.menu a:hover { background: var(--color-surface-elevated); }
+.menu a[aria-current="page"] { color: var(--color-primary); background: var(--color-primary-subtle); font-weight: 600; }
+.menu .menu-out { border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-md) var(--radius-md); margin-top: var(--space-1); }
+.menu-out .i { transform: scaleX(-1); }
 
 /* Badges: status bg + 1 px border in the status color + icon + name */
 .badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); min-height: calc(var(--lh-xs) + var(--space-2));
@@ -321,3 +337,14 @@ a { color: var(--color-primary); }
 .return-note .i { margin-top: calc(var(--space-1) / 2); }
 /* Honeypot (D-006): a field people never see; a bot that fills it is refused */
 .auth .hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ── A short message that closes by itself (--duration-message, Q-028): "Bine ai revenit" (DS-007), "Ai ieșit din cont." (Q-036) ── */
+.toast { position: sticky; top: var(--space-3); z-index: 2; margin: var(--space-3) var(--space-4) 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated); border: 1px solid var(--color-success); box-shadow: var(--shadow-md); color: var(--color-text); }
+.frame[data-size="desktop"] .toast { width: calc(var(--space-8) * 13); margin: var(--space-4) auto 0; }
+.toast-ico { color: var(--color-success); display: grid; }
+.toast-text { display: grid; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+/* Over a screen that keeps its own layout (the map, DS-001): floats under the header */
+.toast-float { position: absolute; z-index: 1100; top: calc(var(--size-touch) + var(--space-6)); left: 0; right: 0; }
+.frame[data-size="desktop"] .toast-float { top: calc(var(--size-touch) + var(--space-4)); }

@@ -31,3 +31,23 @@
 - **Rejected:** Respinsă only from în lucru; final closed statuses without reopening; no email at a merge; emailing the primary's followers at a merge; keeping the original SLA after a reopening.
 - **Evidence:** Q-023 and Q-024 answers (2026-11-27); user approval of the D-015 proposal with its two additions (2026-11-27); [brief.md](file:///home/deny/proiect_web1/docs/brief.md); `docs/design/mocks/DS-011.html`, `DS-012.html`.
 - **Source:** interview · confidence high
+
+## D-019 · The unsubscribe link opens a page with one button, without signing in
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** The unsubscribe link of the notification email (DS-014) opens a page of DS-010 that needs no sign-in, with one button, "Oprește emailurile"; opening the link alone changes nothing. After the button: "Am oprit emailurile de notificare" and "Repornește emailurile". It stops only the notification emails, the same as the switch on DS-010; the follows stay, and account emails (confirmation, password reset) still go out. The link does not expire: one token per user, the same in every email; "Linkul nu e valid" appears only for a token that does not exist (e.g. copied incompletely).
+- **Why:** The owner asked for one click without signing in; a page that stopped emails as soon as it opened could be triggered by link scanners (antivirus, company filters).
+- **Rejected:** Stopping the emails when the link is opened; asking to sign in first.
+- **Evidence:** Q-031 and Q-033 answers (2026-11-29); user approval of the D-019 proposal and of its change for Q-033 (2026-11-29); `docs/design/mocks/DS-010.html`, `DS-014.html`.
+- **Source:** interview · confidence high
+
+## D-020 · The notification email goes out 5 minutes after the first change
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** The grouping job sends a follower's notification email (DS-014) 5 minutes after the first change it holds, with every change of followed sesizări from that interval. Over 10 changes, the email shows the first 10 and "și încă N schimbări", with a link to "Urmărite" on DS-009; the subject counts all of them. Extends D-015.
+- **Why:** The brief asks for one notification for many changes (10 changes in 5 minutes); a window that starts at the first change keeps the delay at most 5 minutes, and a cap of 10 keeps the email short.
+- **Rejected:** A second email for the changes after the tenth; a fixed clock window.
+- **Evidence:** Q-034 answer (2026-11-29); user approval of the D-020 proposal (2026-11-29); [brief.md](file:///home/deny/proiect_web1/docs/brief.md); `docs/design/mocks/DS-014.html`.
+- **Source:** interview · confidence high

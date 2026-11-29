@@ -46,3 +46,41 @@
 - **Answer:** 5 seconds, paused while the pointer is over it or it has focus, plus × to close it at once. The duration is a DESIGN.md token, `--duration-message` (5 s).
 - **Date:** 2026-11-27
 
+
+## Q-029 · Can a confirmed account change its email address on DS-010?
+- **Status:** answered
+- **Blocks:** the Email section of DS-010
+- **Who answers:** project owner
+- **Context:** D-017 lets an unconfirmed account change its address from DS-007 and says that, once confirmed, the address does not change from DS-007. Nothing says whether the profile (DS-010) can change it.
+- **Answer:** No. On DS-010 the address of a confirmed account is shown as text, with "Confirmată" and the note that it can no longer change (one address, one account). An unconfirmed account keeps "Schimbă adresa", which opens DS-007 (D-017).
+- **Date:** 2026-11-29
+- **Recorded as:** D-018
+- **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-010.html`.
+
+## Q-030 · Can an account be deleted?
+- **Status:** open
+- **Blocks:** an account deletion action on DS-010, the server's handling of the sesizări, votes, comments and follows of a deleted account
+- **Who answers:** project owner
+- **Context:** No decision covers it; D-006 keeps the real author of a sesizare in the database. The brief does not ask for it.
+- **Proposed answer:** _none yet_. The owner's answer (2026-11-29): not in this project for now; the question stays open for later. DS-010 has no "Șterge contul".
+- **Note (2026-11-29):** Tied to the right to erasure in the GDPR (art. 17). The option for later is deletion with anonymisation: the account is removed, its sesizări and comments stay as "Cetățean anonim", its votes are kept and its address is freed (owner, 2026-11-29). Recorded by D-018.
+
+## Q-035 · Does a wrong current password on DS-010 count toward the sign-in attempt limit?
+- **Status:** answered
+- **Blocks:** the password change on DS-010, the server's attempt limit (D-016)
+- **Who answers:** project owner
+- **Context:** D-016 stops sign-in for 10 minutes after 5 wrong attempts in 10 minutes. Changing the password on DS-010 asks for the current one; nothing says whether wrong answers there count, or have their own limit.
+- **Answer:** Yes. A wrong current password on DS-010 counts toward the same limit as sign-in: 5 wrong attempts in 10 minutes → wait 10 minutes (D-016).
+- **Date:** 2026-11-29
+- **Recorded as:** D-016
+- **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-010.html` (state „Prea multe încercări”).
+
+## Q-036 · Where does "Ieși din cont" lead, and does it ask for confirmation?
+- **Status:** answered
+- **Blocks:** "Ieși din cont" on DS-010 and in the header's account menu, the end of the session on the server
+- **Who answers:** project owner
+- **Context:** The owner asked (2026-11-29) for "Ieși din cont" on DS-010 and in the header's account menu (desktop and phone), for every signed-in role. Nothing says where the person lands.
+- **Proposed answer:** It ends the session at once, without a confirmation (nothing is lost and signing in again is easy), and opens the map (DS-001) as vizitator.
+- **Answer:** It opens the map (DS-001) as vizitator, with the short message "Ai ieșit din cont.", which closes by itself after 5 seconds like "Bine ai revenit" (`--duration-message`, Q-028); no confirmation.
+- **Date:** 2026-11-29
+- **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-001.html` (`signOutToast()` in `shared.js`), linked from the header menu and `DS-010.html`.

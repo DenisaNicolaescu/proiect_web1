@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DS-010 · Profil și notificări (Cartierul Tineretului, Sibiu) · approved</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Tokens, mock bar, app header, messages, auth form: shared by every mock (DESIGN.md → Linking mocks) -->
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    /* DS-010 only. Tokens and shared parts (incl. the form fields of .auth): shared.css */
+    .frame[data-size="desktop"] .auth.profile { width: calc(var(--space-8) * 20); }
+    .sec-title { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; }
+    .value { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; overflow-wrap: anywhere; min-width: 0; }
+    .value strong { min-width: 0; overflow-wrap: anywhere; }
+    .chip { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600;
+      padding: 0 var(--space-2); min-height: calc(var(--lh-xs) + var(--space-2)); border-radius: var(--radius-sm); border: 1px solid; white-space: nowrap; }
+    .chip .i { width: var(--space-3); height: var(--space-3); }
+    .chip-ok { color: var(--color-success); background: var(--color-success-bg); border-color: var(--color-success); }
+    .chip-wait { color: var(--color-text-muted); background: var(--color-surface-elevated); border-color: var(--color-border-input); }
+    .msg .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    /* Switch: the state is in its text ("Pornite" / "Oprite") and in the knob's position, never in color alone */
+    .switch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; width: 100%; min-height: var(--size-touch);
+      padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--color-surface);
+      color: var(--color-text); text-align: left; }
+    .switch:hover { background: var(--color-surface-elevated); }
+    .switch:disabled { cursor: not-allowed; background: var(--color-surface-elevated); color: var(--color-text-muted); }
+    .sw-label { display: grid; font-weight: 600; min-width: 0; }
+    .sw-label small { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 400; color: var(--color-text-muted); }
+    .sw-end { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+    .track { position: relative; width: calc(var(--space-8) + var(--space-3)); height: var(--space-6); border-radius: var(--radius-full); flex: none;
+      background: var(--color-surface-elevated); border: 1px solid var(--color-border-input); }
+    .knob { position: absolute; top: calc(var(--space-1) - 1px); left: var(--space-1); width: var(--space-4); height: var(--space-4); border-radius: var(--radius-full);
+      background: var(--color-border-input); }
+    .switch[aria-checked="true"] .track { background: var(--color-primary); border-color: var(--color-primary); }
+    .switch[aria-checked="true"] .knob { left: auto; right: var(--space-1); background: var(--color-on-primary); }
+    .switch[aria-checked="true"] .sw-end { color: var(--color-primary); }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- Mock controls (not part of the screen): shared.js → mockBar() -->
+  <header class="mock-bar" id="mock-bar" aria-label="Comenzi mock"></header>
+
+  <main class="stage">
+    <div class="frame-scroll"><div class="frame" id="frame"></div></div>
+    <aside class="notes" id="notes"></aside>
+  </main>
+
+  <script src="seed.js"></script>
+  <script src="shared.js"></script>
+  <script>
+    /* ── Data ─────────────────────────────────────────────────────────────
+       The signed-in account is the seed account (SEED_AUTHOR), as on DS-009; the email is an example value.
+       D-018: the email of a confirmed account does not change; no account deletion in this project (Q-030 open).
+       D-019: the unsubscribe link opens a page with one button, "Oprește emailurile", without signing in; the link does not expire (Q-033).
+       Q-035: a wrong current password counts toward the sign-in limit of D-016 (5 in 10 minutes → wait 10 minutes).
+       "Ieși din cont": every signed-in role, here and in the header menu; it opens the map as vizitator with "Ai ieșit din cont." (Q-036).
+       Password rule: D-016 (at least 8 characters, not a very common one). */
+    const STATES = [['profil', 'Profil'], ['salvat', 'Succes: nume salvat'], ['gol', 'Eroare: nume gol'], ['parola-gresita', 'Eroare: parola actuală'], ['parola-blocata', 'Prea multe încercări'],
+      ['parola-slaba', 'Eroare: parolă slabă'], ['parola-ok', 'Succes: parolă schimbată'], ['loading', 'Încărcare'], ['error', 'Eroare la salvare'],
+      ['dezabonare', 'Dezabonare'], ['dezabonare-eroare', 'Dezabonare: eroare'], ['dezabonat', 'Dezabonare: succes'], ['repornit', 'Emailuri repornite'],
+      ['link-invalid', 'Dezabonare: link invalid'], ['long', 'Text lung']];
+    const ROLES = ['vizitator', 'cetatean', 'neconfirmat', 'operator', 'admin'];
+    const S = mockState({ state: 'profil', role: 'cetatean', size: 'phone', theme: 'light' }, { roles: ROLES, states: STATES.map(x => x[0]) });
+    const UNSUB = ['dezabonare', 'dezabonare-eroare', 'dezabonat', 'repornit', 'link-invalid']; // the page of the email link: no sign-in
+    const EX = { name: SEED_AUTHOR, email: 'cont.seed@exemplu.ro',
+      longName: 'Maria-Magdalena Constantinescu-Dumitrescu', longEmail: 'maria-magdalena.constantinescu-dumitrescu@asociatia-proprietarilor-tineretului.ro' };
+    S.notif = true; S.notifMsg = ''; S.showPw = false; S.resent = false; S.busy = '';
+    const op = () => triageRole(S.role);
+    const unconfirmed = () => S.role === 'neconfirmat';
+    const long = () => S.state === 'long';
+
+    /* ── Parts ───────────────────────────────────────────────────────────── */
+    function field({ id, label, type = 'text', value = '', auto, hint, error, top = '', disabled = false }) {
+      const desc = error ? `${id}-err` : hint ? `${id}-h` : '';
+      const pw = type === 'password';
+      const input = `<input class="input" id="${id}" name="${id}" type="${pw && S.showPw ? 'text' : type}" value="${value}" autocomplete="${auto}"
+        ${error ? 'aria-invalid="true"' : ''} ${desc ? `aria-describedby="${desc}"` : ''} ${S.busy || disabled ? 'disabled' : ''}>`;
+      const box = pw ? `<div class="pw">${input}<button type="button" class="btn btn-secondary btn-sm" data-act="showpw" aria-pressed="${S.showPw}" aria-controls="${id}"
+          aria-label="${S.showPw ? 'Ascunde' : 'Arată'} parola">${ic('i-confirmata')}${S.showPw ? 'Ascunde' : 'Arată'}</button></div>` : input;
+      return `<div class="field"><div class="field-top"><label for="${id}">${label}</label>${top}</div>${box}
+        ${error ? `<p class="field-error" id="${id}-err">${ic('i-alert')}<span>${error}</span></p>` : hint ? `<p class="hint" id="${id}-h">${hint}</p>` : ''}</div>`;
+    }
+    const ok = (title, text) => `<div class="msg msg-success" role="status"><div class="msg-title">${ic('i-rezolvata')}${title}</div>${text ? `<p>${text}</p>` : ''}</div>`;
+    const busyBtn = label => `<button class="btn btn-primary btn-block" disabled aria-busy="true">${ic('i-hourglass')}${label}</button>`;
+
+    function nameCard() {
+      const st = S.state;
+      const err = st === 'gol' && 'Scrie un nume. Poate fi doar prenumele și inițiala, de ex. „Ana P.”.';
+      const saveErr = st === 'error' ? `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-alert')}Nu am putut salva numele</div>
+          <p>Verifică-ți conexiunea la internet și încearcă din nou. Numele scris a rămas în câmp.</p></div>` : '';
+      return `<section class="auth-card" aria-labelledby="name-h"><h2 class="sec-title" id="name-h">Numele tău</h2>
+        <form class="auth-form" novalidate onsubmit="return false">
+          ${field({ id: 'name', label: 'Nume', auto: 'name', value: st === 'gol' ? '' : long() ? EX.longName : EX.name, error: err,
+            hint: 'Apare la sesizările și comentariile tale. Poți folosi doar prenumele și inițiala, de ex. „Ana P.”. Poți raporta și anonim.' })}
+          ${saveErr}${st === 'salvat' ? ok('Am salvat numele', 'De acum apare așa la sesizările și comentariile tale.') : ''}
+          ${S.busy === 'name' ? busyBtn('Se salvează…') : `<button class="btn btn-primary btn-block" data-act="save-name">${ic(st === 'error' ? 'i-refresh' : 'i-rezolvata')}${st === 'error' ? 'Încearcă din nou' : 'Salvează numele'}</button>`}</form></section>`;
+    }
+
+    function emailCard() {
+      const email = long() ? EX.longEmail : EX.email;
+      const body = unconfirmed()
+        ? `<p class="value"><strong>${email}</strong>${exTag()}<span class="chip chip-wait">${ic('i-clock')}Neconfirmată</span></p>
+          ${S.resent ? ok('Ți-am trimis din nou emailul', 'Linkul vechi nu mai e valabil: deschide-l pe cel nou. Poți cere altul peste 60 de secunde.')
+            : '<p class="hint">Deschide linkul de confirmare din email (valabil 24 de ore). Până atunci nu poți raporta, vota, comenta sau urmări sesizări.</p>'}
+          <div class="btns" style="display:grid; gap: var(--space-2)">${S.resent ? `<button class="btn btn-secondary btn-block" disabled>${ic('i-hourglass')}Poți retrimite peste 60 de secunde</button>`
+            : `<button class="btn btn-secondary btn-block" data-act="resend">${ic('i-refresh')}Retrimite emailul</button>`}
+            <a class="btn btn-secondary btn-block" href="${mockHref('DS-007', { stare: 'schimba', din: 'DS-010' })}">${ic('i-mail')}Schimbă adresa</a></div>`
+        : `<p class="value"><strong>${email}</strong>${exTag()}<span class="chip chip-ok">${ic('i-rezolvata')}Confirmată</span></p>
+          <p class="hint">${ic('i-lock')} Adresa confirmată nu se mai poate schimba: o adresă are un singur cont.</p>`;
+      return `<section class="auth-card" aria-labelledby="email-h"><h2 class="sec-title" id="email-h">Email</h2>${body}</section>`;
+    }
+
+    function passwordCard() {
+      const st = S.state;
+      const wrong = st === 'parola-gresita' && `Parola actuală nu e corectă. Dacă nu o mai știi, <a href="${mockHref('DS-008', { din: 'DS-010' })}">alege una nouă</a>. După 5 încercări greșite în 10 minute, va trebui să aștepți 10 minute.`;
+      const locked = st === 'parola-blocata';
+      const lockMsg = locked ? `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-lock')}Prea multe încercări</div>
+          <p>Ai scris greșit parola actuală de 5 ori în 10 minute, așa că am oprit schimbarea parolei și intrarea în cont pentru 10 minute. Așa îți protejăm contul.</p>
+          <p>Încearcă din nou peste 10 minute sau <a href="${mockHref('DS-008', { din: 'DS-010' })}">alege o parolă nouă</a>.</p></div>` : '';
+      const weak = st === 'parola-slaba' && 'Parola nouă are doar 6 caractere. Alege una de cel puțin 8.';
+      const forgot = `<a class="btn-link" href="${mockHref('DS-008', { din: 'DS-010' })}">Am uitat parola</a>`;
+      const done = st === 'parola-ok';
+      return `<section class="auth-card" aria-labelledby="pw-h"><h2 class="sec-title" id="pw-h">Parola</h2>
+        <form class="auth-form" novalidate onsubmit="return false">
+          ${field({ id: 'pw-current', label: 'Parola actuală', type: 'password', auto: 'current-password', value: st === 'parola-gresita' || locked || done ? '' : 'parola-exemplu', error: wrong, top: forgot, disabled: locked })}
+          ${field({ id: 'pw-new', label: 'Parola nouă', type: 'password', auto: 'new-password', value: st === 'parola-slaba' ? 'sibiu1' : done || locked ? '' : 'parola-noua-exemplu', error: weak, disabled: locked,
+            hint: 'Cel puțin 8 caractere. Nu folosi o parolă foarte des întâlnită, ca „12345678”.' })}
+          ${done ? ok('Am schimbat parola', 'Folosește parola nouă data viitoare când intri în cont.') : ''}
+          ${lockMsg}${locked ? `<button class="btn btn-primary btn-block" disabled>${ic('i-lock')}Încearcă din nou peste 10 minute</button>`
+            : S.busy === 'pw' ? busyBtn('Se schimbă parola…') : `<button class="btn btn-primary btn-block" data-act="save-pw">${ic('i-lock')}Schimbă parola</button>`}</form></section>`;
+    }
+
+    function notifCard() {
+      const head = `<h2 class="sec-title" id="notif-h">Notificări prin email</h2>`;
+      if (op()) return `<section class="auth-card" aria-labelledby="notif-h">${head}
+        <p>${ic('i-triage')} Ca ${S.role === 'admin' ? 'admin' : 'operator'} nu urmărești sesizări, așa că nu primești emailuri de notificare. Le vezi pe toate în <a href="${mockHref('DS-004')}">coada de triaj</a>.</p></section>`;
+      const on = S.notif && !unconfirmed();
+      const sw = `<button type="button" class="switch" role="switch" aria-checked="${on}" data-act="notif" aria-describedby="notif-hint" ${unconfirmed() ? 'disabled' : ''}>
+          <span class="sw-label">Emailuri când se schimbă sesizările urmărite<small>Status nou, rezolvare, respingere, redeschidere, unire</small></span>
+          <span class="sw-end">${unconfirmed() ? ic('i-lock') : ''}${on ? 'Pornite' : 'Oprite'}<span class="track" aria-hidden="true"><span class="knob"></span></span></span></button>`;
+      const hint = unconfirmed() ? 'Confirmă-ți emailul ca să poți urmări sesizări și primi emailuri.'
+        : 'Strângem toate schimbările din 5 minute într-un singur email, ca să nu primești câte unul pentru fiecare. Sesizările rămân urmărite și când emailurile sunt oprite.';
+      return `<section class="auth-card" aria-labelledby="notif-h">${head}${sw}<p class="hint" id="notif-hint">${hint}</p>
+        ${S.notifMsg ? `<p class="hint" role="status">${ic('i-rezolvata')} ${S.notifMsg}</p>` : ''}</section>`;
+    }
+
+    function profile() {
+      if (S.state === 'loading') {
+        const sk = (w, h = 'var(--space-3)') => `<span class="sk" style="display:block; width:${w}; height:${h}"></span>`;
+        return `<p class="loading-note" role="status">${ic('i-hourglass')}Se încarcă profilul…</p>
+          ${[1, 2, 3].map(() => `<div class="auth-card" aria-hidden="true">${sk('40%', 'var(--space-4)')}${sk('100%', 'var(--size-touch)')}${sk('70%')}</div>`).join('')}`;
+      }
+      const out = `<section class="auth-card" aria-labelledby="out-h"><h2 class="sec-title" id="out-h">Ieși din cont</h2>
+          <p class="hint">Pe acest dispozitiv. Ca să intri din nou, ai nevoie de email și parolă.</p>
+          <a class="btn btn-secondary btn-block" href="${mockHref('DS-001', SIGN_OUT)}">${ic('i-login')}Ieși din cont</a></section>`;
+      return `<h1 class="auth-title">Contul meu</h1>${nameCard()}${emailCard()}${passwordCard()}${notifCard()}${out}`;
+    }
+
+    /* The page the unsubscribe link of DS-014 opens: no sign-in, one button. */
+    function unsubscribe() {
+      const st = S.state;
+      const head = (icon, cls, title) => `<span class="auth-ico ${cls}">${ic(icon, 'i-lg')}</span><h1 class="auth-title">${title}</h1>`;
+      const toProfile = `<a class="btn btn-ghost btn-block" href="${signedInRole(S.role) ? mockHref('DS-010') : mockHref('DS-007', { din: 'DS-010' })}">${ic('i-user')}Mergi la contul tău</a>`;
+      if (st === 'link-invalid') return `${head('i-alert', 'bad', 'Linkul de dezabonare nu e valid')}
+        <p>Nu am recunoscut linkul. Poate s-a copiat doar o parte din el.</p>
+        <p class="hint">Deschide linkul din cel mai recent email sau intră în cont și oprește emailurile din profil.</p>
+        <div class="btns"><a class="btn btn-primary btn-block" href="${mockHref('DS-007', { din: 'DS-010' })}">${ic('i-login')}Intră în cont</a>
+          <a class="btn btn-ghost btn-block" href="${mockHref('DS-001')}">${ic('i-map')}Mergi la hartă</a></div>`;
+      if (st === 'dezabonat') return `${head('i-rezolvata', 'ok', 'Am oprit emailurile de notificare')}
+        <p>Nu mai primești emailuri când se schimbă sesizările pe care le urmărești. Sesizările rămân urmărite.</p>
+        <p class="hint">Te-ai răzgândit? Le poți reporni de aici sau oricând din profil.</p>
+        <div class="btns">${S.busy === 'resub' ? `<button class="btn btn-secondary btn-block" disabled aria-busy="true">${ic('i-hourglass')}Se repornesc…</button>`
+          : `<button class="btn btn-secondary btn-block" data-act="resub">${ic('i-bell')}Repornește emailurile</button>`}${toProfile}</div>`;
+      if (st === 'repornit') return `${head('i-bell', 'ok', 'Am repornit emailurile')}
+        <p>Primești din nou un email când se schimbă sesizările pe care le urmărești.</p>
+        <div class="btns"><a class="btn btn-secondary btn-block" href="${mockHref('DS-001')}">${ic('i-map')}Mergi la hartă</a>${toProfile}</div>`;
+      const err = st === 'dezabonare-eroare' ? `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-alert')}Nu am putut opri emailurile</div>
+          <p>Nu s-a schimbat nimic. Verifică-ți conexiunea la internet și apasă din nou butonul.</p></div>` : '';
+      return `${head('i-mail', '', 'Oprești emailurile de notificare?')}
+        <p>Nu vei mai primi emailuri când se schimbă sesizările pe care le urmărești. Sesizările rămân urmărite.</p>
+        <p class="hint">Emailurile despre cont (confirmarea adresei, parola nouă) vin în continuare.</p>${err}
+        <div class="btns">${S.busy === 'unsub' ? `<button class="btn btn-primary btn-block" disabled aria-busy="true">${ic('i-hourglass')}Se opresc emailurile…</button>`
+          : `<button class="btn btn-primary btn-block" data-act="unsub">${ic(err ? 'i-refresh' : 'i-x')}${err ? 'Încearcă din nou' : 'Oprește emailurile'}</button>`}
+          <a class="btn btn-ghost btn-block" href="${mockHref('DS-001')}">Nu, păstrează-le</a></div>`;
+    }
+
+    function content() {
+      const shell = (inner, cls = '') => `<div class="app">${appbar(S, { current: 'DS-010', brandH1: false })}<div class="page"><div class="auth ${cls}">${inner}</div></div></div>`;
+      if (UNSUB.includes(S.state)) return shell(`<div class="auth-card" role="status">${unsubscribe()}</div>`);
+      if (S.role === 'vizitator') return shell(`<div class="auth-card" role="status"><span class="auth-ico">${ic('i-login', 'i-lg')}</span>
+          <h1 class="auth-title">Intră în cont ca să-ți vezi profilul</h1><p class="auth-sub">Te ducem la intrarea în cont, iar apoi te întorci aici.</p>
+          <a class="btn btn-primary btn-block" href="${mockHref('DS-007', { din: 'DS-010' })}">${ic('i-login')}Intră în cont</a></div>`);
+      return shell(profile(), 'profile');
+    }
+
+    /* ── Notes ───────────────────────────────────────────────────────────── */
+    const STATE_NOTES = {
+      profil: 'Profilul: nume (cu sfatul „prenume și inițială”, ca în DS-007), emailul (nu se schimbă după confirmare, D-018), parola (cea actuală și cea nouă, regula D-016), comutatorul pentru emailurile de notificare. Apasă comutatorul: se salvează pe loc, cu un mesaj scurt.',
+      salvat: 'Numele s-a salvat: mesaj de succes sub câmp.',
+      gol: 'Numele e gol după „Salvează numele”: câmpul spune ce lipsește.',
+      'parola-gresita': 'Parola actuală e greșită: câmpul se golește, mesajul oferă „alege una nouă” (DS-008, cu <code>din=DS-010</code>) și spune limita: încercările greșite de aici intră în aceeași limită ca la intrarea în cont (Q-035, D-016).',
+      'parola-blocata': 'A 5-a parolă actuală greșită în 10 minute: schimbarea parolei și intrarea în cont se opresc 10 minute, ca în DS-007 (Q-035). Câmpurile și butonul sunt blocate; „alege o parolă nouă” rămâne activ.',
+      'parola-slaba': 'Parola nouă e prea scurtă (exemplu: 6 caractere). Pentru o parolă foarte des folosită, mesajul e cel din DS-007.',
+      'parola-ok': 'Parola s-a schimbat: câmpurile se golesc, mesaj de succes.',
+      loading: 'Se încarcă profilul: scheletele păstrează forma cardurilor.',
+      error: 'Eroare de conexiune la salvarea numelui: nimic nu s-a schimbat, textul rămâne în câmp, butonul devine „Încearcă din nou”.',
+      dezabonare: 'Pagina la care duce linkul „Oprește emailurile” din DS-014, fără autentificare (vezi rolul Vizitator). Un singur clic pe „Oprește emailurile” (răspunsul tău: buton în pagină, ca un scaner de linkuri să nu dezaboneze singur). Apasă-l ca să vezi succesul.',
+      'dezabonare-eroare': 'Oprirea nu a reușit (conexiune): nimic nu s-a schimbat, același buton reîncearcă.',
+      dezabonat: 'Emailurile sunt oprite: „Repornește emailurile” le pornește la loc, fără cont. „Mergi la contul tău” cere intrarea în cont dacă nu ești în cont.',
+      repornit: 'Emailurile au pornit din nou.',
+      'link-invalid': 'Un link de dezabonare stricat (copiat incomplet): ce s-a întâmplat și ce poți face. Linkul nu expiră (un token pe utilizator, Q-033); „nu e valid” apare doar pentru un link care nu există.',
+      long: 'Text lung: un nume și o adresă de email foarte lungi se rup pe rânduri, fără derulare pe orizontală.',
+    };
+    function notes() {
+      return `<h2>Note pentru revizuire</h2>
+        <p><strong>Stare:</strong> ${STATE_NOTES[S.state]}</p>
+        <h3>Pe roluri</h3>
+        <ul><li><strong>Vizitator</strong>: profilul îl trimite la DS-007 (<code>din=DS-010</code>, PATTERN-004). Pagina de dezabonare merge fără cont.</li>
+          <li><strong>Cont neconfirmat</strong> (D-017): adresa e „Neconfirmată”, cu „Retrimite emailul” și „Schimbă adresa” (DS-007); comutatorul e blocat.</li>
+          <li><strong>Operator și admin</strong> (D-012): fără comutator; nu urmăresc, deci nu primesc emailuri de notificare.</li></ul>
+        <h3>Reguli aplicate</h3>
+        <ul><li>D-018: adresa unui cont confirmat nu se schimbă; fără ștergerea contului în acest proiect (Q-030 rămâne deschisă: dreptul la ștergere din GDPR, mai târziu cu anonimizare).</li>
+          <li>D-019: dezabonarea, cu un buton, fără cont; linkul nu expiră (Q-033).</li>
+          <li>„Ieși din cont”, pentru toate rolurile cu cont: aici, jos, și în meniul de cont din antet; duce la hartă ca vizitator, cu mesajul scurt „Ai ieșit din cont.”, care se închide singur după 5 secunde, ca „Bine ai revenit” (Q-036).</li>
+          <li>D-016: parola nouă are cel puțin 8 caractere și nu e una foarte des folosită.</li>
+          <li>Comutatorul oprește doar emailurile; urmăririle rămân (ca în D-012 pentru rolurile care nu primesc emailuri).</li>
+          <li>Antetul: iconița de cont (desktop) și „Contul meu” din meniul de pe telefon duc aici.</li></ul>
+        <h3>Valori care nu sunt tokeni</h3>
+        <ul><li>Ramele de dispozitiv, bordurile de 1 px; lățimea paginii pe desktop: <code>calc(var(--space-8) * 20)</code>; comutatorul: <code>calc(var(--space-8) + var(--space-3))</code> × <code>--space-6</code>.</li></ul>
+        <p class="muted" style="margin-top: var(--space-4)">Datele: numele e al contului seed; adresa de email e un exemplu și nu intră în seed.</p>`;
+    }
+
+    /* ── Render ──────────────────────────────────────────────────────────── */
+    function render() {
+      syncBar(S);
+      syncUrl(S);
+      const frame = document.getElementById('frame');
+      frame.dataset.size = S.size;
+      frame.innerHTML = content();
+      document.getElementById('notes').innerHTML = notes();
+    }
+
+    let timer;
+    const later = fn => { clearTimeout(timer); timer = setTimeout(() => { fn(); S.busy = ''; render(); }, 1000); };
+    document.addEventListener('click', e => {
+      const ctl = e.target.closest('[data-ctl] button');
+      if (ctl) { clearTimeout(timer); S[ctl.parentElement.dataset.ctl] = ctl.dataset.v; S.busy = ''; S.resent = false; S.notifMsg = ''; S.notif = true; return render(); }
+      const act = e.target.closest('[data-act]');
+      if (!act) return;
+      const a = act.dataset.act;
+      if (a === 'showpw') S.showPw = !S.showPw;
+      if (a === 'resend') S.resent = true;
+      if (a === 'notif') { S.notif = !S.notif; S.notifMsg = S.notif ? 'Am pornit emailurile de notificare.' : 'Am oprit emailurile de notificare. Sesizările rămân urmărite.'; }
+      if (a === 'save-name') { S.busy = 'name'; later(() => { S.state = 'salvat'; }); }
+      if (a === 'save-pw') { S.busy = 'pw'; later(() => { S.state = 'parola-ok'; }); }
+      if (a === 'unsub') { S.busy = 'unsub'; later(() => { S.state = 'dezabonat'; }); }
+      if (a === 'resub') { S.busy = 'resub'; later(() => { S.state = 'repornit'; }); }
+      render();
+    });
+
+    mockBar({ id: 'DS-010', states: STATES, roles: ROLES });
+    render();
+  </script>
+</body>
+</html>

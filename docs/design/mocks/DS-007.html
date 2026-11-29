@@ -14,12 +14,7 @@
     .msg .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
     /* "Bine ai revenit": a short message at the top of the screen you went back to */
     .back { position: relative; }
-    .toast { position: sticky; top: var(--space-3); z-index: 2; margin: var(--space-3) var(--space-4) 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
-      gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-lg);
-      background: var(--color-surface-elevated); border: 1px solid var(--color-success); box-shadow: var(--shadow-md); color: var(--color-text); }
-    .frame[data-size="desktop"] .toast { width: calc(var(--space-8) * 13); margin: var(--space-4) auto 0; }
-    .toast-ico { color: var(--color-success); display: grid; }
-    .toast-text { display: grid; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+    /* .toast: shared.css */
     .back-note { padding: 0 var(--space-4) var(--space-4); font-size: var(--text-sm); line-height: var(--lh-sm); }
   </style>
 </head>

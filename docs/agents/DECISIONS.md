@@ -11,6 +11,7 @@
 - D-006 · Mandatory authentication with public anonymity and anti-spam rate limiting
 - D-012 · Account roles are hierarchical, and only a Cetățean votes and follows
 - D-017 · Email confirmation is mandatory, and an unconfirmed account can change its address
+- D-018 · The email of a confirmed account does not change, and accounts are not deleted in this project
 
 ### [Data and seed](decisions/data-and-seed.md)
 - D-009 · Neighbourhood area is the owner-drawn polygon, without buffer
@@ -31,4 +32,6 @@
 - D-004 · 14 Primăria categories and Romanian statutory working-day SLA engine
 - D-005 · Spatial duplicate detection and reversible merge architecture
 - D-015 · Status workflow steps, reopening, and emails at a merge
+- D-019 · The unsubscribe link opens a page with one button, without signing in
+- D-020 · The notification email goes out 5 minutes after the first change
 

@@ -29,3 +29,32 @@
 - **Proposed answer:** By default the queue shows the open statuses (nouă, confirmată, în lucru); the status filter adds rezolvată and respinsă, which come last, newest first. Fuzionată never appears in the queue. Order: SLA depășit by the most working days over, then the fewest working days left; on a tie, more people affected first, then the lower #id. Drawn this way in `docs/design/mocks/DS-004.html`.
 - **Answer:** The proposed answer, confirmed by the owner: by default only the open sesizări; on the same SLA, more people affected first, then the lower #id.
 - **Date:** 2026-11-27
+
+## Q-031 · What does the unsubscribe link of the notification email do?
+- **Status:** answered
+- **Blocks:** the unsubscribe page of DS-010, the link in DS-014
+- **Who answers:** project owner
+- **Context:** The owner asked for a page, without signing in, that stops the notification emails with one click and can start them again. A page that stops emails as soon as it opens can be triggered by link scanners (antivirus, company filters).
+- **Answer:** The link opens a page, without signing in, with one button, "Oprește emailurile"; after it, "Am oprit emailurile de notificare" and "Repornește emailurile". Opening the link alone changes nothing.
+- **Date:** 2026-11-29
+- **Recorded as:** D-019
+- **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-010.html` (states Dezabonare…) and linked from `DS-014.html`.
+
+## Q-033 · How long is an unsubscribe link valid, and is it the same in every email?
+- **Status:** answered
+- **Blocks:** the "link invalid" state of DS-010, the token on the server
+- **Who answers:** project owner
+- **Context:** D-016 gives lifetimes for the confirmation (24 h) and reset (1 h) links, not for the unsubscribe link. DS-010 shows only "Linkul de dezabonare nu e valid" (for a link copied incompletely).
+- **Answer:** The unsubscribe link does not expire: one token per user, the same in every email; the action still needs the button on the page (D-019). "Linkul nu e valid" is only for a token that does not exist (e.g. copied incompletely).
+- **Date:** 2026-11-29
+- **Recorded as:** D-019
+
+## Q-034 · What happens to the changes after the tenth in the same 5 minutes?
+- **Status:** answered
+- **Blocks:** the grouping job of DS-014
+- **Who answers:** project owner
+- **Context:** The brief asks for one notification for 10 changes in 5 minutes; Q-003 names a 5-minute / 10-change batching job. Nothing says whether an eleventh change starts a second email at once or waits for the next one, or when the 5 minutes start (first change or a fixed clock).
+- **Answer:** The email goes out 5 minutes after the first change and holds every change of that interval. Over 10, it shows the first 10 and "și încă N schimbări", with a link to DS-009.
+- **Date:** 2026-11-29
+- **Recorded as:** D-020
+- **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-014.html` (state „Peste 10 schimbări”).
