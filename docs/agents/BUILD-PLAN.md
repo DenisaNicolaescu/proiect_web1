@@ -10,8 +10,8 @@
 | 1 | Scheletul: workspaces, TypeScript, Vitest, Docker cu PostGIS și Mailpit, variabile CSS, capturi Playwright | gata (PR #1) |
 | 2 | Funcția pentru zile lucrătoare (Paște ortodox, Rusalii, 1 Decembrie, sărbătorile din Codul muncii art. 139) — twist | gata (PR #2) |
 | 3 | Schema bazei de date (migrări node-pg-migrate): poligonul, străzile, 14 categorii cu SLA | gata (PR #3) |
-| 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | gata (branch `feat/photos`) |
-| 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`); seed-ul nu aplică limita de 10 MB, ca să intre originalul #23 (13 MB); toate celelalte verificări rămân (Q-047). Azi limita e verificată în `processPhoto`, deci bucata o separă pentru seed | |
+| 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | gata (PR #4) |
+| 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`); seed-ul nu aplică limita de 10 MB, ca să intre originalul #23 (13 MB); toate celelalte verificări rămân (Q-047). Azi limita e verificată în `processPhoto`, deci bucata o separă pentru seed | gata (branch `feat/seed`) |
 | 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2) | |
 | 7 | Export CSV / GeoJSON (D-025) | |
 | 8 | Autentificare: DS-007, DS-008, sesiuni, Mailpit | |

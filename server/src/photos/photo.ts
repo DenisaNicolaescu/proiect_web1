@@ -45,8 +45,9 @@ async function heicPixels(input: Buffer): Promise<Sharp> {
 
 const jpeg = (img: Sharp) => img.flatten({ background: '#ffffff' }).jpeg({ quality: 80, progressive: true }).toBuffer();
 
-export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
-  if (input.length > PHOTO_MAX_BYTES) throw new PhotoError('too_large');
+// Q-047: the seed, which imports the owner's originals, skips only the size limit ({ sizeLimit: false }); every other check stays
+export async function processPhoto(input: Buffer, { sizeLimit = true } = {}): Promise<ProcessedPhoto> {
+  if (sizeLimit && input.length > PHOTO_MAX_BYTES) throw new PhotoError('too_large');
   const type = photoType(input);
   if (!type) throw new PhotoError('unsupported_type');
 

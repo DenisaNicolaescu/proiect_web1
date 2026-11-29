@@ -55,9 +55,8 @@
 ## D-034 · The photos are stored in PostgreSQL
 - **Status:** approved
 - **Date:** 2026-11-30
-- **Confirmed:** 2026-11-30
 - **Rule:** The two JPEGs `processPhoto` returns for a photo (the large one and the 320 × 240 thumbnail, D-011, D-028) are stored as `bytea` in one row of the table `photos`; a sesizare refers to its row. The original file is never stored (D-033). The seed (Bucata 5), `POST /uploads` (Bucata 9) and the resolution photo of DS-011 use the same table. No file system and no object storage hold photos.
-- **Why:** A redeploy wipes the disk of a free host (Q-044); the database survives it, so no extra service (Cloudflare R2) is needed. The 22 seed photos take about 5 MB.
+- **Why:** A redeploy wipes the disk of a free host (Q-044); the database survives it, so no extra service (Cloudflare R2) is needed. The 22 seed photos take 8.4 MB (measured, 2026-11-30).
 - **Rejected:** A git-ignored folder on the server's disk; waiting for Q-044 and an object storage (R2).
 - **Evidence:** Answer A3 (a) of the Bucata 5 plan (2026-11-30); Q-044; D-033.
 - **Source:** interview · confidence high

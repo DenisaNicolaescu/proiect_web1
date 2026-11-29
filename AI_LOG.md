@@ -703,3 +703,39 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - Pe cele 23 de poze sub 10 MB, timpul mediu a scăzut de la 6,1 la 2,8 s (de la 140 la 63 s în total), iar memoria maximă a procesului de la 936 la 647 MB în medie și de la 1.143 la 693 MB la vârf.
   - În `BUILD-PLAN.md`, la Bucata 9: `processPhoto` trebuie să întoarcă lățimea și înălțimea pozei mari, pentru `<img>`.
   - Testele au rămas neschimbate și trec. Am corectat și README-ul: acolo scria `heic-convert` și „JPEG/WebP”, dar codul face doar JPEG.
+
+## Sesiunea 15 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  Bucata 5 cu `/plan` și `/build`: seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`).
+
+- **Ce am primit (What I received):**  
+  - Un plan cu șase întrebări:
+    - A1: de unde vin titlul, categoria și strada, pentru că Field.md are greșeli de scriere și titluri pe două rânduri;
+    - A2: strada lui #9 și #12;
+    - A3: unde se păstrează pozele;
+    - A4: numerele sesizărilor;
+    - A5: hash-ul parolei și lista de parole comune;
+    - A6: numele primului admin.
+  - După aprobare:
+    - o migrare nouă cu `users`, `photos`, `sesizari`, `votes`, `follows`;
+    - `parseField`, `seedDatabase` și `npm run db:seed`;
+    - `createAdmin` și `npm run admin:create`;
+    - hash-ul scrypt al parolelor;
+    - opțiunea `{ sizeLimit: false }` a lui `processPhoto`, doar pentru seed;
+    - 25 de teste noi pe server.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul. Răspunsurile mele:
+    - A1 (a): Field.md ia titlurile, numele și străzile din `seed.js`; am cerut diff-ul înainte de commit;
+    - A2: „Strada Orhideelor / Strada Lisabona”;
+    - A3 (a): pozele stau în Postgres, deci R2 nu mai e necesar (notat în Q-044);
+    - A4: numerele din Field.md rămân, prima sesizare reală e #25;
+    - A5: scrypt; lista de parole comune devine Q-048, pentru Bucata 8;
+    - A6: `admin:create` cere și numele.
+  - Deciziile noi: D-034 (pozele în Postgres), D-035 (scrypt și emailul cu litere mici), D-036 (numerele și citirea lui Field.md). PATTERN-010 e nou, `candidate`.
+  - Pe parcurs:
+    - **seed-ul cu originalele s-a oprit la #20**: GPS-ul pozei e la 204 m de Field.md. Fișierul `docs/field_photos/sesizare_20.heic` de pe WSL este cel vechi, din commit-ul 59242c1, adică poza lui #11 (Q-019), nu cea înlocuită pe 26 noiembrie. Verificarea de 10 m a prins-o;
+    - fără #20, celelalte 21 de originale trec: toate sunt la sub 10 m, inclusiv #23 (13 MB). Seed-ul a durat 61 s, cu maximum 845 MB de memorie. Pozele au 8,4 MB, nu circa 5 MB cum scria în D-034, așa că am corectat cifra;
+    - în Node 26, `readline` nu mai are funcția internă cu care ascundeam parola, așa că `admin:create` citește parola direct din terminal.

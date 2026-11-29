@@ -141,3 +141,44 @@ Originalul nu se păstrează (D-033).
 ```bash
 npm test -w server -- test/photo.test.ts                  # testele modulului de poze (21)
 ```
+
+## „Cum ai pus cele 22 de sesizări în bază, și cum creezi primul admin?”
+
+**Răspunsul pe scurt.** `npm run db:seed` citește Field.md (singura sursă, Q-002) și pune cele 22 de sesizări din aria
+cartierului cu numerele lor (#01–#23, fără #06; #24 e și ea exclusă, D-009), cu ora din Field.md, ca „nouă”, de pe
+contul de cetățean „Denisa N.”, care e și votul și urmărirea lor (D-027, Q-016). Prima sesizare raportată în aplicație
+primește #25 (D-036). Fiecare poză trece prin `processPhoto`, ca o poză încărcată (D-011): de pe mașina mea, originalul
+`.heic`, al cărui GPS trebuie să fie la cel mult 10 m de Field.md; dintr-o clonă, JPEG-ul fără EXIF din repo, fără pasul
+de GPS. Doar limita de 10 MB nu se aplică seed-ului, ca să intre #23 (13 MB, Q-047). Toate pozele se procesează
+**înainte** de a scrie ceva, apoi totul se scrie într-o singură tranzacție: la orice eroare, baza rămâne goală.
+Primul admin vine din `npm run admin:create`, care citește emailul din `.env` și cere numele și parola (parola nu se afișează).
+
+**Detalii:**
+- Termenul se calculează la raportare și se păstrează (`due_on`): ziua din București a raportării plus SLA-ul categoriei,
+  în zile lucrătoare (D-024). De exemplu, #18 (Animale, 3 zile) are termenul 18 noiembrie 2026, #01 (Străzi, 30 de zile)
+  30 decembrie 2026, fără 30 noiembrie, 1 decembrie, 25 și 26 decembrie.
+- Pozele stau în PostgreSQL, ca `bytea`, mare și miniatură (D-034): 8,4 MB pentru cele 22.
+- Parolele: doar hash-ul scrypt din `node:crypto`, cu sare aleatoare (D-035); emailul e păstrat cu litere mici, unic.
+- Datele contului din seed (email, parolă) și emailul adminului sunt în `.env`, niciodată în repo (D-027).
+- Seed-ul refuză o bază care are deja sesizări.
+
+**Testele** (`server/test/seed.test.ts`, `field.test.ts`, `admin.test.ts`, `password.test.ts`; pozele cu GPS se generează în test):
+
+| Ce dovedește | Testul |
+|---|---|
+| 22 de sesizări „nouă”, cu numerele din Field.md, un vot și o urmărire fiecare | `22 sesizări nouă by "Denisa N."…` |
+| Câmpurile, pinul și termenul lui #01 și #18 | `#01: its Field.md fields, its pin, and its termen…` |
+| Pozele salvate sunt JPEG 1280 px și 320 × 240, fără EXIF | `the photos stored are…` |
+| Prima sesizare din aplicație e #25 | `the first sesizare reported in the app is #25` |
+| Un GPS la peste 10 m oprește seed-ul și nu scrie nimic | `an original whose GPS is over 10 m…` |
+| A doua rulare e refuzată | `a second run is refused…` |
+| Field.md: 22 de sesizări, ora din București, fiecare categorie există în bază | `field.test.ts` |
+| Adminul: confirmat, emailul cu litere mici, fără dubluri, parola de cel puțin 8 caractere | `admin.test.ts`, `password.test.ts` |
+
+**Comenzile** (din rădăcina repo-ului, cu `npm run db:up` și `npm run db:migrate`):
+
+```bash
+npm test -w server -- test/seed.test.ts test/field.test.ts   # testele seed-ului
+npm run db:seed                                               # cele 22 de sesizări (SEED_EMAIL, SEED_PASSWORD în .env)
+npm run admin:create                                          # primul admin (ADMIN_EMAIL în .env)
+```
