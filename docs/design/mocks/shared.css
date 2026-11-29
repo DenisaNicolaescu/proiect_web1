@@ -348,3 +348,12 @@ summary.avatar[aria-current="page"] { border-color: var(--color-primary); backgr
 /* Over a screen that keeps its own layout (the map, DS-001): floats under the header */
 .toast-float { position: absolute; z-index: 1100; top: calc(var(--size-touch) + var(--space-6)); left: 0; right: 0; }
 .frame[data-size="desktop"] .toast-float { top: calc(var(--size-touch) + var(--space-4)); }
+
+/* ── Admin screens (DS-006, DS-013): the tabs between them ── */
+.admin-tabs { display: flex; flex-wrap: wrap; gap: var(--space-1); border-bottom: 1px solid var(--color-border); }
+.admin-tabs a { min-height: var(--size-touch); display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3);
+  color: var(--color-text-muted); text-decoration: none; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500;
+  border-bottom: calc(var(--space-1) / 2) solid transparent; margin-bottom: -1px; }
+.admin-tabs a:hover { color: var(--color-text); background: var(--color-surface-elevated); }
+.admin-tabs a[aria-current="page"] { color: var(--color-primary); border-bottom-color: var(--color-primary); font-weight: 600; }
+.appbar .btn-icon[aria-current="page"] { background: var(--color-primary-subtle); color: var(--color-primary); }

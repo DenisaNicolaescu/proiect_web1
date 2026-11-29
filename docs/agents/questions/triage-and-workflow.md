@@ -58,3 +58,23 @@
 - **Date:** 2026-11-29
 - **Recorded as:** D-020
 - **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-014.html` (state „Peste 10 schimbări”).
+
+## Q-037 · When an Admin changes a category's SLA, which sesizări take the new value?
+- **Status:** answered
+- **Blocks:** the SLA change on DS-006, the server's termen of open sesizări
+- **Who answers:** project owner
+- **Context:** D-004 lets an Admin change a category's SLA but does not say whether the open sesizări (nouă, confirmată, în lucru) of that category are recomputed. D-015 restarts the SLA at a reopening.
+- **Answer:** Only sesizări reported from then on. The open ones keep the termen they had; a reopened sesizare takes the SLA in force on the day it is reopened.
+- **Date:** 2026-11-29
+- **Recorded as:** D-021
+- **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-006.html` (states "Schimbă SLA", "Succes: SLA salvat").
+
+## Q-038 · What happens instead of deleting a category or subcategory that has sesizări?
+- **Status:** answered
+- **Blocks:** the category actions on DS-006, the category list of DS-003
+- **Who answers:** project owner
+- **Context:** The owner asked (2026-11-29) that a category with sesizări is not deleted, and asked what happens instead.
+- **Answer:** It is hidden from reporting: it no longer appears on DS-003; its sesizări keep it, and the filters and statistics still show it; it can be shown again. A category or subcategory without sesizări can be deleted.
+- **Date:** 2026-11-29
+- **Recorded as:** D-021
+- **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-006.html` (states "Succes: scoasă din formular", "Șterge (confirmare)"). Labels (owner, 2026-11-29): the button "Scoate din formularul de raportare", the tag "Nu apare la raportare", the way back "Arată din nou la raportare". The mock also keeps the only subcategory of a category from being deleted, as every sesizare has a subcategory (D-014).

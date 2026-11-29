@@ -27,8 +27,8 @@ const SCREENS = [
   { id: 'DS-004', ro: 'Coada de triaj', name: 'Triage Queue', group: 'operator', status: 'approved', file: 'DS-004.html' },
   { id: 'DS-011', ro: 'Schimbă statusul (dialog)', name: 'Status Change Dialog', group: 'operator', status: 'approved', file: 'DS-011.html' },
   { id: 'DS-012', ro: 'Unește și anulează unirea (dialog)', name: 'Merge & Unmerge Dialog', group: 'operator', status: 'approved', file: 'DS-012.html' },
-  { id: 'DS-006', ro: 'Categorii și SLA', name: 'Categories & SLA', group: 'admin', status: 'planned' },
-  { id: 'DS-013', ro: 'Utilizatori și roluri', name: 'Users & Roles', group: 'admin', status: 'planned' },
+  { id: 'DS-006', ro: 'Categorii și SLA', name: 'Categories & SLA', group: 'admin', status: 'approved', file: 'DS-006.html' },
+  { id: 'DS-013', ro: 'Utilizatori și roluri', name: 'Users & Roles', group: 'admin', status: 'approved', file: 'DS-013.html' },
 ];
 const screen = id => SCREENS.find(s => s.id === id);
 
@@ -122,6 +122,9 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
   <symbol id="i-area" viewBox="0 0 24 24"><polygon points="3 7 12 3 21 8 20 18 9 21 3 15" stroke-dasharray="3 2"/></symbol>
   <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
 </svg>`);
 
@@ -220,41 +223,77 @@ function syncBar(S) {
 const SIGN_OUT = { rol: 'vizitator', mesaj: 'iesit' };
 const signOutItem = () => `<a class="menu-out" href="${mockHref('DS-001', SIGN_OUT)}">${ic('i-login')}Ieși din cont</a>`;
 const signedInRole = r => r !== 'vizitator';
-// D-012: an Admin can do everything an Operator does (triage included); neither votes
+// D-022: an Admin can do everything an Operator does (triage included); neither reports, votes nor follows
 const triageRole = r => r === 'operator' || r === 'admin';
+// D-022: only a Cetățean account reports, votes and follows (an unconfirmed one too, once confirmed: D-017); work accounts do not
+const citizenRole = r => r === 'cetatean' || r === 'neconfirmat';
 /**
  * S: { role, size }. current: the DS- ID of the nav item to mark. brandH1: the brand is the page's h1
  * (true on the phone map; a screen with its own h1 passes false).
  */
 function appbar(S, { current = '', brandH1 = S.size === 'phone' } = {}) {
-  const phone = S.size === 'phone', signedIn = signedInRole(S.role), operator = triageRole(S.role), admin = S.role === 'admin';
+  const phone = S.size === 'phone', signedIn = signedInRole(S.role), operator = triageRole(S.role), admin = S.role === 'admin', citizen = citizenRole(S.role);
   const name = brandH1 ? '<h1 class="brand-name">Harta sesizărilor</h1>' : '<div class="brand-name">Harta sesizărilor</div>';
   const brand = `<div class="brand">${phone ? '' : `<span class="brand-mark">${ic('i-map', 'i-lg')}</span>`}
     <div class="brand-text">${name}<div class="brand-sub">Cartierul Tineretului, Sibiu</div></div></div>`;
   const cur = id => id === current ? ' aria-current="page"' : '';
+  const curAdmin = ADMIN_SCREENS.includes(current) ? ' aria-current="page"' : ''; // "Administrare" leads to DS-006 and stays marked on DS-013
   if (phone) {
-    // Phone: one menu (Hartă, Statistici, Sesizările mele, Contul meu / Intră în cont); the operator also gets Triere in the bar,
+    // Phone: one menu (Hartă, Statistici, Sesizările mele for a Cetățean only (D-022), Contul meu / Intră în cont); the operator also gets Triere in the bar,
     // the admin also Administrare (icon only, to fit next to Triere). The menu is a native disclosure (<details>): keyboard and screen reader work as-is.
     const triage = operator ? `<a class="btn btn-ghost btn-sm triage" href="${mockHref('DS-004')}" aria-label="Triere">${ic('i-triage')}<span class="triage-label">Triere</span></a>` : '';
-    const adm = admin ? `<a class="btn btn-ghost btn-icon" href="${mockHref('DS-006')}" aria-label="Administrare">${ic('i-settings')}</a>` : '';
+    const adm = admin ? `<a class="btn btn-ghost btn-icon" href="${mockHref('DS-006')}" aria-label="Administrare"${curAdmin}>${ic('i-settings')}</a>` : '';
     const item = (id, icon, label, extra) => `<a href="${mockHref(id, extra)}"${cur(id)}>${ic(icon)}${label}</a>`;
     const items = [item('DS-001', 'i-map', 'Hartă'), item('DS-005', 'i-chart', 'Statistici'), ...(signedIn
-      ? [item('DS-009', 'i-bookmark', 'Sesizările mele'), item('DS-010', 'i-user', 'Contul meu'), signOutItem()]
+      ? [...(citizen ? [item('DS-009', 'i-bookmark', 'Sesizările mele')] : []), item('DS-010', 'i-user', 'Contul meu'), signOutItem()]
       : authScreen(current) ? [] : [item('DS-007', 'i-login', 'Intră în cont', current ? { din: current } : {})])];
     return `<header class="appbar">${brand}<div class="actions">${triage}${adm}
       <details class="menu-wrap"><summary class="btn btn-secondary btn-icon" aria-label="Meniu${signedIn ? ' și contul meu' : ''}">${ic('i-menu')}</summary>
         <nav class="menu" aria-label="Meniu">${items.join('')}</nav></details></div></header>`;
   }
   const nav = [`<a href="${mockHref('DS-001')}"${cur('DS-001')}>${ic('i-map')}Hartă</a>`, `<a href="${mockHref('DS-005')}"${cur('DS-005')}>${ic('i-chart')}Statistici</a>`];
-  if (signedIn) nav.push(`<a href="${mockHref('DS-009')}"${cur('DS-009')}>${ic('i-bookmark')}Sesizările mele</a>`);
+  if (citizen) nav.push(`<a href="${mockHref('DS-009')}"${cur('DS-009')}>${ic('i-bookmark')}Sesizările mele</a>`); // D-022: not for work accounts
   if (operator) nav.push(`<a href="${mockHref('DS-004')}"${cur('DS-004')}>${ic('i-triage')}Triere</a>`);
-  if (admin) nav.push(`<a href="${mockHref('DS-006')}"${cur('DS-006')}>${ic('i-settings')}Administrare</a>`);
+  if (admin) nav.push(`<a href="${mockHref('DS-006')}"${curAdmin}>${ic('i-settings')}Administrare</a>`);
   const right = signedIn
-    ? `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a><details class="menu-wrap"><summary class="avatar" aria-label="Contul meu"${cur('DS-010')}>${ic('i-user')}</summary>
+    ? `${citizen ? `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>` : ''}<details class="menu-wrap"><summary class="avatar" aria-label="Contul meu"${cur('DS-010')}>${ic('i-user')}</summary>
         <nav class="menu" aria-label="Contul meu"><a href="${mockHref('DS-010')}"${cur('DS-010')}>${ic('i-user')}Contul meu</a>${signOutItem()}</nav></details>`
     : authScreen(current) ? '' // already on DS-007 / DS-008
     : `<a class="btn btn-primary" href="${mockHref('DS-007', { din: 'DS-003' })}">${ic('i-login')}Intră în cont ca să raportezi</a>`;
   return `<header class="appbar">${brand}<nav class="nav" aria-label="Principal">${nav.join('')}</nav><div class="actions">${right}</div></header>`;
+}
+
+/* ── Admin screens (DS-006, DS-013): only an Admin opens them (D-022) ─────────────────────────────── */
+const ADMIN_SCREENS = ['DS-006', 'DS-013'];
+/** The tabs between the two admin screens, under the page title. */
+function adminTabs(current) {
+  const tab = (id, icon, label) => `<a href="${mockHref(id)}"${id === current ? ' aria-current="page"' : ''}>${ic(icon)}${label}</a>`;
+  return `<nav class="admin-tabs" aria-label="Administrare">${tab('DS-006', 'i-tag', 'Categorii și SLA')}${tab('DS-013', 'i-votes', 'Utilizatori și roluri')}</nav>`;
+}
+
+/* ── DS-006 form checks: the SLA of a category (D-021) and the name of a category or subcategory (tested in tests/) ── */
+const SLA_MIN = 1, SLA_MAX = 260; // D-021: about one year of working days, the top of Primăria's range ("6 luni – 1 an")
+const SLA_MSG = {
+  range: `SLA-ul poate fi de cel mult ${SLA_MAX} de zile lucrătoare (cam un an). Scrie un număr între ${SLA_MIN} și ${SLA_MAX}.`,
+  integer: `Scrie un număr întreg de zile lucrătoare, între ${SLA_MIN} și ${SLA_MAX} (de ex. 20).`,
+  empty: `Scrie SLA-ul: un număr întreg de zile lucrătoare, între ${SLA_MIN} și ${SLA_MAX}.`,
+};
+/** '' when the typed SLA is valid; otherwise the message to show under the field. Over 260 and under 1 get the same message (owner, 2026-11-29). */
+function slaError(text) {
+  const t = String(text ?? '').trim();
+  if (!t) return SLA_MSG.empty;
+  if (!/^-?\d+$/.test(t)) return SLA_MSG.integer;
+  const n = Number(t);
+  return n < SLA_MIN || n > SLA_MAX ? SLA_MSG.range : '';
+}
+/** Two names are the same when they differ only by case, diacritics or spaces ("salubritate" = "Salubritate"). */
+const nameKey = t => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+/** '' when the name is valid. existing: the names it must differ from (the caller leaves out the item's own name when renaming);
+    what: 'categoriei' | 'subcategoriei'; takenMsg(name): the message for a name already used. */
+function nameError(text, existing, what, takenMsg) {
+  if (!nameKey(text)) return `Scrie numele ${what}.`;
+  const hit = existing.find(n => nameKey(n) === nameKey(text));
+  return hit ? takenMsg(hit) : '';
 }
 
 /* ── Working days (D-004): no weekends, no Romanian statutory holidays (Codul muncii, art. 139), Orthodox Easter by the
@@ -267,11 +306,19 @@ function orthodoxEaster(y) {
   const month = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
   return new Date(utcDay(y, month, day).getTime() + 13 * 864e5);
 }
-function holidays(y) {
-  const fixed = [[1, 1], [1, 2], [1, 6], [1, 7], [1, 24], [5, 1], [6, 1], [8, 15], [11, 30], [12, 1], [12, 25], [12, 26]].map(([m, d]) => isoDay(utcDay(y, m, d)));
+const FIXED_HOLIDAYS = [[1, 1, 'Anul Nou'], [1, 2, 'Anul Nou (a doua zi)'], [1, 6, 'Boboteaza'], [1, 7, 'Sfântul Ioan Botezătorul'],
+  [1, 24, 'Ziua Unirii Principatelor Române'], [5, 1, 'Ziua Muncii'], [6, 1, 'Ziua Copilului'], [8, 15, 'Adormirea Maicii Domnului'],
+  [11, 30, 'Sfântul Andrei'], [12, 1, 'Ziua Națională a României'], [12, 25, 'Crăciunul'], [12, 26, 'Crăciunul (a doua zi)']];
+/** The statutory holidays of year y, one row per date, by date: { date, names } (two names when two fall on one day, e.g. 1 June 2026). DS-006 shows it. */
+function holidayList(y) {
   const e = orthodoxEaster(y).getTime(), off = n => isoDay(new Date(e + n * 864e5));
-  return new Set([...fixed, off(-2), off(0), off(1), off(49), off(50)]); // Vinerea Mare, Paști (2 zile), Rusalii (2 zile)
+  const all = [...FIXED_HOLIDAYS.map(([m, d, name]) => [isoDay(utcDay(y, m, d)), name]),
+    [off(-2), 'Vinerea Mare'], [off(0), 'Paștele ortodox'], [off(1), 'Paștele ortodox (a doua zi)'], [off(49), 'Rusaliile'], [off(50), 'Rusaliile (a doua zi)']];
+  const byDate = new Map();
+  all.forEach(([date, name]) => byDate.set(date, [...(byDate.get(date) || []), name]));
+  return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, names]) => ({ date, names }));
 }
+const holidays = y => new Set(holidayList(y).map(h => h.date));
 /** Working days after `from` up to and including `to` (ISO dates; the convention of seed.js: 15 → 25 nov 2026 = 8).
     A missing or invalid date throws: it must never count as 0 days. */
 function workingDays(from, to) {
@@ -397,7 +444,7 @@ const NEXT_STATUS = { 'noua': ['confirmata', 'respinsa'], 'confirmata': ['in-luc
 const isClosed = st => st === 'rezolvata' || st === 'respinsa';
 
 /* Example merge (the same pair as DS-002's MERGE): #15 into #14, same category and subcategory, Strada Picasso, 38 m.
-   Every number is example data except the rule: votes are COUNT(DISTINCT user_id) over Cetățean accounts (D-005, D-012).
+   Every number is example data except the rule: votes are COUNT(DISTINCT user_id) over Cetățean accounts (D-005, D-022).
    The common vote and follower is the seed account that reported both sesizări (its report is its vote, Q-016). */
 const EXAMPLE_MERGE = { secondary: 15, primary: 14, when: '18 nov 2026, ora 12:30' };
 // Example counts per sesizare: comments as DS-002 draws them, followers as an example; 1 common voter and follower (the seed author)
@@ -406,11 +453,21 @@ const EXAMPLE_FOLLOWERS = { 14: 3, 15: 2 };
 const exampleFollowers = i => EXAMPLE_FOLLOWERS[i.id] || Math.max(1, Math.round(i.votes / 2));
 const EXAMPLE_COMMON = 1;
 
-/** "Nu ai acces la această pagină": what a vizitator, a cetățean or an unconfirmed account sees on an operator screen (D-012). */
-function noAccessView() {
+/** "Nu ai acces la această pagină": what a role below the screen's own sees (D-022): an operator screen for a vizitator,
+    a cetățean or an unconfirmed account; an admin screen (forAdmin) for every role but admin. */
+function noAccessView(forAdmin = false) {
   return `<div class="noaccess"><div class="msg msg-empty" role="alert"><span class="ico">${ic('i-lock', 'i-lg')}</span>
     <h1 class="msg-title">Nu ai acces la această pagină</h1>
-    <p class="muted">Pagina e doar pentru operatori și admini.</p>
+    <p class="muted">${forAdmin ? 'Pagina e doar pentru admini.' : 'Pagina e doar pentru operatori și admini.'}</p>
+    <div class="btns"><a class="btn btn-primary" href="${mockHref('DS-001')}">${ic('i-map')}Mergi la hartă</a></div></div></div>`;
+}
+
+/** D-022: what an Operator or Admin sees on a Cetățean screen (DS-003, DS-009): use the separate Cetățean account; a link to the map.
+    title: the page's h1, e.g. "Ca să raportezi, folosește contul tău de cetățean." */
+function citizenOnlyView(title) {
+  return `<div class="noaccess"><div class="msg msg-empty" role="status"><span class="ico">${ic('i-user', 'i-lg')}</span>
+    <h1 class="msg-title">${title}</h1>
+    <p class="muted">Contul de ${S.role === 'admin' ? 'admin' : 'operator'} e pentru triaj${S.role === 'admin' ? ' și administrare' : ''}. Pentru raportare, vot și urmărire folosești un cont separat de cetățean, pe altă adresă de email.</p>
     <div class="btns"><a class="btn btn-primary" href="${mockHref('DS-001')}">${ic('i-map')}Mergi la hartă</a></div></div></div>`;
 }
 

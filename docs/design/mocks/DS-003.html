@@ -204,7 +204,7 @@
     let F = formFor(S.state);
 
     const phone = () => S.size === 'phone';
-    const isTriage = () => triageRole(S.role); // Operator or Admin (D-012)
+    const isTriage = () => triageRole(S.role); // Operator or Admin: they do not report (D-022)
     const blocked = () => S.role === 'neconfirmat';
     const coord = n => n.toFixed(5).replace('.', ',');
     const coords = p => `${coord(p.lat)}° N, ${coord(p.lon)}° E`;
@@ -305,10 +305,8 @@
       const catOpts = `<option value="">Alege categoria</option>${CATEGORY_TREE.map(c => `<option ${c.name === F.cat ? 'selected' : ''}>${c.name}</option>`).join('')}`;
       const subOpts = cat ? `<option value="">Alege subcategoria</option>${cat.subs.map(s => `<option value="${s}" ${s === F.sub ? 'selected' : ''}>${subName(s)}</option>`).join('')}`
         : '<option value="">Alege întâi categoria</option>';
-      // Vizitator and Cetățean see "Termen"; Operator and Admin see "SLA" (CONTEXT.md)
-      const termen = !cat ? '' : isTriage()
-        ? `<p class="termen">${ic('i-clock')}<span>SLA: ${zile(cat.sla)} pentru ${cat.name}, fără weekenduri și sărbători legale.</span></p>`
-        : `<p class="termen">${ic('i-clock')}<span>Termen: ${zile(cat.sla)} de la trimitere, fără weekenduri și sărbători legale.</span></p>`;
+      // Only a Cetățean fills in this form (D-022), so it says "Termen" (CONTEXT.md)
+      const termen = !cat ? '' : `<p class="termen">${ic('i-clock')}<span>Termen: ${zile(cat.sla)} de la trimitere, fără weekenduri și sărbători legale.</span></p>`;
       return `<fieldset class="panel">${step(3, 'Ce problemă e')}
         <div class="two"><div class="field"><label for="f-cat">Categorie</label><select class="select" id="f-cat" ${inv('cat')}>${catOpts}</select>${err('cat', 'Alege categoria.')}</div>
           <div class="field"><label for="f-sub">Subcategorie</label><select class="select" id="f-sub" ${cat ? '' : 'disabled'} ${inv('sub')}>${subOpts}</select>${err('sub', 'Alege subcategoria.')}</div></div>
@@ -343,24 +341,19 @@
           <input class="input" id="f-reper" value="${esc(F.reper)}" placeholder="Ex.: în fața nr. 12, intersecția cu Strada Lisabona" autocomplete="off"></div>`;
     }
 
-    /** Duplicate suggestion (D-005, brief: "există deja, votează-o"). Cetățean: vote it; Operator / Admin: see it (they do not vote, D-012). */
+    /** Duplicate suggestion (D-005, brief: "există deja, votează-o"). Only a Cetățean reports (D-022), so the card always offers the vote. */
     function duplicateCard() {
       const dups = duplicates();
       if (!dups.length || F.dupDismissed) return '';
       const first = dups[0];
-      const head = isTriage()
-        ? `<div class="msg-title">${ic('i-fuzionata')}Există deja o sesizare asemănătoare</div>
-           <p>Aceeași categorie, la ${Math.round(first.d)} m, din ultimele 30 de zile. Verific-o înainte să trimiți una nouă.</p>`
-        : `<div class="msg-title">${ic('i-votes')}Există deja, votează-o</div>
+      const head = `<div class="msg-title">${ic('i-votes')}Există deja, votează-o</div>
            <p>Cineva a raportat aceeași categorie la ${Math.round(first.d)} m, în ultimele 30 de zile. Dacă e aceeași problemă, votul tău o ajută mai mult decât o sesizare nouă.</p>`;
       const items = dups.map(x => `<li class="dup"><span class="thumb"><img src="${photoSrc(x.id)}" alt="" width="56" height="56"></span>
           <div class="dup-body"><div class="row"><span class="card-id">#${x.id}</span>${statusBadge(x.st)}${EX}</div>
             <span class="dup-title">${x.title}</span><span class="meta">${ic('i-pin')}<span class="num">la ${Math.round(x.d)} m · ${subName(x.sub)} · ${x.street}</span></span></div>
-          ${isTriage()
-            ? `<a class="btn btn-secondary btn-sm" href="${mockHref('DS-002', { id: x.id })}">Vezi sesizarea existentă (#${x.id}) ${ic('i-chevron')}</a>`
-            : `<a class="btn btn-primary btn-sm" href="${mockHref('DS-002', { id: x.id })}">${ic('i-votes')}Votează-o (#${x.id})</a>`}</li>`).join('');
+          <a class="btn btn-primary btn-sm" href="${mockHref('DS-002', { id: x.id })}">${ic('i-votes')}Votează-o (#${x.id})</a></li>`).join('');
       return `<div class="msg msg-note" role="status">${head}<ul class="dups">${items}</ul>
-        <button type="button" class="btn btn-ghost btn-sm" data-act="dup-dismiss">E altă problemă, ${isTriage() ? 'continuă' : 'trimite oricum'}</button></div>`;
+        <button type="button" class="btn btn-ghost btn-sm" data-act="dup-dismiss">E altă problemă, trimite oricum</button></div>`;
     }
 
     function anonPanel() {
@@ -369,9 +362,7 @@
     }
 
     function submitPanel() {
-      const why = isTriage()
-        ? `${ic('i-triage')} Raportezi ca ${S.role === 'admin' ? 'admin' : 'operator'}: sesizarea nu contează ca vot și nu o urmărești prin email. O găsești în <a href="${mockHref('DS-004')}">coada de triaj</a>.`
-        : `${ic('i-bell')} Raportarea contează ca votul tău și urmărești automat sesizarea: primești un email când i se schimbă statusul.`;
+      const why = `${ic('i-bell')} Raportarea contează ca votul tău și urmărești automat sesizarea: primești un email când i se schimbă statusul.`;
       let label = `${ic('i-send')}Trimite sesizarea`, disabled = false, note = '';
       if (S.state === 'sending') { label = `${ic('i-hourglass')}Se trimite sesizarea…`; disabled = true; note = `<p class="loading-note" role="status">${ic('i-hourglass')}Trimitem sesizarea și poza. Nu închide pagina.</p>`; }
       else if (F.photo === 'loading') { disabled = true; note = '<p class="hint">Așteaptă să se încarce poza.</p>'; }
@@ -400,17 +391,17 @@
 
     /* ── Success: the example sesizare #25 (shared.js), opened in DS-002 ──── */
     function successView() {
-      const i = EXAMPLE_NEW, own = isTriage();
+      const i = EXAMPLE_NEW;
       const p = { id: i.id, stare: 'autor', ...(F.anon ? { anonim: 1 } : {}) };
       return `<div class="done"><div class="msg msg-success" role="status"><div class="msg-title">${ic('i-rezolvata')}Mulțumim! Sesizarea ta a ajuns la operator.</div>
-          <p>Operatorul o verifică și îi schimbă statusul. ${own ? '' : 'Te anunțăm pe email.'}</p></div>
+          <p>Operatorul o verifică și îi schimbă statusul. Te anunțăm pe email.</p></div>
         <h1 class="title">Sesizarea #${i.id} a fost trimisă</h1>
         <div class="panel"><div class="summary"><span class="thumb thumb-ph" role="img" aria-label="Poza ta (exemplu)">${ic('i-image', 'i-lg')}</span>
           <div class="summary-body"><div class="row"><span class="card-id">#${i.id}</span>${statusBadge(i.st)}${EX}</div>
             <span class="summary-title">${i.title}</span>
             <span class="meta">${ic('i-tag')}<span>${i.cat} · ${subName(i.sub)}</span></span>
             <span class="meta">${ic('i-pin')}<span>${i.street}${i.reper ? ` · ${i.reper}` : ''}</span></span>
-            ${own ? slaOperatorBadge(i) : slaBadge(i)}</div></div></div>
+            ${slaBadge(i)}</div></div></div>
         <div class="btns"><a class="btn btn-primary" href="${mockHref('DS-002', p)}">Vezi sesizarea ${ic('i-chevron')}</a>
           <button type="button" class="btn btn-secondary" data-act="again">${ic('i-plus')}Raportează altă problemă</button>
           <a class="btn btn-ghost" href="${mockHref('DS-001')}">Înapoi la hartă</a></div></div>`;
@@ -418,6 +409,7 @@
 
     function content() {
       if (S.role === 'vizitator') return visitorView();
+      if (isTriage()) return citizenOnlyView('Ca să raportezi, folosește contul tău de cetățean.'); // D-022: work accounts do not report
       if (S.state === 'success' && !blocked()) return successView();
       const lock = blocked();
       const form = phone()
@@ -491,7 +483,7 @@
         <ul><li><strong>Vizitator:</strong> nu vede formularul; „Intră în cont ca să raportezi” duce la DS-007; după autentificare, înapoi la raportare.</li>
           <li><strong>Cetățean:</strong> formularul complet. Raportarea contează ca votul lui (Q-016) și urmărește automat sesizarea. La duplicat: „Există deja, votează-o” → DS-002 al sesizării existente. Vede „Termen”, nu „SLA”.</li>
           <li><strong>Cont neconfirmat</strong> (D-007): formularul se vede, dar e blocat, cu „Verifică-ți emailul ca să poți raporta” și „Retrimite emailul”.</li>
-          <li><strong>Operator și admin</strong> (D-012): același formular; raportarea nu contează ca vot și nu urmăresc sesizarea (o găsesc în DS-004). La duplicat: „Vezi sesizarea existentă (#N)”. Văd „SLA” în loc de „Termen”.</li></ul>
+          <li><strong>Operator și admin</strong> (D-022): nu raportează. În locul formularului: „Ca să raportezi, folosește contul tău de cetățean.”, cu „Mergi la hartă”. În antet nu au „Raportează o problemă”; serverul refuză o raportare de la ei. Pentru raportare, vot și urmărire folosesc un cont separat de cetățean, pe altă adresă de email.</li></ul>
         <h3>Reguli aplicate</h3>
         <ul><li>Strada cea mai apropiată se calculează local (distanța de la punct la segmentele străzii, <code>nearestStreet()</code> în <code>shared.js</code>), fără geocodare. Pe cele 22 de sesizări din seed dă strada din Field.md la toate.</li>
           <li>Aria: exact poligonul din <code>cartier.geojson</code> (copia din <code>seed.js</code>), fără buffer, verificat cu <code>insideArea()</code> din <code>shared.js</code>.</li>

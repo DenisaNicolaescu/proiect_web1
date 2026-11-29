@@ -74,7 +74,7 @@
     /* ── Data ─────────────────────────────────────────────────────────────
        The recipient follows the sesizări (the seed account, as on DS-009). Titles from Field.md; every change, time, reason
        and the sender address are example data. Rules: D-015 (steps, reason to reject and to reopen, photo to resolve, the SLA
-       restarts at a reopening, merge / unmerge emails only to the secondary's followers, Q-024); D-012 (only Cetățeni get it);
+       restarts at a reopening, merge / unmerge emails only to the secondary's followers, Q-024); D-022 (only Cetățeni get it);
        the brief: one email for many changes (example: 10 changes in 5 minutes). Q-034: the email goes out 5 minutes after the first change
        with every change of the interval; over 10, the first 10 and "și încă N schimbări" with a link to DS-009. */
     const STATES = [['grupat', 'Succes: 5 schimbări'], ['anulata', 'O schimbare: unire anulată'], ['zece', '10 schimbări'], ['peste', 'Peste 10 schimbări'],
@@ -227,7 +227,7 @@ Setările contului: ${link(mockHref('DS-010'), `${SITE}/me/profile`)}</pre>`;
       zece: 'Exemplul din brief: 10 schimbări în 5 minute, într-un singur email. Statusurile noi sunt cele din seed.js.',
       peste: '12 schimbări în cele 5 minute (Q-034): emailul pleacă la 5 minute după prima schimbare (10:12 → 10:17) și le cuprinde pe toate; arată primele 10 și „și încă 2 schimbări”, cu link spre „Urmărite” din DS-009. Subiectul numără toate cele 12.',
       imagini: 'Clientul încă nu a încărcat imaginile sau le blochează: iconițele (imagini în emailul real, cu alt="") dispar, numele statusurilor rămân, poza rezolvării își arată textul alternativ. Emailul se citește la fel.',
-      gol: 'Fără schimbări nu pleacă niciun email; nici dacă emailurile sunt oprite, contul nu e confirmat sau contul e de operator ori admin (D-012).',
+      gol: 'Fără schimbări nu pleacă niciun email; nici dacă emailurile sunt oprite, contul nu e confirmat sau contul e de operator ori admin (D-022).',
       long: 'Text lung: un motiv de respingere lung și un nume lung se rup pe rânduri; nimic nu derulează pe orizontală.',
     };
     function notes() {
@@ -242,7 +242,7 @@ Setările contului: ${link(mockHref('DS-010'), `${SITE}/me/profile`)}</pre>`;
           <li>Unii clienți (Gmail și Outlook pe telefon) inversează singuri culorile: nu putem controla rezultatul; textul are mereu și nume, nu doar culoare.</li></ul>
         <h3>Reguli aplicate</h3>
         <ul><li>Brief și D-015: un singur email pentru mai multe schimbări; motiv la respingere și redeschidere; poză la rezolvare; termenul în zile lucrătoare, cu „termen”, nu „SLA”.</li>
-          <li>D-012: doar Cetățenii primesc emailul (rolul e doar Cetățean aici).</li>
+          <li>D-022: doar Cetățenii primesc emailul (rolul e doar Cetățean aici).</li>
           <li>Ton prietenos, la „tu”; fără date personale în afară de prenume.</li></ul>
         <h3>De verificat</h3>
         <ul><li>În emailul real, culorile sunt scrise direct (clienții de email nu cunosc variabilele CSS), copiate din tokeni; iconițele sunt imagini PNG, nu SVG.</li>

@@ -200,7 +200,8 @@
           <div class="btns"><button class="btn btn-primary" data-act="retry">${ic('i-refresh')}Încearcă din nou</button><a class="btn btn-secondary" href="${mockHref('DS-001')}">${ic('i-map')}Mergi la hartă</a></div></div>`;
       const list = data(), s = stats(list);
       if (!s.n) {
-        const report = signedInRole(S.role) ? `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>`
+        // D-022: Operators and Admins do not report, so they get only the map
+        const report = triageRole(S.role) ? '' : signedInRole(S.role) ? `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>`
           : `<a class="btn btn-primary" href="${mockHref('DS-007', { din: 'DS-003' })}">${ic('i-login')}Intră în cont ca să raportezi</a>`;
         return `${head}<p class="sub">Cartierul Tineretului, Sibiu</p></div>
           <div class="msg msg-empty"><span class="ico">${ic('i-chart', 'i-lg')}</span><div class="msg-title">Încă nu sunt sesizări</div>
@@ -242,6 +243,7 @@
           <li>Fiecare cifră spune din câte sesizări e calculată. Categoriile cu 0–2 sesizări au „Prea puține date”.</li>
           <li>Graficul: o singură serie (bara „Rezolvate”, în culoarea statusului rezolvată), cu procentul și numărul scrise lângă bară. Statusurile apar ca badge-uri cu iconiță, nume și număr. Un grafic cu toate cele cinci culori de status nu trece verificarea pentru daltonism în dark (nouă și confirmată, ΔE 10,7), deci nu l-am folosit.</li>
           <li>Vizitatorul și cetățeanul văd „termen”, niciodată „SLA” (CONTEXT.md); pagina e publică, așa că operatorul vede tot „termen”. Roșul apare doar la „Termen depășit” și la eroare.</li>
+          <li>Starea goală: cetățeanul primește „Raportează o problemă”, vizitatorul „Intră în cont ca să raportezi”, iar operatorul și adminul doar „Mergi la hartă”, pentru că nu raportează (D-022).</li>
           <li>Fără export aici: exportul e în DS-001.</li></ul>
         <h3>Valori care nu sunt tokeni</h3>
         <ul><li>Lățimea barei (procentul) și ramele de dispozitiv.</li></ul>

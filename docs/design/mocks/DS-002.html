@@ -182,10 +182,10 @@
     const phone = () => S.size === 'phone';
     const signedIn = () => signedInRole(S.role);
     const canAct = () => S.role === 'cetatean' || triageRole(S.role);
-    const isOperator = () => triageRole(S.role); // Operator or Admin (D-012)
+    const isOperator = () => triageRole(S.role); // Operator or Admin (D-022)
     // "Sesizarea ta": the signed-in account is the author (the seed account)
-    const isOwn = () => S.state === 'autor' && canAct();
-    // A Cetățean follows their own sesizare automatically; an Operator or Admin does not (D-012)
+    const isOwn = () => S.state === 'autor' && S.role === 'cetatean'; // only a Cetățean reports (D-022)
+    // A Cetățean follows their own sesizare automatically (Q-016)
     const autoFollow = () => isOwn() && S.role === 'cetatean';
     S.following = autoFollow();
     const coord = n => n.toFixed(5).replace('.', ',');
@@ -193,8 +193,8 @@
     function current() {
       const base = findIssue(S.id);
       let i = { ...base, author: SEED_AUTHOR };
-      // #25 (example): the report counts as the author's vote only for a Cetățean (Q-016, D-012)
-      if (i.example) { i.votes = triageRole(S.role) ? 0 : 1; if (S.anon) i.author = null; }
+      // #25 (example): sent from DS-003 by a Cetățean (D-022); the report counts as the author's vote (Q-016)
+      if (i.example) { i.votes = 1; if (S.anon) i.author = null; }
       if (S.state === 'long') i = { ...i, ...LONG };
       if (S.state === 'empty') i.votes = 0;
       if (S.state === 'anonim') i.author = null;
@@ -312,11 +312,10 @@
         <a class="btn btn-primary btn-block" href="${mockHref('DS-007', { din: 'DS-002', id: i.id })}">${ic('i-login')}Intră în cont ca să votezi și să comentezi</a></section>`;
       const follow = `<button class="btn btn-secondary btn-toggle btn-block" data-act="follow" aria-pressed="${S.following}" ${S.role === 'neconfirmat' ? 'disabled' : ''}>${ic(S.role === 'neconfirmat' ? 'i-lock' : S.following ? 'i-rezolvata' : 'i-bell')}${S.following ? 'Urmărești' : 'Urmărește'}</button>`;
       const followHint = `<p class="hint">${S.following ? 'Primești un email când se schimbă statusul.' : 'Urmărește ca să primești un email când se schimbă statusul.'}</p>`;
-      // D-012: Operators and Admins neither vote nor follow; they see only the number of people affected and track sesizări from DS-004
+      // D-022: Operators and Admins neither vote nor follow; they see only the number of people affected and track sesizări from DS-004
       if (isOperator()) {
         const opCount = n === 0 ? `<div class="count"><span class="muted">Niciun vot încă.</span></div>` : count;
-        const why = (isOwn() ? 'Ai raportat-o tu; raportarea unui operator sau admin nu contează ca vot.' : 'Operatorii și adminii nu votează, ca triajul să nu influențeze prioritatea.')
-          + ' Dacă locuiești în cartier, votează și urmărește din contul tău de cetățean.';
+        const why = 'Operatorii și adminii nu votează, ca triajul să nu influențeze prioritatea. Dacă locuiești în cartier, raportează, votează și urmărește din contul tău de cetățean.';
         return `<section class="panel" aria-labelledby="act-h"><h2 class="sec" id="act-h">Persoane afectate</h2>${opCount}
           <p class="hint">${ic('i-votes')} ${why}</p><hr class="divider">
           <p class="hint">${ic('i-triage')} Urmărești sesizările din <a href="${mockHref('DS-004')}">coada de triaj</a>, nu prin email.</p></section>`;
@@ -468,12 +467,12 @@
       error: 'Sesizarea nu s-a încărcat: mesajul spune ce s-a întâmplat și ce să faci, cu „Încearcă din nou” și drumul înapoi la hartă.',
       long: 'Titlu lung (#17), descriere lungă (textul din Field.md plus un adaos de exemplu), 1.248 de voturi și 15 comentarii, unul lung. Titlurile și textele se rup pe rânduri, fără scroll orizontal.',
       anonim: 'Aceeași sesizare, trimisă cu „Raportează anonim”: autorul apare ca „Raportată anonim”, și în cronologie („Trimisă anonim”), pentru toate rolurile, inclusiv operatorul (Q-018). În liste și exporturi apare „Cetățean anonim”.',
-      autor: 'Cetățeanul e autorul sesizării: nu are buton de vot, raportarea contează ca votul lui și e inclusă în număr (Q-016). Cetățeanul autor urmărește automat sesizarea („Urmărești”). Operatorul autor vede că raportarea lui nu contează ca vot și nu urmărește sesizarea (D-012). Amândoi pot comenta. Sesizarea #25 (din DS-003, „Vezi sesizarea”) e un exemplu complet: nu e în seed, n-are poză reală și nici comentarii. Vizitatorul și contul neconfirmat văd varianta lor.',
+      autor: 'Cetățeanul e autorul sesizării: nu are buton de vot, raportarea contează ca votul lui și e inclusă în număr (Q-016). Cetățeanul autor urmărește automat sesizarea („Urmărești”). Operatorul și adminul nu raportează (D-022), deci nu sunt niciodată autori: în această stare văd sesizarea ca pe oricare alta. Cetățeanul autor poate comenta. Sesizarea #25 (din DS-003, „Vezi sesizarea”) e un exemplu complet: nu e în seed, n-are poză reală și nici comentarii. Vizitatorul și contul neconfirmat văd varianta lor.',
       respinsa: 'Sesizarea #10 (respinsă și în DS-001): în cronologie, operatorul, data și motivul respingerii. Fără termen. Respinsă e gri, nu roșu.',
       rezolvata: 'Sesizarea #20 (rezolvată și în DS-001): galeria are două poze, „La raportare” și „La rezolvare”; cronologia arată poza la pasul „Rezolvată”. Poza de rezolvare e un placeholder: nu există încă o poză reală „după”.',
       fuzionata: 'Exemplu de unire: #15 în #14 (aceeași categorie și subcategorie, Strada Picasso, la 38 m). Pe #15: bannerul „Această sesizare a fost unită cu #14”, cu link. Pe #14: în galerie și poza lui #15 („Din #15”), în cronologie unirea; operatorul vede „Anulează unirea” (DS-012). Voturile unice (5), poza și comentariile cu „din #15” urmează D-005.',
       anulata: 'Unirea #15 → #14 a fost anulată din DS-012 (exemplu). Pe ambele sesizări, cronologia păstrează unirea și adaugă „Unire anulată”, cu data și operatorul. #15 are din nou statusul, voturile, comentariile și urmăritorii ei (D-005); #14 nu mai are poza și comentariul „din #15”.',
-      ratelimit: 'Cetățeanul a votat sau și-a retras votul de prea multe ori într-un timp scurt (D-006: cel mult 30 de voturi în 10 minute; retragerile intră în limită, Q-016): votul nu s-a schimbat, butonul e blocat, mesajul spune ce să facă. Vizitatorul, contul neconfirmat și operatorul nu pot vota (D-007, D-012), deci văd varianta lor.',
+      ratelimit: 'Cetățeanul a votat sau și-a retras votul de prea multe ori într-un timp scurt (D-006: cel mult 30 de voturi în 10 minute; retragerile intră în limită, Q-016): votul nu s-a schimbat, butonul e blocat, mesajul spune ce să facă. Vizitatorul, contul neconfirmat și operatorul nu pot vota (D-007, D-022), deci văd varianta lor.',
     };
     function notes() {
       return `<h2>Note pentru revizuire</h2>
@@ -482,7 +481,7 @@
         <ul><li><strong>Vizitator:</strong> vede tot; în locul acțiunilor, „Intră în cont ca să votezi și să comentezi” (DS-007).</li>
           <li><strong>Cetățean:</strong> votează („Mă afectează și pe mine” → „Ai votat”, cu „Retrage votul”; fără vot pe sesizarea lui), urmărește („Urmărește” → „Urmărești”), comentează.</li>
           <li><strong>Cont neconfirmat</strong> (D-007): acțiunile sunt blocate, cu „Verifică-ți emailul ca să poți vota” și „Retrimite emailul”. În DS-001 apare ca cetățean.</li>
-          <li><strong>Operator și admin</strong> (D-012; adminul are în antet și „Administrare”, spre DS-006): raportează și comentează ca cetățeanul, dar <strong>nu votează și nu urmăresc</strong>: în locul butoanelor apare doar numărul de persoane afectate, iar sesizările le urmăresc din coada de triaj (DS-004). Plus panoul „Triaj”: SLA-ul în zile lucrătoare, „Schimbă statusul” (DS-011), „Posibile duplicate” cu „Unește” (DS-012) și, în cronologie, „Anulează unirea”. Cetățeanul vede „termen”, niciodată „SLA”.</li></ul>
+          <li><strong>Operator și admin</strong> (D-022; adminul are în antet și „Administrare”, spre DS-006): comentează ca cetățeanul, dar <strong>nu raportează, nu votează și nu urmăresc</strong>: în locul butoanelor apare doar numărul de persoane afectate, iar sesizările le urmăresc din coada de triaj (DS-004). Plus panoul „Triaj”: SLA-ul în zile lucrătoare, „Schimbă statusul” (DS-011), „Posibile duplicate” cu „Unește” (DS-012) și, în cronologie, „Anulează unirea”. Cetățeanul vede „termen”, niciodată „SLA”.</li></ul>
         <h3>Reguli aplicate</h3>
         <ul><li>Statusul: iconiță + nume + culoare, în badge, în panoul de status și în cronologie. Roșu doar pentru „Termen depășit” / „SLA depășit” și erori.</li>
           <li>Posibilele duplicate se calculează din seed: aceeași categorie, sub 50 m, ultimele 30 de zile (D-005). Exemplu: #14 are #17 (12 m) și #15 (38 m).</li>

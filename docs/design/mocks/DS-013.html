@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DS-013 · Utilizatori și roluri (Cartierul Tineretului, Sibiu) · approved</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Tokens, mock bar, app header, messages, dialogs, choice cards, admin tabs: shared by every mock (DESIGN.md → Linking mocks) -->
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    /* DS-013 only. Tokens and shared parts: shared.css */
+    .wrap { display: grid; gap: var(--space-4); padding: var(--space-4); align-content: start; }
+    .frame[data-size="desktop"] .wrap { width: calc(var(--space-8) * 34); margin: 0 auto; padding: var(--space-6) 0; gap: var(--space-6); }
+    h1.title { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+    .head { display: grid; gap: var(--space-3); }
+    .hint { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .num { font-variant-numeric: var(--font-numeric); }
+
+    /* Search and role filter */
+    .filters { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); }
+    .field { display: grid; gap: var(--space-1); min-width: 0; }
+    .field label, .f-role legend { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; color: var(--color-text-muted); }
+    .input { width: 100%; min-height: var(--size-touch); padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--color-border-input);
+      background: var(--color-surface); color: var(--color-text); }
+    .search { position: relative; }
+    .search .i { position: absolute; left: var(--space-3); top: 50%; transform: translateY(-50%); color: var(--color-text-muted); }
+    .search .input { padding-left: calc(var(--space-8) + var(--space-2)); }
+    .f-role { border: 0; display: grid; gap: var(--space-1); min-width: 0; }
+    .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .chip { min-height: var(--size-touch); display: inline-flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3);
+      border-radius: var(--radius-full); border: 1px solid var(--color-border-input); background: var(--color-surface); color: var(--color-text);
+      font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
+    .chip[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary-subtle); color: var(--color-primary); font-weight: 600; box-shadow: inset 0 0 0 1px var(--color-primary); }
+    .frame[data-size="desktop"] .filters { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+
+    /* Rows */
+    .rows { list-style: none; display: grid; gap: var(--space-2); }
+    .row { display: grid; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface);
+      border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); min-width: 0; }
+    .row.is-you { border-color: var(--color-border-input); }
+    .who { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; }
+    .who-name { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+    .who-name > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .who-email { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); overflow-wrap: anywhere; min-width: 0; }
+    .cells { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+    .cell { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .cell-label { font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; color: var(--color-text-muted); }
+    .row-end { display: grid; gap: var(--space-1); justify-items: stretch; }
+    .row-end .btn { width: 100%; }
+    .why { display: flex; gap: var(--space-1); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .why .i { margin-top: calc(var(--space-1) / 2); }
+    .table-head { display: none; }
+    .list { display: grid; gap: var(--space-2); }
+    .frame[data-size="desktop"] .table-head, .frame[data-size="desktop"] .row {
+      grid-template-columns: minmax(0, 1fr) calc(var(--space-8) * 4) calc(var(--space-8) * 4) calc(var(--space-8) * 4) calc(var(--space-8) * 6); align-items: center; gap: var(--space-4); }
+    /* The header has the rows' box (same padding, same 1 px border, transparent), so each title sits over its column */
+    .frame[data-size="desktop"] .table-head { display: grid; padding: 0 var(--space-4); border: 1px solid transparent; font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; color: var(--color-text-muted); }
+    .frame[data-size="desktop"] .cells { display: contents; }
+    .frame[data-size="desktop"] .cell-label { display: none; }
+    .frame[data-size="desktop"] .row-end { justify-items: end; }
+    .frame[data-size="desktop"] .row-end .btn { width: auto; }
+    .frame[data-size="desktop"] .row-end .why { width: 100%; }
+
+    /* Role and account chips: neutral, icon + text (a role is not a status: no status colors) */
+    .pill { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; white-space: nowrap;
+      padding: 0 var(--space-2); min-height: calc(var(--lh-xs) + var(--space-2)); border-radius: var(--radius-sm); border: 1px solid var(--color-border-input);
+      background: var(--color-surface-elevated); color: var(--color-text); }
+    .pill .i { width: var(--space-3); height: var(--space-3); }
+    .pill-ok { color: var(--color-success); background: var(--color-success-bg); border-color: var(--color-success); }
+    .pill-wait { color: var(--color-text-muted); }
+    .pill-you { color: var(--color-primary); background: var(--color-primary-subtle); border-color: var(--color-primary); }
+
+    /* Role dialog */
+    .effect { display: grid; gap: var(--space-2); }
+    .effect ul { padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .cur-tag { font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; color: var(--color-text-muted); }
+    .choice-body strong { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- Mock controls (not part of the screen): shared.js → mockBar() -->
+  <header class="mock-bar" id="mock-bar" aria-label="Comenzi mock"></header>
+
+  <main class="stage">
+    <div class="frame-scroll"><div class="frame" id="frame"></div></div>
+    <aside class="notes" id="notes"></aside>
+  </main>
+
+  <script src="seed.js"></script>
+  <script src="shared.js"></script>
+  <script>
+    /* ── Data ─────────────────────────────────────────────────────────────
+       Every account here is example data, except the name of the seed account (SEED_AUTHOR, the reporter of the 22 seed sesizări, as on DS-009):
+       its 22 votes are its own reports (Q-016) and it follows all 22 (DS-009). The signed-in admin is "Ioana M." (example).
+       D-022: roles go Cetățean < Operator < Admin, one per account; Operators and Admins do not vote or follow; votes and follows made as a
+       Cetățean stay and count again if the role goes back. Owner's answers (29 nov 2026): an admin cannot change their own role (Q-039);
+       no account blocking in this project (Q-040); only a confirmed account can become Operator or Admin (Q-041);
+       the list shows everyone, newest registration first, with a role filter (Q-042). The last admin cannot be demoted (owner's request). */
+    const STATES = [['lista', 'Utilizatori'], ['cautare', 'Căutare: un rezultat'], ['niciunul', 'Căutare: niciun rezultat'], ['promovare', 'Schimbă rolul: în operator'],
+      ['retrogradare', 'Schimbă rolul: în cetățean'], ['salvare', 'Se salvează'], ['salvare-eroare', 'Eroare la salvare'], ['salvat', 'Succes: rol schimbat'],
+      ['singur-admin', 'Singurul admin'], ['gol', 'Gol: doar tu'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung']];
+    const ROLES = ['vizitator', 'cetatean', 'neconfirmat', 'operator', 'admin'];
+    const S = mockState({ state: 'lista', role: 'admin', size: 'phone', theme: 'light', q: '', filter: 'toate', pick: '' }, { roles: ROLES, states: STATES.map(x => x[0]) });
+    const ROLE = { cetatean: { name: 'Cetățean', many: 'Cetățeni', icon: 'i-user' }, operator: { name: 'Operator', many: 'Operatori', icon: 'i-triage' }, admin: { name: 'Admin', many: 'Admini', icon: 'i-settings' } };
+    const SEED_VOTES = SEED.length; // the seed account reported all 22 seed sesizări: each report is its vote (Q-016) and it follows each one
+    const USERS = [
+      { id: 'u7', name: 'Andrei C.', email: 'andrei.c@exemplu.ro', role: 'cetatean', confirmed: false, reg: '2026-11-24', votes: 0, follows: 0 },
+      { id: 'u6', name: 'Cristina D.', email: 'cristina.d@exemplu.ro', role: 'cetatean', confirmed: true, reg: '2026-11-21', votes: 3, follows: 2 },
+      { id: 'u5', name: 'Mihai P.', email: 'mihai.p@exemplu.ro', role: 'cetatean', confirmed: true, reg: '2026-11-20', votes: 1, follows: 1 },
+      { id: 'u4', name: 'Elena V.', email: 'elena.v@exemplu.ro', role: 'cetatean', confirmed: true, reg: '2026-11-18', votes: 5, follows: 4 },
+      { id: 'u3', name: SEED_AUTHOR, email: 'cont.seed@exemplu.ro', role: 'cetatean', confirmed: true, reg: '2026-11-14', votes: SEED_VOTES, follows: SEED_VOTES, seed: true },
+      { id: 'u2', name: 'Radu T.', email: 'radu.t@exemplu.ro', role: 'operator', confirmed: true, reg: '2026-11-05', votes: 2, follows: 2 },
+      { id: 'u8', name: 'Sorin B.', email: 'sorin.b@exemplu.ro', role: 'admin', confirmed: true, reg: '2026-11-03', votes: 0, follows: 0 },
+      { id: 'u1', name: 'Ioana M.', email: 'ioana.m@exemplu.ro', role: 'admin', confirmed: true, reg: '2026-11-02', votes: 0, follows: 0, you: true },
+    ];
+    const LONG = { name: 'Maria-Magdalena Constantinescu-Dumitrescu', email: 'maria-magdalena.constantinescu-dumitrescu@asociatia-proprietarilor-tineretului.ro' };
+    const DONE_EXAMPLE = { user: 'u3', from: 'cetatean', to: 'operator' }; // the "Succes" state opened from the bar
+    const DIALOG = { promovare: { user: 'u3', to: 'operator' }, retrogradare: { user: 'u2', to: 'cetatean' }, salvare: { user: 'u3', to: 'operator' }, 'salvare-eroare': { user: 'u3', to: 'operator' } };
+
+    const phone = () => S.size === 'phone';
+    const isAdmin = () => S.role === 'admin';
+    const st = () => S.state;
+    const norm = t => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    const MONTHS = ['ian', 'feb', 'mar', 'apr', 'mai', 'iun', 'iul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+    const fmtDate = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+
+    /** The accounts in the current state (newest registration first, Q-042). */
+    function users() {
+      let list = USERS;
+      if (st() === 'gol') list = USERS.filter(u => u.you);
+      if (st() === 'singur-admin') list = USERS.filter(u => u.id !== 'u8');
+      const done = st() === 'salvat' ? (S.done || DONE_EXAMPLE) : null;
+      if (done) list = list.map(u => u.id === done.user ? { ...u, role: done.to } : u);
+      if (st() === 'long') list = USERS.map(u => u.id === 'u6' ? { ...u, ...LONG } : u);
+      return [...list].sort((a, b) => b.reg.localeCompare(a.reg));
+    }
+    const query = () => st() === 'cautare' ? 'denisa' : st() === 'niciunul' ? 'popescu' : S.q;
+    function visible() {
+      const q = norm(query());
+      return users().filter(u => (S.filter === 'toate' || u.role === S.filter) && (!q || norm(u.name).includes(q) || norm(u.email).includes(q)));
+    }
+    const admins = () => users().filter(u => u.role === 'admin').length;
+
+    /* ── Parts ───────────────────────────────────────────────────────────── */
+    const rolePill = r => `<span class="pill">${ic(ROLE[r].icon)}${ROLE[r].name}</span>`;
+    const confPill = c => c ? `<span class="pill pill-ok">${ic('i-rezolvata')}Confirmat</span>` : `<span class="pill pill-wait">${ic('i-clock')}Neconfirmat</span>`;
+
+    function head() {
+      const all = users();
+      return `<div class="head"><h1 class="title">Utilizatori și roluri</h1>${adminTabs('DS-013')}
+        <p class="hint">Fiecare cont are un singur rol. Un cont nou e mereu cetățean; aici îl faci operator sau admin. ${all.length === 1 ? '1 cont' : `${fmt(all.length)} conturi`}.</p>
+        ${st() === 'salvat' ? doneMsg(S.done || DONE_EXAMPLE) : ''}</div>`;
+    }
+
+    /** The success message after a role change: what changed for the account's votes and follows (D-022). */
+    function doneMsg(d) {
+      const u = USERS.find(x => x.id === d.user), r = ROLE[d.to].name.toLowerCase();
+      const text = d.from === 'cetatean'
+        ? `${u.votes === 1 ? 'Votul contului nu mai contează' : `Cele ${fmt(u.votes)} ${de(u.votes)}voturi ale contului nu mai contează`} cât e ${r}; nu s-au șters. Urmăririle rămân, fără emailuri. Contul nu mai poate raporta și vede de acum coada de triaj.`
+        : d.to === 'cetatean' ? 'Voturile lui contează din nou, iar urmăririle lui trimit iar emailuri de notificare. Contul poate raporta din nou și nu mai vede coada de triaj.'
+        : d.to === 'operator' ? 'Contul nu mai vede Administrare; rămâne în coada de triaj.' : 'Contul vede de acum Administrare.';
+      return `<div class="msg msg-success" role="status"><div class="msg-title">${ic('i-rezolvata')}${u.name} e acum ${r}</div><p>${text}</p></div>`;
+    }
+
+    function filters() {
+      const all = users(), count = r => r === 'toate' ? all.length : all.filter(u => u.role === r).length;
+      const chips = [['toate', 'Toate'], ...Object.entries(ROLE).map(([k, v]) => [k, v.many])].map(([k, l]) =>
+        `<button class="chip" data-act="filter" data-v="${k}" aria-pressed="${S.filter === k}">${k !== 'toate' ? ic(ROLE[k].icon) : ''}${l} <span class="num muted">(${count(k)})</span></button>`).join('');
+      return `<section class="filters" aria-label="Căutare și filtru">
+        <div class="field"><label for="q">Caută după nume sau email</label>
+          <div class="search">${ic('i-search')}<input class="input" id="q" type="search" value="${query().replace(/"/g, '&quot;')}" placeholder="de ex. Ana sau ana@exemplu.ro" autocomplete="off"></div></div>
+        <fieldset class="f-role"><legend>Rol</legend><div class="chips">${chips}</div></fieldset></section>`;
+    }
+
+    function rowEnd(u) {
+      if (u.you) return `<div class="row-end"><p class="why">${ic('i-lock')}<span>Nu îți poți schimba propriul rol. ${admins() === 1
+        ? 'Doar tu ești admin, iar aplicația are nevoie de cel puțin unul: numește întâi alt admin.' : 'Îl poate schimba alt admin.'}</span></p></div>`;
+      if (!u.confirmed) return `<div class="row-end"><button class="btn btn-secondary btn-sm" disabled aria-describedby="why-${u.id}">${ic('i-refresh')}Schimbă rolul</button>
+        <p class="why" id="why-${u.id}">${ic('i-mail')}<span>Contul trebuie să-și confirme întâi emailul.</span></p></div>`;
+      return `<div class="row-end"><button class="btn btn-secondary btn-sm" data-act="open" data-v="${u.id}" aria-label="Schimbă rolul: ${u.name}">${ic('i-refresh')}Schimbă rolul</button></div>`;
+    }
+
+    function row(u) {
+      return `<li class="row${u.you ? ' is-you' : ''}">
+        <div class="who"><div class="who-name"><span>${u.name}</span>${u.you ? `<span class="pill pill-you">${ic('i-user')}Tu</span>` : ''}${u.seed ? '<span class="muted" style="font-weight: 400">contul seed</span>' : ''}</div>
+          <div class="who-email">${u.email}</div></div>
+        <div class="cells">
+          <div class="cell"><span class="cell-label">Rol</span>${rolePill(u.role)}</div>
+          <div class="cell"><span class="cell-label">Stare cont</span>${confPill(u.confirmed)}</div>
+          <div class="cell"><span class="cell-label">Înregistrat</span><span class="num">${fmtDate(u.reg)}</span></div>
+        </div>${rowEnd(u)}</li>`;
+    }
+
+    function list() {
+      const rows = visible();
+      if (st() === 'gol') return `<div class="msg msg-empty"><span class="ico">${ic('i-votes', 'i-lg')}</span><div class="msg-title">Încă nu s-a înregistrat nimeni în afară de tine</div>
+          <p class="muted">Aici apar conturile, cele mai noi primele, după ce oamenii se înregistrează. Apoi poți face operator pe cine triază sesizările.</p></div>
+          <ol class="rows">${rows.map(row).join('')}</ol>`;
+      if (!rows.length) return `<div class="msg msg-empty" role="status"><span class="ico">${ic('i-search', 'i-lg')}</span><div class="msg-title">Niciun cont nu se potrivește</div>
+          <p class="muted">Nu am găsit „${query()}”${S.filter !== 'toate' ? ` printre ${ROLE[S.filter].many.toLowerCase()}` : ''}. Verifică numele sau emailul, sau caută doar o parte din el.</p>
+          <div class="btns"><button class="btn btn-secondary" data-act="clear">${ic('i-x')}Șterge căutarea</button></div></div>`;
+      return `<p class="hint" role="status">${rows.length === 1 ? '1 cont' : `${fmt(rows.length)} conturi`} în listă, cele mai noi primele</p>
+        <div class="table-head" aria-hidden="true"><span>Nume și email</span><span>Rol</span><span>Stare cont</span><span>Înregistrat</span><span></span></div>
+        <ol class="rows" aria-label="Conturi, cele mai noi primele">${rows.map(row).join('')}</ol>`;
+    }
+
+    /** Mock only: the accounts are examples (DESIGN.md → Example data in mocks); the seed account "${SEED_AUTHOR}" is real. */
+    const exampleNote = () => `<div class="msg msg-note" role="note"><div class="msg-title">${ic('i-excl')}Conturi de exemplu — în aplicație apar conturile reale.</div></div>`;
+
+    /* The role dialog: choose, see what changes (D-022), confirm */
+    function effect(u, to) {
+      const from = u.role;
+      if (from === to) return `<p class="hint">Alege un alt rol ca să vezi ce se schimbă.</p>`;
+      const items = [];
+      if (from === 'cetatean') {
+        items.push(`Cele ${u.votes === 1 ? 'un vot' : `${fmt(u.votes)} ${de(u.votes)}voturi`} ale contului nu mai contează cât timp e ${ROLE[to].name.toLowerCase()}. Nu se șterg: contează din nou dacă revine la cetățean.`);
+        items.push(`${u.follows === 1 ? 'Urmărirea rămâne' : `Cele ${fmt(u.follows)} ${de(u.follows)}urmăriri rămân`}, dar nu mai trimit emailuri de notificare. Pornesc din nou dacă revine la cetățean.`);
+        items.push('Nu mai poate raporta, vota sau urmări sesizări; le vede pe toate în coada de triaj. Sesizările raportate până acum rămân. Dacă locuiește în cartier, raportează și votează cu un cont separat de cetățean, pe altă adresă de email.');
+        items.push(to === 'admin' ? 'Poate schimba statusul, uni sesizări, și în plus categoriile, SLA-urile și rolurile.' : 'Poate schimba statusul și uni sau despărți sesizări.');
+      } else if (to === 'cetatean') {
+        items.push(`Voturile lui (${fmt(u.votes)}) contează din nou: nu s-au șters cât a fost ${ROLE[from].name.toLowerCase()}.`);
+        items.push(`Urmăririle lui (${fmt(u.follows)}) trimit iar emailuri de notificare.`);
+        items.push('Poate raporta, vota și urmări din nou sesizări.');
+        items.push(`Pierde accesul la coada de triaj${from === 'admin' ? ' și la Administrare' : ''}. Sesizările pe care le-a raportat rămân.`);
+      } else if (to === 'operator') {
+        items.push('Pierde accesul la Administrare (categorii, SLA, utilizatori). Rămâne în coada de triaj.');
+      } else {
+        items.push('Primește acces la Administrare: categorii, SLA-uri și rolurile tuturor, inclusiv ale celorlalți admini.');
+      }
+      return `<div class="msg msg-note effect"><div class="msg-title">${ic('i-excl')}Ce se schimbă pentru ${u.name}</div><ul>${items.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+    }
+    function dialog() {
+      const d = DIALOG[st()] || (S.pick ? { user: S.pick, to: S.pickTo } : null);
+      if (!d) return '';
+      const u = users().find(x => x.id === d.user), to = d.to || u.role;
+      const busy = st() === 'salvare', err = st() === 'salvare-eroare';
+      const choices = Object.entries(ROLE).map(([k, v]) => `<label class="choice"><input type="radio" name="role" value="${k}" ${k === to ? 'checked' : ''} ${busy ? 'disabled' : ''} data-act="pickrole">
+          <span class="choice-body"><strong>${ic(v.icon)}${v.name}${k === u.role ? '<span class="cur-tag">rolul de acum</span>' : ''}</strong>
+            <span class="hint">${{ cetatean: 'Raportează, votează, comentează și urmărește sesizări.', operator: 'Triază sesizările: schimbă statusul, unește și desparte duplicate. Nu raportează, nu votează și nu urmărește.',
+              admin: 'Tot ce face un operator, plus categoriile, SLA-urile și rolurile. Nu raportează, nu votează și nu urmărește.' }[k]}</span></span></label>`).join('');
+      const last = u.role === 'admin' && to !== 'admin' && admins() === 1;
+      return `<div class="scrim"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-h">
+        <div class="dialog-head"><div><h2 class="dialog-title" id="dlg-h">Schimbă rolul</h2><p class="dialog-sub">${u.name} · ${u.email} ${exTag()}</p></div>
+          <button class="btn btn-ghost btn-icon" data-act="close" aria-label="Închide">${ic('i-x')}</button></div>
+        <div class="dialog-body"><fieldset class="choices"><legend>Rolul nou</legend>${choices}</fieldset>
+          ${last ? `<p class="field-error">${ic('i-alert')}<span>Contul e singurul admin: aplicația are nevoie de cel puțin unul. Numește întâi alt admin.</span></p>` : effect(u, to)}
+          ${err ? `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-alert')}Nu am putut schimba rolul</div>
+            <p>Verifică-ți conexiunea la internet și încearcă din nou. Rolul a rămas ${ROLE[u.role].name.toLowerCase()}.</p></div>` : ''}</div>
+        <div class="dialog-foot"><button class="btn btn-secondary" data-act="close" ${busy ? 'disabled' : ''}>Renunță</button>
+          ${busy ? `<button class="btn btn-primary" disabled aria-busy="true">${ic('i-hourglass')}Se salvează…</button>`
+            : `<button class="btn btn-primary" data-act="confirm" ${to === u.role || last ? 'disabled' : ''}>${ic(err ? 'i-refresh' : 'i-rezolvata')}${err ? 'Încearcă din nou' : `Schimbă în ${ROLE[to].name.toLowerCase()}`}</button>`}</div></div>`;
+    }
+
+    function loadingView() {
+      const sk = (w, h = 'var(--space-3)') => `<span class="sk" style="width:${w}; height:${h}"></span>`;
+      const card = `<div class="sk-card"><div class="sk-lines">${sk('40%', 'var(--space-4)')}${sk('65%')}${sk('30%')}</div></div>`;
+      return `<div class="head"><h1 class="title">Utilizatori și roluri</h1>${adminTabs('DS-013')}<div class="loading-note" role="status">${ic('i-hourglass')}Se încarcă utilizatorii…</div></div>
+        <div aria-busy="true" style="display: grid; gap: var(--space-2)">${card.repeat(5)}</div>`;
+    }
+    function errorView() {
+      return `<div class="head"><h1 class="title">Utilizatori și roluri</h1>${adminTabs('DS-013')}</div><div class="msg msg-error" role="alert">
+        <div class="msg-title">${ic('i-alert')}Nu am putut încărca utilizatorii</div>
+        <p>Verifică-ți conexiunea la internet și încearcă din nou. Nu s-a schimbat niciun rol.</p>
+        <button class="btn btn-secondary" data-act="state" data-v="lista">${ic('i-refresh')}Încearcă din nou</button></div>`;
+    }
+
+    function content() {
+      if (!isAdmin()) return noAccessView(true);
+      if (st() === 'loading') return `<div class="wrap">${loadingView()}</div>`;
+      if (st() === 'error') return `<div class="wrap">${errorView()}</div>`;
+      const dlg = dialog();
+      return `<div class="wrap" ${dlg ? 'inert aria-hidden="true"' : ''}>${head()}${st() === 'gol' ? '' : filters()}<section class="list" aria-label="Lista conturilor">${exampleNote()}${list()}</section></div>${dlg}`;
+    }
+
+    /* ── Notes ───────────────────────────────────────────────────────────── */
+    const STATE_NOTES = {
+      lista: 'Toate conturile, cele mai noi primele (Q-042), cu filtrul pe rol. Caută după nume sau email (fără diacritice: „ioana”, „exemplu.ro”). „Schimbă rolul” deschide confirmarea.',
+      cautare: 'Căutarea „denisa” găsește contul seed.',
+      niciunul: 'Căutarea „popescu” nu găsește nimic: mesajul spune ce să faci, cu „Șterge căutarea”.',
+      promovare: `${SEED_AUTHOR} (cetățean) → operator: dialogul spune ce se întâmplă cu cele ${SEED_VOTES} de voturi și urmăriri (D-022). Schimbă alegerea ca să vezi și „Admin”.`,
+      retrogradare: 'Radu T. (operator) → cetățean: textul spune că voturile lui contează din nou și urmăririle lui trimit iar emailuri (D-022); pierde coada de triaj.',
+      salvare: 'Se salvează: dialogul e blocat, butonul arată progresul.',
+      'salvare-eroare': 'Salvarea n-a reușit: rolul a rămas cel vechi, butonul devine „Încearcă din nou”.',
+      salvat: 'Rolul e schimbat: mesaj de succes cu efectul asupra voturilor și urmăririlor; rândul arată rolul nou. Din bară: contul seed devenit operator; după un dialog: schimbarea aleasă de tine.',
+      'singur-admin': 'Doar tu ești admin: rândul tău spune de ce rolul nu se schimbă și ce să faci (numește întâi alt admin).',
+      gol: 'Doar contul tău: mesajul spune ce va apărea aici. Fără căutare (nu are ce căuta).',
+      loading: 'Scheleturi cu forma rândurilor; titlul și taburile sunt deja afișate.',
+      error: 'Lista nu s-a încărcat: ce s-a întâmplat și ce să faci, cu „Încearcă din nou”.',
+      long: 'Un nume și un email foarte lungi (Cristina D. → exemplul din DS-010): se rup pe rânduri, fără scroll orizontal.',
+    };
+    function notes() {
+      return `<h2>Note pentru revizuire</h2>
+        <p><strong>Stare:</strong> ${STATE_NOTES[st()]}</p>
+        <h3>Ce diferă pe roluri</h3>
+        <ul><li><strong>Admin:</strong> vede pagina. Taburile de sub titlu duc la DS-006 și înapoi; „Administrare” din antet rămâne marcat.</li>
+          <li><strong>Operator, cetățean, cont neconfirmat, vizitator:</strong> „Nu ai acces la această pagină”, cu link spre hartă (D-022).</li></ul>
+        <h3>Reguli aplicate</h3>
+        <ul><li>Un singur rol pe cont: cetățean, operator sau admin (D-022). Înregistrarea face mereu cetățean (DS-007).</li>
+          <li>La promovare, dialogul explică D-022: nu mai raportează; voturile nu contează cât e operator sau admin, nu se șterg și revin la cetățean; urmăririle rămân fără emailuri; nu mai votează și nu mai urmărește; raportează și votează cu un cont separat de cetățean.</li>
+          <li><strong>Ultimul admin nu se retrogradează</strong> (cererea ta). Cum nimeni nu-și schimbă propriul rol, în aplicație se ajunge aici doar dacă doi admini se retrogradează unul pe altul în același timp: serverul refuză a doua schimbare. Starea „Singurul admin” arată textul.</li>
+          <li><strong>Q-039</strong> (răspuns 29 nov 2026): un admin nu își schimbă propriul rol; îl schimbă alt admin. <strong>Q-041</strong>: doar un cont confirmat devine operator sau admin. <strong>Q-042</strong>: toate conturile, cele mai noi primele, filtru pe rol.</li>
+          <li><strong>Q-040</strong> (răspuns 29 nov 2026): fără blocarea conturilor în acest proiect; limitele anti-spam din D-006 rămân. Nici ștergere de cont (D-018).</li>
+          <li>Coloana „Stare cont”: Confirmat / Neconfirmat (D-017). Pe desktop, titlurile coloanelor au aceeași cutie ca rândurile, deci stau deasupra conținutului; pe telefon nu au titluri de coloană, doar carduri (fiecare valoare cu eticheta ei).</li>
+          <li>Rolul și „Confirmat” sunt chipuri neutre, cu iconiță și text: un rol nu e un status. „Confirmat” folosește verdele de succes, ca în DS-010.</li>
+          <li>Dialogul e în aceeași pagină (doar DS-013 îl deschide), peste lista estompată (<code>--color-overlay</code>), ca în PATTERN-003: „Renunță”, „×” și confirmarea te lasă în listă.</li></ul>
+        <h3>Valori care nu sunt tokeni</h3>
+        <ul><li>Ramele de dispozitiv și bordurile de 1 px. Lățimea paginii pe desktop: <code>calc(var(--space-8) * 34)</code>; coloanele: multipli de <code>--space-8</code>.</li></ul>
+        <p class="muted" style="margin-top: var(--space-4)">Datele: mesajul de deasupra listei spune că sunt conturi de exemplu. Contul „${SEED_AUTHOR}” e real (autorul celor ${SEED_VOTES} sesizări din Field.md); emailul și data afișate pentru el sunt exemple. Celelalte conturi, emailuri, date și voturi sunt exemple. Nu intră în seed-ul aplicației.</p>`;
+    }
+
+    /* ── Render ──────────────────────────────────────────────────────────── */
+    function render(keepFocus) {
+      syncBar(S);
+      syncUrl(S);
+      const frame = document.getElementById('frame');
+      frame.dataset.size = S.size;
+      frame.innerHTML = `<div class="app">${appbar(S, { current: 'DS-013', brandH1: false })}<div class="page">${content()}</div></div>`;
+      document.getElementById('notes').innerHTML = notes();
+      if (keepFocus) { const el = document.getElementById(keepFocus); if (el) { el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } }
+    }
+
+    const toList = () => { S.pick = ''; S.pickTo = ''; if (DIALOG[S.state]) S.state = 'lista'; };
+    document.addEventListener('input', e => { if (e.target.id === 'q') { if (['cautare', 'niciunul'].includes(S.state)) S.state = 'lista'; S.q = e.target.value; render('q'); } });
+    document.addEventListener('change', e => {
+      if (e.target.name !== 'role') return;
+      const d = DIALOG[S.state];
+      if (d) { S.pick = d.user; S.state = 'lista'; }
+      S.pickTo = e.target.value; render();
+    });
+    document.addEventListener('click', e => {
+      const ctl = e.target.closest('[data-ctl] button');
+      if (ctl) { S[ctl.parentElement.dataset.ctl] = ctl.dataset.v; if (ctl.parentElement.dataset.ctl === 'state') { S.pick = ''; S.done = null; } return render(); }
+      const act = e.target.closest('[data-act]');
+      if (!act) { if (e.target.closest('#frame a[href^="#"]')) e.preventDefault(); return; }
+      const a = act.dataset.act;
+      if (a === 'pickrole') return; // handled by change
+      if (a === 'filter') S.filter = act.dataset.v;
+      if (a === 'clear') { S.q = ''; S.filter = 'toate'; S.state = 'lista'; }
+      if (a === 'state') S.state = act.dataset.v;
+      if (a === 'open') { S.pick = act.dataset.v; S.pickTo = ''; if (DIALOG[S.state]) S.state = 'lista'; }
+      if (a === 'close') toList();
+      if (a === 'confirm') { const d = DIALOG[S.state] || { user: S.pick, to: S.pickTo }; toList();
+        S.done = { ...d, from: USERS.find(x => x.id === d.user).role }; S.state = 'salvat'; }
+      render();
+    });
+
+    mockBar({ id: 'DS-013', states: STATES, roles: ROLES });
+    render();
+  </script>
+</body>
+</html>

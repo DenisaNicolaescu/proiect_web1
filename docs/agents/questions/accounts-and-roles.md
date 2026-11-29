@@ -84,3 +84,43 @@
 - **Answer:** It opens the map (DS-001) as vizitator, with the short message "Ai ieșit din cont.", which closes by itself after 5 seconds like "Bine ai revenit" (`--duration-message`, Q-028); no confirmation.
 - **Date:** 2026-11-29
 - **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-001.html` (`signOutToast()` in `shared.js`), linked from the header menu and `DS-010.html`.
+
+## Q-039 · Can an Admin change their own role?
+- **Status:** answered
+- **Blocks:** the role change on DS-013, the server's role check
+- **Who answers:** project owner
+- **Context:** The owner asked (2026-11-29) that the last Admin cannot be demoted, and asked whether an Admin can change their own role.
+- **Answer:** No. Only another Admin changes an Admin's role. DS-013 shows "Nu îți poți schimba propriul rol" on the Admin's own row.
+- **Date:** 2026-11-29
+- **Recorded as:** D-021
+
+## Q-040 · Can an Admin block an account (e.g. spam)?
+- **Status:** open
+- **Blocks:** a block action on DS-013, the sign-in of a blocked account
+- **Who answers:** project owner
+- **Context:** The brief does not ask for it; D-006 limits spam with rate limits and a honeypot.
+- **Proposed answer:** _none yet_. The owner's answer (2026-11-29): not in this project; the question stays for later. DS-013 has no "Blochează".
+
+## Q-041 · Can an unconfirmed account be made Operator or Admin?
+- **Status:** answered
+- **Blocks:** the role change on DS-013
+- **Who answers:** project owner
+- **Context:** D-017: an unconfirmed account cannot report, vote, comment or follow.
+- **Answer:** No. Only a confirmed account changes role; on an unconfirmed one "Schimbă rolul" is disabled with "Contul trebuie să-și confirme întâi emailul."
+- **Date:** 2026-11-29
+- **Recorded as:** D-021
+
+## Q-042 · In what order is the user list of DS-013, and what does it show by default?
+- **Status:** answered
+- **Blocks:** the list on DS-013
+- **Who answers:** project owner
+- **Answer:** Every account, newest registration first (as Q-032 on DS-009), with a role filter: Toate, Cetățeni, Operatori, Admini.
+- **Date:** 2026-11-29
+- **Recorded as:** D-021
+
+## Q-043 · Does changing or resetting the password sign the account out on its other devices?
+- **Status:** open
+- **Blocks:** the "Succes: parolă schimbată" state of DS-010 and the success state of DS-008, the server's sessions
+- **Who answers:** project owner
+- **Context:** The owner asked (2026-11-29) to add "Te-am deconectat de pe celelalte dispozitive." to DS-010, "as in DS-008"; DS-008 does not have it, and no decision says that a password change ends the other sessions. DS-010 and DS-008 are unchanged until this is answered.
+- **Proposed answer:** _none yet_.

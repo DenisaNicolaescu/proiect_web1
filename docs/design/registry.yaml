@@ -1,7 +1,7 @@
 # docs/design/registry.yaml — every screen and shared component, by DS- ID.
 # Plans, commits, mocks and board files use the ID (tickets don't). kind: foundation | component | screen
 # status: planned (approved in the screen list, no mock yet) | draft (mock drawn) | approved (confirmed on the board) | implemented | deprecated (never delete an entry)
-# roles: who sees the screen. Roles are hierarchical (D-012): a role also sees the screens of the roles below it.
+# roles: who sees the screen. Roles are hierarchical (D-022): a role also sees the screens of the roles below it.
 #   vizitator (unauthenticated) < cetatean < operator < admin
 
 designs:
@@ -12,7 +12,7 @@ designs:
     status: approved
     route: /
     roles: [vizitator]
-    description: Public map with marker clusters and the Cartierul Tineretului polygon, filters by category, status and report date ("Raportată"), list view, and CSV / GeoJSON export of all public sesizări (the only place with export). On Mobile, map and list are shown one at a time with a toggle.
+    description: Public map with marker clusters and the Cartierul Tineretului polygon, filters by category, status and report date ("Raportată"), list view, and CSV / GeoJSON export of all public sesizări (the only place with export). On Mobile, map and list are shown one at a time with a toggle. The report button (phone map, empty list) is shown to a Cetățean only; Operators and Admins do not report (D-022).
     brief: Harta cu clustere, filtre pe categorie / status / vârstă, listă; Export CSV / GeoJSON
 
   - id: DS-002
@@ -27,7 +27,7 @@ designs:
       vizitator — read-only, "Intră în cont ca să votezi și să comentezi" instead of actions;
       cetatean — "Mă afectează și pe mine" vote ("Ai votat", "Retrage votul"; no vote button for the author, Q-016), text-only comments (Q-004), follow ("Urmărești");
       unconfirmed account (D-017) — actions blocked, "Verifică-ți emailul ca să poți vota" with resend;
-      operator (and admin) — no vote button and no "Urmărește", only the number of people affected; their own report is not a vote; they track sesizări from DS-004 (D-012); adds the operator panel: status change (opens DS-011), a "Posibile duplicate" section (same category, under 50 m, last 30 days) that opens DS-012, and, on a primary sesizare, the merge history with "Anulează unirea" (opens DS-012 in unmerge mode);
+      operator (and admin) — no vote button and no "Urmărește", only the number of people affected; they do not report, so they are never the author; they track sesizări from DS-004 (D-022); adds the operator panel: status change (opens DS-011), a "Posibile duplicate" section (same category, under 50 m, last 30 days) that opens DS-012, and, on a primary sesizare, the merge history with "Anulează unirea" (opens DS-012 in unmerge mode);
       fuzionata — banner linking to the primary sesizare.
       On a primary sesizare, the photo of a merged one appears in the gallery as "Din #N" (D-005); after an unmerge, both timelines keep the merge and add "Unire anulată".
     brief: Detaliu per sesizare; vot "mă afectează și pe mine", comentarii, urmărire; indicator de depășire; fuziune
@@ -44,7 +44,7 @@ designs:
       a fuzionată counts once, through its primary), sesizări with the termen over now (open ones only), "Rezolvate în termen: X din Y rezolvate" (D-016);
       the same per category, and the counts per status as badges. A category with 0–2 sesizări shows "Prea puține date"; the categories without sesizări are grouped.
       Chart: one series per category (the resolved share, in the rezolvată color, the value written next to it); no five-color status chart (it fails the colour-blind check in dark).
-      Vizitator and every role see "termen", never "SLA". States: with data, empty, loading, error, long text. No export here (export lives on DS-001).
+      Vizitator and every role see "termen", never "SLA". States: with data, empty, loading, error, long text. In the empty state, "Raportează o problemă" only for a Cetățean; Operators and Admins get only the map (D-022). No export here (export lives on DS-001).
     brief: Pagină publică de statistici (timp mediu de rezolvare, procent rezolvate, pe categorie)
 
   # ── Authentication: vizitator ───────────────────────────────────────────────
@@ -95,7 +95,7 @@ designs:
       vizitator — no form, "Intră în cont ca să raportezi" (DS-007);
       cetatean — the full form; the report counts as their vote (Q-016) and they follow it automatically; duplicate card "Există deja, votează-o" → DS-002 of the existing sesizare;
       unconfirmed account (D-017) — form blocked, "Verifică-ți emailul ca să poți raporta" with resend;
-      operator (and admin) — the same form; the report is not a vote and is not followed (D-012); the duplicate card reads "Vezi sesizarea existentă (#N)".
+      operator (and admin) — no form: "Ca să raportezi, folosește contul tău de cetățean." with a link to the map; the server refuses their report (D-022).
       After sending — DS-002 of the new sesizare (the example #25 in mocks/shared.js).
     brief: Raportare (categorie, descriere, poză, locație, opțional anonim); detecție de duplicate la raportare
 
@@ -109,7 +109,7 @@ designs:
       Two tabs — "Raportate de mine" and "Urmărite" — each sesizare with a small photo, #id, title, status, termen ("Mai sunt N zile lucrătoare" /
       "Termen depășit cu N zile lucrătoare") and people affected; the row opens DS-002. A sesizare the person reported anonymously shows "Raportată anonim"
       to its author only (Q-018); a fuzionată one links to its primary sesizare ("Unită cu #N"). A Cetățean follows what they report (Q-016), so own reports
-      appear in both tabs ("Raportată de tine" in "Urmărite"). Operator and admin see only "Raportate de mine", with "SLA" as on DS-002: they do not follow (D-012).
+      appear in both tabs ("Raportată de tine" in "Urmărite"). Operator and admin do not report or follow (D-022): no "Sesizările mele" in their header; opened by URL, "Ca să-ți vezi sesizările, folosește contul tău de cetățean." with a link to the map.
       Vizitator — sent to DS-007 (din=DS-009, PATTERN-004); unconfirmed account (D-017) — the page with empty lists and "Verifică-ți emailul ca să poți raporta".
       Order: newest first, by report date, in both tabs (Q-032). States: list, one item, empty, loading, error, long text.
     brief: Urmărire (notificare la schimbare de status); "Raportate de mine" is not explicitly in the brief
@@ -125,7 +125,7 @@ designs:
       "Retrimite emailul" and "Schimbă adresa" (DS-007, D-017) — password change (current + new, the D-016 rule), one switch for notification emails
       (follows stay when it is off), "Ieși din cont" (every signed-in role; also in the header's account menu; to the map as vizitator with "Ai ieșit din cont.", Q-036).
       A wrong current password counts toward the sign-in limit of D-016 (Q-035). No account deletion (D-018, Q-030). Operator and admin have no switch:
-      they do not follow (D-012). Vizitator — sent to DS-007 (din=DS-010).
+      they do not follow (D-022). Vizitator — sent to DS-007 (din=DS-010).
       The unsubscribe page the DS-014 link opens, without signing in: one button "Oprește emailurile", then "Repornește emailurile" (D-019); the link does not
       expire, one token per user (D-019); invalid link only for a token that does not exist.
       States: profile, name saved, empty name, wrong current password, too many attempts, weak password, password changed, loading, save error, unsubscribe, unsubscribe error,
@@ -144,7 +144,7 @@ designs:
       Each change: what happened, #id and title, old → new status, time, and a link to DS-002: status nou (with the termen in working days), rezolvată (with the photo),
       respinsă (with the reason), redeschisă (with the reason; the termen starts again, D-015), unită cu #M and unire anulată (only the followers of the secondary, Q-024).
       Footer: why you get it, "Oprește emailurile de notificare" → the unsubscribe page of DS-010 (D-019), "Setările contului" → DS-010. HTML and plain-text versions;
-      friendly tone, "tu"; dark theme as in clients that follow it. Sent only to Cetățean accounts: Operators and Admins do not follow (D-012).
+      friendly tone, "tu"; dark theme as in clients that follow it. Sent only to Cetățean accounts: Operators and Admins do not follow (D-022).
       States: 5 changes, one change (unmerge), 10 changes, over 10 changes, images not loaded, nothing sent, long text.
     brief: Notificări prin email la schimbări de status, din job, cu grupare
 
@@ -160,7 +160,7 @@ designs:
       Filters by status (default the open ones: nouă, confirmată, în lucru), category and street (the 16 streets, D-014); search by title or #id.
       Each row: thumbnail, #id, title, category, street, status, SLA ("SLA depășit cu N zile lucrătoare" / "SLA: mai sunt N zile lucrătoare"), people affected,
       and "Posibil duplicat" (same category, under 50 m, last 30 days, D-005) linking to DS-012 with the pair. The row opens DS-002; "Schimbă statusul" opens DS-011;
-      both dialogs come back here. On Mobile, a list of wide cards; filters behind "Filtre". Vizitator, cetățean and unconfirmed account see "Nu ai acces la această pagină" (D-012).
+      both dialogs come back here. On Mobile, a list of wide cards; filters behind "Filtre". Vizitator, cetățean and unconfirmed account see "Nu ai acces la această pagină" (D-022).
     brief: Un operator poate tria o săptămână de sesizări doar din aplicație; termene (SLA) cu indicator de depășire
 
   - id: DS-011
@@ -196,17 +196,34 @@ designs:
   - id: DS-006
     name: Categories & SLA
     kind: screen
-    status: planned
+    status: approved
     route: /admin/categories
     roles: [admin]
-    description: Edit the 14 categories and their subcategories, and the SLA in working days of each main category (D-004). Duplicate thresholds are not here — they are fixed in server configuration (D-005).
+    description: >-
+      The 14 categories (D-004), ordered by SLA as in DS-001, each with its SLA in working days and its number of sesizări; opened (a native <details>), its subcategories
+      with their own counts. The admin changes a category's SLA (a whole number of working days, 1 to 260, D-021); it applies only to sesizări reported from then on,
+      the open ones keep their termen, and a reopened one takes the SLA in force on the day it is reopened (Q-037). Add a category (name, SLA, first subcategory: every sesizare has one, D-014),
+      add or rename a category or subcategory. A category or subcategory with sesizări is not deleted: "Scoate din formularul de raportare" removes it from DS-003 only and labels it "Nu apare la raportare", its sesizări,
+      filters and statistics keep it, and "Arată din nou la raportare" brings it back; one without sesizări is deleted with a confirmation; the only subcategory of a category is not deleted (Q-038, D-021).
+      A note says the default SLAs are estimates not validated by Primăria (Q-007). A read-only section lists the statutory holidays of the current and the next year,
+      computed (Orthodox Easter and Pentecost included; holidayList in mocks/shared.js), with the weekday and the ones that fall on a weekend. Duplicate thresholds are not
+      here — they are fixed in server configuration (D-005). Tabs to DS-013. Every other role sees "Nu ai acces la această pagină" with a link to the map (D-022).
+      States: categories, change SLA, wrong SLA, SLA over 260, save error, SLA saved, add category, name taken, category added, rename, removed from the report form, delete (confirmation),
+      empty (no sesizări), loading, error, long text.
     brief: Roluri — admin (categorii, SLA-uri)
 
   - id: DS-013
     name: Users & Roles
     kind: screen
-    status: planned
+    status: approved
     route: /admin/users
     roles: [admin]
-    description: Search users and set each account's single role — cetatean, operator or admin (D-012).
+    description: >-
+      Every account, newest registration first, with a role filter (Toate / Cetățeni / Operatori / Admini) (Q-042, D-021) and search by name or email. Each row: name, email, role,
+      "Stare cont" (Confirmat / Neconfirmat), registration date, "Schimbă rolul"; on desktop the column titles sit over their columns, on the phone cards without column titles.
+      The mock says above the list "Conturi de exemplu — în aplicație apar conturile reale." (only "Denisa N.", the seed account, is real). The role dialog (in this screen, over the dimmed list): the three roles as choices, and what changes before
+      confirming (D-022): promoted to Operator or Admin, the account's votes stop counting and are not deleted, its follows stay without emails, it no longer votes or follows;
+      back to Cetățean, they count and email again. An admin cannot change their own role (Q-039); the last admin cannot be demoted; only a confirmed account can change role
+      (Q-041) (D-021). No account blocking (Q-040) and no deletion (D-018). Tabs to DS-006. Every other role sees "Nu ai acces la această pagină" with a link to the map (D-022).
+      States: list, search with one result, no result, change role (promote), change role (demote), saving, save error, role changed, only admin, empty (only you), loading, error, long text.
     brief: Roluri — admin (utilizatori)
