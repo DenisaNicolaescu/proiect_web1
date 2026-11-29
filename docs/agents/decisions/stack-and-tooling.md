@@ -44,7 +44,7 @@
 ## D-033 · A photo is uploaded first, then the sesizare refers to it
 - **Status:** approved
 - **Date:** 2026-11-29
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 - **Rule:** Reporting sends the photo in two steps. `POST /uploads` receives the photo (D-028 limits), reads its EXIF GPS, converts it (HEIC included) and runs the image module of D-011 (resize, strip all EXIF); it returns an upload id, a preview URL and the GPS it found, if any (the suggestion of DS-003). The report then sends the upload id. The original file is never kept. An upload that no sesizare uses is deleted after 24 hours. The resolution photo of DS-011 goes through the same endpoint.
 - **Why:** The brief asks for the EXIF GPS to be read on the server before the report as a location suggestion, and browsers do not show HEIC, so the preview must come from the converted photo.
 - **Rejected:** Reading the GPS in the browser; sending the photo only with the finished report; keeping the original file.

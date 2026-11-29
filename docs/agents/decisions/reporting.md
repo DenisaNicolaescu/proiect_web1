@@ -15,7 +15,7 @@
 ## D-028 · Length limits of the text fields and the photo accepted
 - **Status:** approved
 - **Date:** 2026-11-29
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 - **Rule:** Counted in characters after trimming spaces: title 5–100, description 10–1,000, reper at most 100 (optional), comment 1–1,000, reason to reject or reopen (D-015) 5–500. A sesizare has one photo (the brief: "poză"), JPEG, PNG or HEIC, at most 10 MB; the resolution photo has the same limits. Client and server check the same values.
 - **Why:** The brief names one photo; the limits keep the cards and emails readable and the uploads small for a phone outdoors.
 - **Rejected:** Several photos per sesizare; no limits.
