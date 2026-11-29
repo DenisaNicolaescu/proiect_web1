@@ -11,6 +11,8 @@ build/
 !.claude/skills/build/
 !.agents/skills/build/
 *.log
+test-results/
+playwright-report/
 .DS_Store
 Thumbs.db
 
@@ -20,3 +22,6 @@ docs/field_photos/*.heic
 # Windows copy leftovers (temporary files, download zone marks)
 *.TMP
 *:Zone.Identifier
+
+# Local environment (passwords): copy .env.example
+.env
