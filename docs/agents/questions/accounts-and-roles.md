@@ -26,6 +26,7 @@
 - **Proposed answer:** On the detail, the author line reads "Raportată anonim"; "Cetățean anonim" stays the name in lists and exports. Nobody sees the real author in the app; it is kept only in the database for accountability. Not confirmed; DS-002 shows "Raportată anonim" to every role.
 - **Answer:** The proposed answer, accepted by the owner: on the detail the author line reads "Raportată anonim"; lists and exports show "Cetățean anonim". Nobody sees the real author in the app; it is kept only in the database.
 - **Date:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## Q-027 · What are the password rule, the sign-in attempt limit and the link lifetimes?
 - **Status:** answered
@@ -126,3 +127,9 @@
 - **Answer:** Yes. A password change (DS-010) ends the other sessions and keeps the current one; a reset (DS-008) ends all of them. Both success states say "Te-am deconectat de pe celelalte dispozitive."
 - **Date:** 2026-11-29
 - **Recorded as:** D-029
+
+## Q-048 · Which list of very common passwords does the password rule use?
+- **Status:** open
+- **Blocks:** the "not one of the very common passwords" part of D-016 at registration, reset and password change (Bucata 8), and in `npm run admin:create` and the seed account; not the 8-character minimum
+- **Who answers:** project owner, before Bucata 8
+- **Context:** D-016 asks that a password is not one of the very common passwords, and Q-027 gives "12345678" as an example, but no list is chosen (its source, its size, whether it is shared by client and server). Bucata 5 checks only the 8-character minimum (answer A5 of the Bucata 5 plan, 2026-11-30).

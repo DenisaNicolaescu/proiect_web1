@@ -14,6 +14,7 @@
 - D-022 · Account roles are hierarchical; only a Cetățean reports, votes and follows
 - D-026 · Account emails are plain text, without a mock
 - D-029 · Changing or resetting the password signs the account out on its other devices
+- D-035 · Passwords are hashed with scrypt, and an email is unique whatever its case
 
 ### [Data and seed](decisions/data-and-seed.md)
 - D-009 · Neighbourhood area is the owner-drawn polygon, without buffer
@@ -21,6 +22,7 @@
 - D-011 · The seed uses the same image pipeline as an upload
 - D-025 · The CSV and GeoJSON export holds every sesizare, without its author
 - D-027 · The seed: 22 sesizări nouă by the owner's Cetățean account, and the first Admin from a command
+- D-036 · The seed keeps the Field.md numbers, and how it reads Field.md
 
 ### [Reporting](decisions/reporting.md)
 - D-014 · The street is a text field with suggestions, checked against the area's streets
@@ -32,6 +34,7 @@
 - D-023 · Server tests run on a real PostGIS, with a measured 50 m query at 10,000 sesizări
 - D-031 · The concrete stack: Fastify, npm workspaces, SQL migrations, Vitest, CSS variables, sessions in Postgres
 - D-033 · A photo is uploaded first, then the sesizare refers to it
+- D-034 · The photos are stored in PostgreSQL
 
 ### [Statistics and security](decisions/statistics-and-security.md)
 - D-016 · Public statistics definitions and account security values

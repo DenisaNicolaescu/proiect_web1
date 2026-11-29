@@ -92,6 +92,7 @@
 
 ## PATTERN-009 · Every photo goes through processPhoto; test photos with GPS are made in the test, never committed
 - **Status:** candidate
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part takes in a photo (the seed, `POST /uploads`, the resolution photo of DS-011) or tests code that does
 - **How:** Call `processPhoto(buffer)` (`server/src/photos/photo.ts`) and use what it returns: `gps` (a suggestion, `null` when absent), `large` and `thumb` (JPEG, no EXIF); save only those two, never the input. Handle `PhotoError` by its `code` (`too_large`, `unsupported_type`, `unreadable`). The limits come from `PHOTO_MAX_BYTES` and `PHOTO_TYPES` in `@proiect/shared`, which the client uses too (D-028). In tests, make a photo with `sharp({ create })`, its GPS with `.withExif({ IFD3: { GPSLatitude… } })` and its orientation with `.withMetadata({ orientation })`; a test on a real original from `docs/field_photos/*.heic` uses `describe.skipIf(!existsSync(…))` (D-010) and a timeout of 60 s, since one HEIC takes 1.5–3.5 s here and more on a slower machine.
 - **Example:** `server/src/photos/photo.ts`, `server/test/photo.test.ts`

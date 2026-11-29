@@ -9,8 +9,10 @@
 - **Proposed answer:** Automated database seed script
 - **Answer:** An automated seed script (`npm run db:seed`) parses `Field.md`, converts the 24 `.heic` photos in `docs/field_photos/` to optimized web formats (JPEG/WebP) via `heic-convert` and `sharp` while stripping EXIF, and inserts the issues with their exact GPS coordinates into PostgreSQL/PostGIS along with default users and the 14 categories.
 - **Date:** 2026-11-19
+- **Confirmed:** 2026-11-30
 - **Note (2026-11-26):** The seed contains only the 22 field reports inside aria cartierului (D-009). #06 and #24 stay in Field.md, marked as excluded, and are not seeded.
 - **Note (2026-11-26):** The .heic originals are local only (D-010); the seed runs them through the upload image pipeline, or uses the committed EXIF-free JPEGs without them (D-011).
+- **Note (2026-11-30):** The code differs from the answer: HEIC goes through heic-decode (D-002), the photos served are JPEG only (D-028), and the seed creates only the account "Denisa N."; the first Admin comes from `npm run admin:create` (D-027). Before the parse, Field.md took the titles, category names and streets of `docs/design/mocks/seed.js` (answers A1 and A2 of the Bucata 5 plan, D-036).
 
 ## Q-007 · Are the per-category SLA values validated by Primăria Sibiu or the neighbourhood association?
 - **Status:** open
@@ -55,4 +57,6 @@
 - **Context:** D-011 makes the seed call the same image module as an upload, and D-028 accepts a photo of at most 10 MB (10 × 1024 × 1024 bytes, answer A4 of the Bucata 4 plan). `docs/field_photos/sesizare_23.heic` has 13,013,325 bytes, so `processPhoto` refuses it with `too_large`; the other 23 originals are under the limit (the largest, #24, 10,122,422 bytes), checked 2026-11-30. Options: (a) the size limit is checked at the upload, before the module, so the seed skips only that check; (b) the owner exports #23 again under 10 MB (the GPS must stay, for the 10 m check of D-011); (c) for #23 the seed uses the EXIF-free JPEG of the repo, as without the originals.
 - **Answer:** (a). The seed, which imports the owner's originals, does not apply the 10 MB limit; every other check stays (the type by its first bytes, a readable photo, the GPS within 10 m of Field.md, D-011). The limit applies to uploads (D-028).
 - **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
 - **Note (2026-11-30):** `processPhoto` checks the limit itself today, so Bucata 5 separates that check for the seed.
+- **Note (2026-11-30):** Done in Bucata 5: the seed calls `processPhoto(buffer, { sizeLimit: false })`; without the option the 10 MB limit applies.

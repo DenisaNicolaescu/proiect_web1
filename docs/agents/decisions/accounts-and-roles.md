@@ -70,3 +70,13 @@
 - **Rejected:** Keeping the other sessions.
 - **Evidence:** Q-043 answer (2026-11-29); D-016; `docs/design/mocks/DS-008.html`, `DS-010.html`.
 - **Source:** interview · confidence high
+
+## D-035 · Passwords are hashed with scrypt, and an email is unique whatever its case
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** A password is stored only as its scrypt hash from `node:crypto`, with a random 16-byte salt per password, compared with `timingSafeEqual` (`server/src/accounts/password.ts`); no extra dependency. An email address is stored in lower case and is unique in that form (D-017: one address, one account).
+- **Why:** scrypt is built into Node.js and is a memory-hard password hash; lower case keeps "Ana@x.ro" and "ana@x.ro" from making two accounts.
+- **Rejected:** An argon2 or bcrypt package; emails compared with their case.
+- **Evidence:** Answer A5 of the Bucata 5 plan and the confirmed assumptions (2026-11-30); D-016; D-017.
+- **Source:** interview · confidence high

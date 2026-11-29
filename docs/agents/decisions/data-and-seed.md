@@ -51,3 +51,13 @@
 - **Rejected:** Seed sesizări without an author or vote; seeded statuses, votes or dates from the mocks (DESIGN.md); credentials in the repo.
 - **Evidence:** User approval of points 6 and 7 (2026-11-29); Field.md; D-011; D-021; D-022.
 - **Source:** interview · confidence high
+
+## D-036 · The seed keeps the Field.md numbers, and how it reads Field.md
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** Extends D-027. (1) A seed sesizare keeps its Field.md number as its id (#01–#23, without #06); the first sesizare reported in the app is #25, so #24 (in Field.md, excluded) is never used. (2) The dates and times of Field.md are Europe/Bucharest time. (3) The titles, category and subcategory names and streets of Field.md are the ones of `docs/design/mocks/seed.js` (Primăria's names with their diacritics, D-004); the streets of #9 and #12 are "Strada Orhideelor / Strada Lisabona" and "Strada Oslo / Strada Klagenfurt". The seed reads Field.md strictly and stops on a name it does not find. (4) A sesizare stores its termen as a date (`due_on`), computed when it is reported (or reopened) from the SLA in force then (D-021 (2), D-024).
+- **Why:** The ids, the photo files and the mocks then name the same sesizare; one strict source avoids guessing typos; a stored termen does not move when an Admin changes an SLA.
+- **Rejected:** New ids from 1; a lenient parser of the uncorrected Field.md; a data file copied from `seed.js`; the street text "Intesrectia Strada Orhideelor cu Strada Lisabona".
+- **Evidence:** Answers A1, A2 and A4 of the Bucata 5 plan and the confirmed assumptions (2026-11-30); Field.md; `docs/design/mocks/seed.js`.
+- **Source:** interview · confidence high
