@@ -16,8 +16,8 @@
 - **Status:** approved
 - **Date:** 2026-11-29
 - **Confirmed:** 2026-11-30
-- **Rule:** Counted in characters after trimming spaces: title 5–100, description 10–1,000, reper at most 100 (optional), comment 1–1,000, reason to reject or reopen (D-015) 5–500. A sesizare has one photo (the brief: "poză"), JPEG, PNG or HEIC, at most 10 MB; the resolution photo has the same limits. Client and server check the same values.
+- **Rule:** Counted in characters after trimming spaces: title 5–100, description 10–1,000, reper at most 100 (optional), comment 1–1,000, reason to reject or reopen (D-015) 5–500. A sesizare has one photo (the brief: "poză"), JPEG, PNG or HEIC, at most 10 MB; the resolution photo has the same limits. 10 MB is 10 × 1024 × 1024 bytes; the type is recognised by the file's first bytes, never by its name or MIME type. The photos served are progressive JPEGs at quality 80, on white, without EXIF (1280 px on the long side and 320 × 240, D-011). Client and server check the same values.
 - **Why:** The brief names one photo; the limits keep the cards and emails readable and the uploads small for a phone outdoors.
 - **Rejected:** Several photos per sesizare; no limits.
-- **Evidence:** Q-022 answer (2026-11-29); [brief.md](../../brief.md); D-002 (heic-convert).
+- **Evidence:** Q-022 answer (2026-11-29); [brief.md](../../brief.md); D-002 (heic-convert); answers A2 and A4 of the Bucata 4 plan and the approved change (2026-11-30); `server/src/photos/photo.ts`, `shared/src/photo.ts`.
 - **Source:** interview · confidence high

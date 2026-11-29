@@ -49,7 +49,10 @@
 
 
 ## Q-047 · The original of sesizarea #23 is over the 10 MB photo limit: how does the seed take it?
-- **Status:** open
+- **Status:** answered
 - **Blocks:** the seed of #23 (Bucata 5); not the image module
 - **Who answers:** project owner, before Bucata 5
 - **Context:** D-011 makes the seed call the same image module as an upload, and D-028 accepts a photo of at most 10 MB (10 × 1024 × 1024 bytes, answer A4 of the Bucata 4 plan). `docs/field_photos/sesizare_23.heic` has 13,013,325 bytes, so `processPhoto` refuses it with `too_large`; the other 23 originals are under the limit (the largest, #24, 10,122,422 bytes), checked 2026-11-30. Options: (a) the size limit is checked at the upload, before the module, so the seed skips only that check; (b) the owner exports #23 again under 10 MB (the GPS must stay, for the 10 m check of D-011); (c) for #23 the seed uses the EXIF-free JPEG of the repo, as without the originals.
+- **Answer:** (a). The seed, which imports the owner's originals, does not apply the 10 MB limit; every other check stays (the type by its first bytes, a readable photo, the GPS within 10 m of Field.md, D-011). The limit applies to uploads (D-028).
+- **Date:** 2026-11-30
+- **Note (2026-11-30):** `processPhoto` checks the limit itself today, so Bucata 5 separates that check for the seed.

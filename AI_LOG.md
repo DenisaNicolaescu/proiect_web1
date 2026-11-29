@@ -683,3 +683,12 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - PATTERN-009 e nou, `candidate`.
 
   Verificări: `npm test` (37 de teste pe server), `npm run typecheck`, `npm run build`, testele mock-urilor (8) și `ledger-lint.py` trec. Commit pe `feat/photos`.
+
+- **Continuare (30 noiembrie 2026) — D-028, Q-047 și PR-ul:**  
+  - Am aprobat schimbarea lui D-028 și am confirmat-o după editare. Acum D-028 spune explicit:
+    - 10 MB înseamnă 10 × 1024 × 1024 octeți;
+    - tipul se recunoaște după primii octeți ai fișierului;
+    - pozele servite sunt JPEG-uri progresive, la calitate 80, pe fundal alb, fără EXIF.
+  - Q-047 are răspunsul (a): seed-ul, care importă originalele mele, nu aplică limita de 10 MB. Toate celelalte verificări rămân. Răspunsul e notat și la Bucata 5 în `BUILD-PLAN.md`.
+  - La Bucata 9 din `BUILD-PLAN.md` am notat o limită în pixeli pentru HEIC la `POST /uploads`.
+  - N-am făcut merge local; am cerut push și un PR spre `main`.
