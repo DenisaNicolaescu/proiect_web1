@@ -13,6 +13,9 @@
 - D-013 · The pin is the source of the location; the street is a list, deduced from the pin · _superseded-by D-014_
 - D-007 · Email confirmation is mandatory at registration · _superseded-by D-017_
 
+### [Accounts and roles](decisions/accounts-and-roles.md)
+- D-012 · Account roles are hierarchical, and only a Cetățean votes and follows · _superseded-by D-022_
+
 ---
 
 ## D-003 · Cartierul Tineretului polygon boundary enforcement

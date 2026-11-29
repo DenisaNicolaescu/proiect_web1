@@ -357,3 +357,107 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   Asistentul a mutat stilul mesajului scurt (`.toast`) din DS-007 în `shared.css`, a adăugat `signOutToast()` în `shared.js` și l-a apelat din DS-001.
   
   Verificări: 1.794 de randări cu Node, fără erori; DS-001–DS-003 trec verificarea de sintaxă (nu se pot randa fără browser); testul cu zilele lucrătoare trece (5 din 5); `ledger-lint.py` trece. Mesajul „Ai ieșit din cont.” pe DS-001 nu a fost văzut încă într-un browser. Am făcut commit, merge în `main` și push.
+
+---
+
+## Sesiunea 9 — 29 noiembrie 2026
+
+- **Data:** 2026-11-29
+- **Ce am cerut (What I asked):**  
+  Mock-urile pentru DS-006 (categorii și SLA) și DS-013 (utilizatori și roluri), cu statusul `draft`, doar cu tokenii din `DESIGN.md`, cu fișierele comune și regula de legare; doar adminul are acces, ceilalți văd „Nu ai acces la această pagină” cu link spre hartă.
+  - **DS-006:** cele 14 categorii cu subcategoriile, SLA-ul în zile lucrătoare (D-004) și numărul de sesizări; schimbarea SLA-ului; adăugarea și redenumirea categoriilor și subcategoriilor; o categorie cu sesizări nu se șterge; o secțiune doar de citit cu zilele libere legale din anul curent și din următorul, calculate (inclusiv Paștele ortodox și Rusaliile); fără pragurile de duplicat (D-005).
+  - **DS-013:** căutare după nume sau email; listă cu nume, email, rol, cont confirmat, data înregistrării; schimbarea rolului cu confirmare și explicația pentru voturi și urmăriri (D-012); ultimul admin nu se retrogradează.
+  
+  Pentru amândouă: stările de bază, light și dark, telefon și desktop; „Administrare” din antet → DS-006, cu navigare între DS-006 și DS-013. Am mai cerut, dacă lipsește, textul „Te-am deconectat de pe celelalte dispozitive.” în DS-010, ca în DS-008.
+
+- **Ce am primit (What I received):**  
+  Asistentul mi-a pus șapte întrebări, pe rând:
+  - **Q-037:** SLA-ul nou se aplică doar sesizărilor noi sau și celor deschise?
+  - **Q-038:** ce se întâmplă în locul ștergerii unei categorii cu sesizări?
+  - **Q-039:** își poate schimba un admin propriul rol?
+  - **Q-040:** poate adminul să blocheze un cont?
+  - **Q-043:** DS-008 nu are textul „Te-am deconectat de pe celelalte dispozitive.” și nicio decizie nu spune că schimbarea parolei închide celelalte sesiuni: ce face cu DS-010?
+  - **Q-041:** poate deveni operator sau admin un cont neconfirmat?
+  - **Q-042:** în ce ordine e lista de utilizatori?
+  
+  A mai făcut:
+  - Două mock-uri noi: `DS-006.html` și `DS-013.html`. În `shared.js`: `holidayList()` (zilele libere legale cu nume; `holidays()` se construiește acum din ea), `adminTabs()`, `ADMIN_SCREENS` („Administrare” rămâne marcat și pe DS-013), `noAccessView(true)` („Pagina e doar pentru admini.”) și trei iconițe noi. În `shared.css`: stilul taburilor de administrare.
+  - Un test nou în `tests/workdays.test.js` pentru lista de sărbători (2026: 16 zile, pentru că a doua zi de Rusalii cade pe 1 iunie, odată cu Ziua Copilului; 2027: 17 zile).
+  - A adăugat PATTERN-006 (`candidate`): ecranele de admin au taburi comune și „Nu ai acces” doar pentru admini.
+  - A pregătit o propunere de decizie (D-021) din răspunsurile Q-037–Q-039, Q-041, Q-042 și regula ultimului admin, care așteaptă aprobarea mea.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  Am decis următoarele:
+  - **Q-037:** SLA-ul nou se aplică doar sesizărilor noi; cele deschise își păstrează termenul.
+  - **Q-038:** categoria cu sesizări se ascunde la raportare (rămâne la sesizările vechi, în filtre și în statistici); una fără sesizări se poate șterge.
+  - **Q-039:** un admin nu își schimbă propriul rol; doar alt admin.
+  - **Q-040:** fără blocarea conturilor în acest proiect; întrebarea rămâne deschisă.
+  - **Q-041:** doar un cont confirmat devine operator sau admin.
+  - **Q-042:** toți utilizatorii, cei mai noi primii, cu filtru pe rol.
+  - **Q-043 (deschisă):** DS-010 rămâne neschimbat până răspund dacă schimbarea parolei te deconectează de pe celelalte dispozitive.
+  
+  `SCREENS` din `shared.js` (de unde își ia `index.html` lista) și `registry.yaml` sunt actualizate: DS-006 și DS-013 sunt în `draft`.
+  
+  Verificări: testul cu zilele lucrătoare trece (6 din 6); 560 de randări cu Node pentru DS-006 și DS-013, fără probleme; celelalte mock-uri au aceleași 84 de avertismente „h1 count” ca pe `main` (stări de hartă și de încărcare). Capturi de ecran cu Chromium headless (Playwright) pentru 18 combinații, fără erori în consolă și fără scroll orizontal; asistentul le-a văzut și a corectat lățimea coloanei SLA pe desktop, derularea la categoria din stare și alinierea unui text. `ledger-lint.py` trece. Nimic nu e încă salvat într-un commit.
+
+- **Continuare (29 noiembrie 2026) — feedback pe DS-006 și DS-013, D-021 și PATTERN-006 aprobate:**  
+  Am decis următoarele:
+  - **D-021 (aprobată), cu o completare:** SLA-ul are cel mult 260 de zile lucrătoare (cam un an, capătul intervalului dat de Primărie, „6 luni – 1 an”); peste limită apare o eroare clară.
+  - **PATTERN-006 (aprobat):** ecranele de admin au taburi comune și „Nu ai acces” doar pentru admini.
+  - **DS-006:** „Ascunde la raportare” devine „Scoate din formularul de raportare”; o categorie scoasă are eticheta „Nu apare la raportare”; butonul invers rămâne „Arată din nou la raportare”.
+  - **DS-013:** coloana „Email” devine „Stare cont” (Confirmat / Neconfirmat); pe desktop, titlurile coloanelor se aliniază cu conținutul, iar pe telefon rămân doar carduri, fără titluri de coloană. Deasupra listei apare „Conturi de exemplu — în aplicație apar conturile reale.” (contul „Denisa N.” e real). La „Schimbă rolul: în cetățean”, textul spune că voturile lui contează din nou și urmăririle trimit iar emailuri (D-012).
+  
+  Ce s-a făcut:
+  - D-021 e în ledger (`decisions/triage-and-workflow.md`); Q-037, Q-038, Q-039, Q-041 și Q-042 au „Recorded as: D-021”; Q-038 are etichetele noi.
+  - DS-006: starea nouă „Eroare: peste 260 de zile” (300 → mesajul cu limita); câmpurile SLA spun „Între 1 și 260”.
+  - DS-013: titlurile de coloană au aceeași cutie ca rândurile (același padding și chenar de 1 px, transparent).
+  - `registry.yaml` e actualizat.
+  
+  Verificări: testul cu zilele lucrătoare trece (6 din 6); 580 de randări cu Node, fără probleme; capturi de ecran cu Chromium headless pentru 8 combinații ale stărilor schimbate, fără erori în consolă; `ledger-lint.py` trece. Mock-urile rămân `draft`. Nimic nu e încă salvat într-un commit.
+
+- **Continuare (29 noiembrie 2026) — bug la verificarea formularelor din DS-006:**  
+  Am găsit un bug: la „Adaugă categorie” am scris 400 la SLA, formularul a mers mai departe, iar mesajul de succes a arătat 10 zile (valoarea din exemplu). Am cerut:
+  - aceeași verificare a SLA-ului ca la „Schimbă SLA” (număr întreg între 1 și 260, cu eroarea din D-021, iar formularul nu se trimite), plus verificarea numelui gol sau deja folosit;
+  - un mesaj de succes cu valorile scrise de mine;
+  - aceeași verificare peste tot unde se scrie un SLA sau un nume.
+  
+  Ce a găsit asistentul: niciun formular din DS-006 nu citea ce scriam. Butoanele doar schimbau starea mock-ului, care afișa valorile fixe din exemplu. În plus, „Schimbă SLA” și „Redenumește” deschideau mereu categoria din exemplu, oricare ar fi fost categoria apăsată, iar butoanele subcategoriilor nu făceau nimic.
+  
+  Ce s-a făcut:
+  - `shared.js`: `slaError()` (gol, număr neîntreg, sub 1 sau peste 260; peste 260 și sub 1 primesc mesajul cerut de mine) și `nameError()` (gol sau deja folosit, fără să conteze literele mari, diacriticele sau spațiile). Două teste noi în `tests/workdays.test.js`, scrise înainte de cod.
+  - DS-006 lucrează acum pe un model de date: fiecare formular (adăugare categorie, schimbare SLA, redenumire categorie, adăugare și redenumire subcategorie) citește ce scrii, verifică și aplică schimbarea doar dacă totul e valid. Altfel apare mesajul sub câmp, câmpul greșit primește focusul, iar ce ai scris rămâne. Mesajele de succes folosesc valorile scrise. Acțiunile lucrează pe categoria apăsată, iar scoaterea din formular, readucerea și ștergerea merg și pentru subcategorii. O subcategorie se compară doar cu cele din aceeași categorie.
+  - Câmpurile de SLA sunt acum text cu tastatură numerică (un câmp de tip număr nu trimite deloc textul „2,5”, deci nu se putea verifica).
+  - Pe telefon, câmpurile „Numele categoriei” și „SLA” aveau zero spațiu între ele; acum sunt spațiate.
+  - DS-013 nu are câmpuri de SLA sau de nume (doar căutarea), deci nu a avut nimic de corectat.
+  
+  Verificări: testele mock-urilor trec (8 din 8); 32 de verificări în Chromium headless pe formulare (400, 0, -5, „2,5”, gol, nume gol, nume folosit cu alte litere mari sau fără diacritice, prima subcategorie goală, un caz valid cu mesajul meu, schimbarea SLA-ului pe altă categorie, redenumiri, subcategorii, reîncercare după eroarea de salvare, ștergere) trec, fără erori în pagină; 580 de randări cu Node, fără probleme; `ledger-lint.py` trece. Nimic nu e încă salvat într-un commit.
+
+- **Continuare (29 noiembrie 2026) — D-022: operatorul și adminul nu mai raportează (înlocuiește D-012):**  
+  Am cerut o schimbare a D-012, ca propunere, cu două variante: (A) doar adminul nu raportează; (B) nici operatorul, nici adminul. Pentru rolurile afectate, antetul nu mai are „Raportează o problemă” și „Sesizările mele”, iar DS-003 spune „Ca să raportezi, folosește contul tău de cetățean.” cu link spre hartă; serverul refuză raportarea.
+  
+  Asistentul a propus D-022 și a recomandat varianta B. Pe lângă cerințele mele, a mai propus:
+  - să dispară orice link spre DS-003 pentru aceste roluri, inclusiv în starea goală din DS-005;
+  - un mesaj pe DS-009 când e deschis după adresă;
+  - să rămână `approved` ecranele atinse doar prin antet.
+  
+  Am decis următoarele:
+  - **D-022 (aprobată), varianta B:** conturile de lucru doar triază și administrează (și comentează); pentru raportare, vot și urmărire folosesc contul separat de cetățean. D-012 → `superseded-by D-022` (păstrată în `DECISIONS-SUPERSEDED.md`).
+  - Sunt de acord cu punctele (3) și (4), inclusiv DS-005.
+  - DS-004, DS-007, DS-008, DS-010, DS-011, DS-012 și DS-014 rămân `approved`; verific o dată antetul și meniul de pe telefon, ca Operator și ca Admin.
+  
+  Ce s-a schimbat:
+  - **Antetul (`shared.js`):** „Raportează o problemă” și „Sesizările mele” apar doar la cetățean (și la contul neconfirmat), pe desktop și în meniul de pe telefon; `citizenRole()` și `citizenOnlyView()` sunt noi.
+  - **DS-001:** butonul „Raportează” de pe hartă (telefon) și butonul din lista goală nu mai apar pentru operator și admin.
+  - **DS-002:** varianta „operatorul e autorul, raportarea nu e vot” a dispărut; operatorul vede numărul de persoane afectate și textul „raportează, votează și urmărește din contul tău de cetățean”.
+  - **DS-003:** pentru operator și admin, în locul formularului, mesajul cerut, cu „Mergi la hartă”; ramurile pentru operator din formular (SLA, cardul de duplicat, textul de trimitere) au fost scoase.
+  - **DS-005:** în starea goală, operatorul și adminul primesc doar „Mergi la hartă”.
+  - **DS-009:** pentru operator și admin, „Ca să-ți vezi sesizările, folosește contul tău de cetățean.”, cu „Mergi la hartă”; lista de operator a fost scoasă.
+  - **DS-013:** descrierile rolurilor și dialogul spun că operatorul și adminul nu raportează; la retrogradare, contul poate raporta din nou.
+  - **CONTEXT.md** (Operator, Admin) și **registry.yaml** sunt actualizate. DS-001, DS-002, DS-003, DS-005 și DS-009 au trecut înapoi la `draft`, până le reconfirm. În notele DS-004, DS-010, DS-011, DS-012, DS-014 și în `index.html`, trimiterea D-012 a devenit D-022 (doar numărul; regula descrisă acolo rămâne aceeași).
+  
+  Verificări: în Chromium headless, pe 11 ecrane, ca operator și ca admin, pe telefon și desktop, cu meniurile deschise, nu există niciun link spre DS-003 sau DS-009 și nici textele „Raportează o problemă” sau „Sesizările mele”; DS-003 și DS-009 arată mesajele cerute; fără erori în pagină. Randările cu Node au aceleași 84 de avertismente „h1 count” ca pe `main`; DS-006 și DS-013: 580 de randări fără probleme. Testele trec (8 din 8); `ledger-lint.py` trece. Nimic nu e încă salvat într-un commit.
+
+- **Continuare (29 noiembrie 2026) — confirmarea mock-urilor, commit:**  
+  Am verificat totul în browser, inclusiv antetul și meniul de pe telefon, ca Operator și ca Admin. Mock-urile DS-001, DS-002, DS-003, DS-005, DS-006, DS-009 și DS-013 sunt confirmate, așa că toate cele 14 ecrane sunt `approved` (`registry.yaml`, `SCREENS` din `shared.js` și titlurile mock-urilor).
+  
+  Verificări: `ledger-lint.py` trece; testele mock-urilor trec. Am făcut commit pe `chore/ds-006-013`, merge în `main` (`--no-ff`) și push.

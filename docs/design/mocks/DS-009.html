@@ -75,15 +75,13 @@
         : x.id === merge.primary ? { ...x, votes: x.votes + SEED.find(y => y.id === merge.secondary).votes - EXAMPLE_COMMON, ex: true } : x);
       return [{ ...EXAMPLE_NEW, anon: true }, ...seed];
     }
-    // D-012: an Operator's report is not a vote and is not followed; the example is #25, not anonymous, 0 people affected
-    const operatorList = () => [{ ...EXAMPLE_NEW, votes: 0 }];
     const LONG = { ...EXAMPLE_NEW, anon: true, title: 'Coș de gunoi rupt pe trotuar, aplecat peste bordură, cu gunoiul împrăștiat până la stația de autobuz de pe colțul străzii',
       sla: { over: 128 }, votes: 1234, long: true };
 
     function items() {
       if (S.role === 'neconfirmat' || S.state === 'gol') return [];
       if (S.state === 'long') return [LONG, ...cetateanList().slice(1, 3)];
-      const list = operatorRole() ? operatorList() : cetateanList();
+      const list = cetateanList();
       return S.state === 'unu' ? list.slice(0, 1) : list;
     }
 
@@ -91,11 +89,11 @@
     const detailHref = i => i.id === EXAMPLE_NEW.id ? mockHref('DS-002', i.anon ? { id: i.id, anonim: 1 } : { id: i.id })
       : i.mergedInto || i.id === merge.primary ? mockHref('DS-002', { id: i.id, stare: 'fuzionata' }) : mockHref('DS-002', { id: i.id });
     // Operator and Admin see "SLA", as on DS-002; Cetățean sees "termen" (CONTEXT.md)
-    const termen = i => operatorRole() ? slaOperatorBadge(i) : slaBadge(i);
+    const termen = i => slaBadge(i); // only a Cetățean sees this list (D-022): "Termen"
 
     function row(i) {
       const thumb = i.example ? `<span class="thumb thumb-ph">${ic('i-image', 'i-lg')}</span>` : `<span class="thumb"><img src="${thumbSrc(i.id)}" alt=""></span>`;
-      const own = S.tab === 'urmarite' && !operatorRole() ? `<span class="tag">${ic('i-user')}Raportată de tine</span>` : '';
+      const own = S.tab === 'urmarite' ? `<span class="tag">${ic('i-user')}Raportată de tine</span>` : '';
       // Q-018: only the author sees their anonymous report as theirs; everyone else sees "Cetățean anonim" in lists
       const anon = i.anon ? `<span class="tag">${ic('i-user-off')}Raportată anonim</span>` : '';
       const ex = i.example || i.ex || i.long ? exTag() : '';
@@ -127,7 +125,7 @@
 
     function empty() {
       const blocked = S.role === 'neconfirmat';
-      if (S.tab === 'urmarite' && !operatorRole()) return `<div class="msg msg-empty"><span class="ico">${ic('i-bell', 'i-lg')}</span>
+      if (S.tab === 'urmarite') return `<div class="msg msg-empty"><span class="ico">${ic('i-bell', 'i-lg')}</span>
           <strong>Nu urmărești încă nicio sesizare</strong>
           <p class="muted">Aici apar sesizările pe care le urmărești: cele raportate de tine și cele la care ai apăsat „Urmărește”. Primești un email când li se schimbă statusul.</p>
           <div class="btns"><a class="btn btn-secondary" href="${mockHref('DS-001')}">${ic('i-map')}Vezi sesizările pe hartă</a></div></div>`;
@@ -135,7 +133,7 @@
         : `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>`;
       return `<div class="msg msg-empty"><span class="ico">${ic('i-bookmark', 'i-lg')}</span>
           <strong>Nu ai raportat încă nicio sesizare</strong>
-          <p class="muted">Aici apar sesizările trimise de tine, cu statusul și termenul lor${operatorRole() ? '' : ', inclusiv cele trimise anonim'}.</p>
+          <p class="muted">Aici apar sesizările trimise de tine, cu statusul și termenul lor, inclusiv cele trimise anonim.</p>
           <div class="btns">${report}<a class="btn btn-secondary" href="${mockHref('DS-001')}">${ic('i-map')}Vezi harta</a></div></div>`;
     }
 
@@ -157,12 +155,11 @@
           <div class="msg msg-note redirect" role="status"><h1 class="msg-title">${ic('i-login')}Intră în cont ca să-ți vezi sesizările</h1>
             <p>Pagina e doar pentru cine are cont. Te ducem la intrarea în cont, iar apoi te întorci aici.</p>
             <a class="btn btn-primary" href="${mockHref('DS-007', { din: 'DS-009' })}">${ic('i-login')}Intră în cont</a></div></div></div></div>`;
-      const op = operatorRole();
-      const head = op
-        ? `<div><h1 class="mine-h">Raportate de mine</h1><p class="mine-sub">${ic('i-triage')} Ca ${S.role === 'admin' ? 'admin' : 'operator'} nu urmărești sesizări: le vezi pe toate în <a href="${mockHref('DS-004')}">coada de triaj</a>.</p></div>`
-        : `<h1 class="mine-h">Sesizările mele</h1>${S.role === 'neconfirmat' ? verifyNote() : ''}${tabs()}`;
+      // D-022: Operators and Admins do not report or follow; opened by URL, the page sends them to their Cetățean account
+      if (operatorRole()) return `<div class="app">${appbar(S, { current: 'DS-009', brandH1: false })}<div class="page">${citizenOnlyView('Ca să-ți vezi sesizările, folosește contul tău de cetățean.')}</div></div>`;
+      const head = `<h1 class="mine-h">Sesizările mele</h1>${S.role === 'neconfirmat' ? verifyNote() : ''}${tabs()}`;
       return `<div class="app">${appbar(S, { current: 'DS-009', brandH1: false })}<div class="page"><div class="mine">${head}
-        <div id="panel" ${op ? '' : `role="tabpanel" aria-labelledby="tab-${S.tab}"`}>${panel()}</div></div></div></div>`;
+        <div id="panel" role="tabpanel" aria-labelledby="tab-${S.tab}">${panel()}</div></div></div></div>`;
     }
 
     /* ── Notes ───────────────────────────────────────────────────────────── */
@@ -181,13 +178,13 @@
         <ul><li><strong>Vizitator</strong>: e trimis la intrarea în cont (DS-007, cu <code>din=DS-009</code>), apoi se întoarce aici (PATTERN-004).</li>
           <li><strong>Cetățean</strong>: două file, „Raportate de mine” și „Urmărite”. Ce raportează urmărește automat (Q-016), așa că sesizările lui apar în ambele file; în „Urmărite” au eticheta „Raportată de tine”.</li>
           <li><strong>Cont neconfirmat</strong> (D-017): vede pagina și filele, goale, cu „Verifică-ți emailul ca să poți raporta”, „Retrimite emailul” și „Schimbă adresa” (DS-007).</li>
-          <li><strong>Operator și admin</strong> (D-012): doar „Raportate de mine”, fără file; raportarea lor nu e vot (0 persoane afectate) și nu e urmărită. Văd „SLA”, ca în DS-002.</li></ul>
+          <li><strong>Operator și admin</strong> (D-022): nu raportează și nu urmăresc, iar „Sesizările mele” nu apare în antetul lor. Dacă deschid pagina după adresă: „Ca să-ți vezi sesizările, folosește contul tău de cetățean.”, cu „Mergi la hartă”. Sesizările raportate de un cont înainte să devină operator rămân publice, neschimbate.</li></ul>
         <h3>Reguli aplicate</h3>
         <ul><li>Termenul în zile lucrătoare (D-004): „Mai sunt N zile lucrătoare” / „Termen depășit cu N zile lucrătoare”; rezolvată, respinsă și fuzionată nu au termen.</li>
           <li>Q-018: o sesizare anonimă apare la autor cu „Raportată anonim”; pentru ceilalți rămâne „Cetățean anonim” în liste.</li>
           <li>Q-032: în ambele file, cele mai noi întâi, după data raportării (ca pe DS-001, Q-015).</li>
           <li>D-005: o sesizare fuzionată duce la sesizarea principală; la #14, persoanele afectate sunt cele unice (4 + 2 − 1 = 5).</li>
-          <li>Antetul: „Sesizările mele” (desktop, și în meniul de pe telefon) duce aici; iconița de cont duce la DS-010.</li></ul>
+          <li>Antetul: „Sesizările mele” (desktop, și în meniul de pe telefon; doar pentru cetățean, D-022) duce aici; iconița de cont duce la DS-010.</li></ul>
         <h3>De verificat</h3>
         <ul><li>Datele: toate sesizările seed au același autor, așa că aici „Urmărite” are aceleași sesizări ca „Raportate de mine”.</li></ul>
         <h3>Valori care nu sunt tokeni</h3>

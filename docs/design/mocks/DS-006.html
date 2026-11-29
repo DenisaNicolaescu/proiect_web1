@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DS-006 · Categorii și SLA (Cartierul Tineretului, Sibiu) · approved</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Tokens, mock bar, app header, messages, dialogs, admin tabs: shared by every mock (DESIGN.md → Linking mocks) -->
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    /* DS-006 only. Tokens and shared parts: shared.css */
+    .wrap { display: grid; gap: var(--space-4); padding: var(--space-4); align-content: start; }
+    .frame[data-size="desktop"] .wrap { width: calc(var(--space-8) * 30); margin: 0 auto; padding: var(--space-6) 0; gap: var(--space-6); }
+    h1.title { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+    .head { display: grid; gap: var(--space-3); }
+    .hint { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .sec-title { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; }
+    .sec-head { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; }
+    .num { font-variant-numeric: var(--font-numeric); }
+    .msg .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .card { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface);
+      border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); min-width: 0; }
+    .frame[data-size="desktop"] .card { padding: var(--space-6); }
+
+    /* Form fields */
+    .form { display: grid; gap: var(--space-4); min-width: 0; }
+    .field { display: grid; gap: var(--space-1); min-width: 0; }
+    .field label { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+    .input { width: 100%; min-height: var(--size-touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md);
+      background: var(--color-surface); color: var(--color-text); min-width: 0; }
+    .input[aria-invalid="true"] { border-color: var(--color-danger); box-shadow: inset 0 0 0 1px var(--color-danger); }
+    .input:disabled { background: var(--color-surface-elevated); color: var(--color-text-muted); }
+    .days { display: grid; grid-template-columns: calc(var(--space-8) * 3) auto; gap: var(--space-2); align-items: center; justify-content: start; }
+    .form-cols { display: grid; gap: var(--space-4); min-width: 0; }
+    .frame[data-size="desktop"] .form-cols { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+    .form-foot { display: flex; flex-wrap: wrap-reverse; gap: var(--space-2); justify-content: flex-end; }
+    .frame[data-size="phone"] .form-foot .btn { flex: 1 1 auto; }
+
+    /* Categories: a native <details> per category (keyboard and screen reader work without script) */
+    .cats { list-style: none; display: grid; gap: var(--space-2); }
+    .cat { border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); min-width: 0; }
+    .cat[open] { border-color: var(--color-border-input); }
+    .cat > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2) var(--space-3); align-items: center;
+      min-height: var(--size-touch); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); }
+    .cat > summary::-webkit-details-marker { display: none; }
+    .cat > summary:hover { background: var(--color-surface-elevated); }
+    .cat > summary .chev { transition: none; color: var(--color-text-muted); }
+    .cat[open] > summary .chev { transform: rotate(90deg); }
+    .cat-main { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; }
+    .cat-name { font-size: var(--text-base); line-height: var(--lh-base); font-weight: 600; overflow-wrap: anywhere; }
+    .facts { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .facts .i { vertical-align: text-bottom; }
+    .sla { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; color: var(--color-text); font-variant-numeric: var(--font-numeric); }
+    .frame[data-size="desktop"] .cat > summary { grid-template-columns: minmax(0, 1fr) calc(var(--space-8) * 7) calc(var(--space-8) * 4) auto; }
+    .frame[data-size="desktop"] .cat-main .facts { display: none; }
+    .desk-only { display: none; }
+    .frame[data-size="desktop"] .desk-only { display: inline-flex; }
+    .cat-body { display: grid; gap: var(--space-4); padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--color-border); min-width: 0; }
+    .frame[data-size="desktop"] .cat-body { padding: var(--space-4) var(--space-6) var(--space-6); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+    .sla-line { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: center; justify-content: space-between; }
+    .sub-title { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+    .subs { list-style: none; display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+    .sub { display: grid; gap: var(--space-2); padding: var(--space-3); min-width: 0; }
+    .sub + .sub { border-top: 1px solid var(--color-border-subtle); }
+    .frame[data-size="desktop"] .sub { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .sub-name { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); align-items: center; overflow-wrap: anywhere; min-width: 0; }
+    .sub-name > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+    .sub-count { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); font-variant-numeric: var(--font-numeric); }
+    .why { display: flex; gap: var(--space-1); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .why .i { margin-top: calc(var(--space-1) / 2); }
+    /* "Nu apare la raportare": neutral chip with icon and text, never a status color */
+    .chip-hidden { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; white-space: nowrap;
+      padding: 0 var(--space-2); min-height: calc(var(--lh-xs) + var(--space-2)); border-radius: var(--radius-sm); border: 1px solid var(--color-border-input);
+      background: var(--color-surface-elevated); color: var(--color-text-muted); }
+    .chip-hidden .i { width: var(--space-3); height: var(--space-3); }
+
+    /* Holidays (read-only) */
+    .years { display: grid; gap: var(--space-4); }
+    .frame[data-size="desktop"] .years { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-6); }
+    .year { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+    .year h3 { font-size: var(--text-base); line-height: var(--lh-base); font-weight: 600; }
+    .hols { list-style: none; display: grid; border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+    .hol { display: grid; grid-template-columns: calc(var(--space-8) * 4) minmax(0, 1fr); gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-3); align-items: start; }
+    .hol + .hol { border-top: 1px solid var(--color-border-subtle); }
+    .hol-date { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; font-variant-numeric: var(--font-numeric); }
+    .hol-name { display: grid; gap: var(--space-1); justify-items: start; font-size: var(--text-sm); line-height: var(--lh-sm); min-width: 0; overflow-wrap: anywhere; }
+    .hol.is-weekend .hol-date, .hol.is-weekend .hol-text { color: var(--color-text-muted); }
+    .tag { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 500; color: var(--color-text-muted); }
+    .tag .i { width: var(--space-3); height: var(--space-3); }
+    .sk-block { background: var(--color-surface-elevated); border-radius: var(--radius-lg); }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- Mock controls (not part of the screen): shared.js → mockBar() -->
+  <header class="mock-bar" id="mock-bar" aria-label="Comenzi mock"></header>
+
+  <main class="stage">
+    <div class="frame-scroll"><div class="frame" id="frame"></div></div>
+    <aside class="notes" id="notes"></aside>
+  </main>
+
+  <script src="seed.js"></script>
+  <script src="shared.js"></script>
+  <script>
+    /* ── Data ─────────────────────────────────────────────────────────────
+       The 14 categories, their subcategories and default SLAs: CATEGORY_TREE in shared.js (D-004, Interview.md).
+       The number of sesizări per category and subcategory: the 22 seed sesizări (Field.md). Which of them are open: example statuses (seed.js).
+       Today in the mocks: 25 nov 2026, so the holidays are those of 2026 and 2027 (holidayList in shared.js, tested in tests/).
+       Owner's answers (29 nov 2026): a new SLA applies only to sesizări reported from then on (Q-037); a category or subcategory with
+       sesizări is hidden from reporting instead of deleted, one without sesizări can be deleted (Q-038). */
+    const STATES = [['lista', 'Categorii'], ['sla', 'Schimbă SLA'], ['sla-gresit', 'Eroare: SLA greșit'], ['sla-mare', 'Eroare: peste 260 de zile'], ['salvare-eroare', 'Eroare la salvare'], ['sla-salvat', 'Succes: SLA salvat'],
+      ['adauga', 'Adaugă categorie'], ['nume-folosit', 'Eroare: nume folosit'], ['adaugat', 'Succes: categorie adăugată'], ['redenumire', 'Redenumește'],
+      ['ascunsa', 'Succes: scoasă din formular'], ['sterge', 'Șterge (confirmare)'], ['gol', 'Gol: nicio sesizare'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung']];
+    const ROLES = ['vizitator', 'cetatean', 'neconfirmat', 'operator', 'admin'];
+    const S = mockState({ state: 'lista', role: 'admin', size: 'phone', theme: 'light' }, { roles: ROLES, states: STATES.map(x => x[0]) });
+    S.open = new Set();
+    const OPEN_ST = ['noua', 'confirmata', 'in-lucru'];
+    const TODAY_YEAR = 2026; // the mocks' today, 25 nov 2026; the app uses the current year and the next
+    // Examples for the states of the bar (example values carry the "exemplu" tag on screen)
+    const EDIT = { cat: 'Străzi și iluminat', to: 20, bad: '2,5', big: 300 };
+    const NEWCAT = { name: 'Panouri publicitare', sla: 10, sub: 'Panou deteriorat sau căzut', taken: 'Salubritate' };
+    const RENAME = { cat: 'Protecția Mediului', to: 'Protecția mediului' };
+    const HIDE = 'Animale pe domeniu public';
+    const DEL = 'Fumat în spații interzise';
+    const LONG = { cat: 'Străzi și iluminat', name: 'Străzi, trotuare, iluminat public, capace de canalizare și alte probleme ale drumurilor din cartier', count: 1248,
+      sub: 'Capac canalizare lipsă / defect' };
+
+    const phone = () => S.size === 'phone';
+    const isAdmin = () => S.role === 'admin';
+    const st = () => S.state;
+    const sesizari = n => n === 0 ? 'nicio sesizare' : plural(n, 'sesizare', 'sesizări');
+    const esc = t => String(t ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+    /* ── The model: the categories as the admin edits them in this mock. Every form reads what was typed, checks it
+       (slaError, nameError in shared.js; D-021) and changes the model only when it is valid. A state picked in the bar rebuilds
+       the model and sets its example. ─────────────────────────────────────────────────────────────────── */
+    let MODEL = [];
+    // S.ui: the open form or dialog { kind: 'sla' | 'add' | 'rename' | 'addSub' | 'renSub' | 'delete' | 'deleteSub', cat, sub }
+    // S.vals: the typed values of that form; S.err: field → message; S.msg: the success message { cat, title, text }; S.saveErr: the last save failed (state "Eroare la salvare")
+    function buildModel(empty) {
+      const seed = empty ? [] : SEED;
+      MODEL = CATEGORY_TREE.map(c => ({
+        name: c.name, sla: c.sla, hidden: false,
+        count: seed.filter(i => i.cat === c.name).length,
+        open: seed.filter(i => i.cat === c.name && OPEN_ST.includes(i.st)).length,
+        subs: c.subs.map(n => ({ name: n, hidden: false, count: seed.filter(i => i.cat === c.name && i.sub === n).length })),
+      }));
+    }
+    const cat = name => MODEL.find(c => c.name === name);
+    const sortModel = () => { MODEL = MODEL.map((c, k) => [c, k]).sort((a, b) => a[0].sla - b[0].sla || a[1] - b[1]).map(x => x[0]); }; // by SLA, stable
+    const takenCat = n => `Există deja categoria „${n}”. Alege alt nume sau adaugă o subcategorie la ea.`;
+    const takenSub = c => n => `Există deja subcategoria „${subName(n)}” în „${c}”. Alege alt nume.`;
+
+    /** Sets the model and the open form for a state picked in the bar (or read from the URL). */
+    function applyPreset() {
+      buildModel(st() === 'gol');
+      S.ui = null; S.vals = {}; S.err = {}; S.msg = null; S.saveErr = false;
+      const sla = (vals, err = {}) => { S.ui = { kind: 'sla', cat: EDIT.cat }; S.vals = vals; S.err = err; };
+      ({
+        sla: () => sla({ sla: String(EDIT.to) }),
+        'sla-gresit': () => sla({ sla: EDIT.bad }, { sla: slaError(EDIT.bad) }),
+        'sla-mare': () => sla({ sla: String(EDIT.big) }, { sla: slaError(String(EDIT.big)) }),
+        'salvare-eroare': () => { sla({ sla: String(EDIT.to) }); S.saveErr = true; }, // the retry (with a valid value) succeeds
+        'sla-salvat': () => { cat(EDIT.cat).sla = EDIT.to; S.msg = slaMsg(cat(EDIT.cat)); },
+        adauga: () => { S.ui = { kind: 'add' }; S.vals = { name: NEWCAT.name, sla: String(NEWCAT.sla), sub: NEWCAT.sub, example: true }; },
+        'nume-folosit': () => { S.ui = { kind: 'add' }; S.vals = { name: NEWCAT.taken, sla: String(NEWCAT.sla), sub: NEWCAT.sub, example: true };
+          S.err = { name: nameError(NEWCAT.taken, MODEL.map(c => c.name), 'categoriei', takenCat) }; },
+        adaugat: () => addCategory(NEWCAT.name, NEWCAT.sla, NEWCAT.sub, true),
+        redenumire: () => { S.ui = { kind: 'rename', cat: RENAME.cat }; S.vals = { name: RENAME.to }; },
+        ascunsa: () => hideCat(HIDE),
+        sterge: () => { S.ui = { kind: 'delete', cat: DEL }; },
+        long: () => { const c = cat(LONG.cat); c.label = LONG.name; c.count = LONG.count; c.open = 1100; c.subs.find(x => x.name === LONG.sub).count = LONG.count - 8; },
+      }[st()] || (() => {}))();
+    }
+
+    /* Changes (only after the checks) */
+    const slaMsg = c => ({ cat: c.name, title: `SLA nou: ${zile(c.sla)}`, text: `Se aplică sesizărilor raportate de acum în „${c.name}”. Cele ${fmt(c.open)} deschise ${exTag()} își păstrează termenul.` });
+    function addCategory(name, sla, sub, example) {
+      MODEL.push({ name, sla, hidden: false, count: 0, open: 0, subs: [{ name: sub, hidden: false, count: 0 }] });
+      sortModel();
+      S.msg = { cat: name, title: 'Am adăugat categoria', text: `„${esc(name)}” apare de acum în formularul de raportare, cu ${zile(sla)} SLA și subcategoria „${esc(sub)}”.${example ? ' ' + exTag() : ''}` };
+    }
+    function hideCat(name) {
+      const c = cat(name); c.hidden = true;
+      S.msg = { cat: name, title: 'Am scos categoria din formularul de raportare', text: `„${esc(name)}” nu mai apare în formularul de raportare. ${c.count === 1 ? 'Sesizarea ei rămâne' : 'Sesizările ei rămân'}, cu filtrele și statisticile ei. Dacă te răzgândești, apasă „Arată din nou la raportare”.` };
+    }
+
+    /** Reads the open form, checks it and applies it. Returns the state to show. */
+    function submit(form) {
+      const v = id => (form.querySelector(`#${id}`) || {}).value ?? '';
+      const ui = S.ui, err = {};
+      if (ui.kind === 'sla') {
+        S.vals = { sla: v('sla-in') };
+        err.sla = slaError(S.vals.sla);
+        if (!err.sla) { const c = cat(ui.cat); c.sla = Number(S.vals.sla.trim()); sortModel(); S.msg = slaMsg(c); }
+      }
+      if (ui.kind === 'add') {
+        S.vals = { name: v('new-name'), sla: v('new-sla'), sub: v('new-sub') };
+        err.name = nameError(S.vals.name, MODEL.map(c => c.name), 'categoriei', takenCat);
+        err.sla = slaError(S.vals.sla);
+        err.sub = nameError(S.vals.sub, [], 'subcategoriei', () => '');
+        if (!err.name && !err.sla && !err.sub) addCategory(S.vals.name.trim().replace(/\s+/g, ' '), Number(S.vals.sla.trim()), S.vals.sub.trim().replace(/\s+/g, ' '));
+      }
+      if (ui.kind === 'rename') {
+        S.vals = { name: v('rn-in') };
+        const c = cat(ui.cat), next = S.vals.name.trim().replace(/\s+/g, ' ');
+        err.name = nameError(next, MODEL.filter(x => x !== c).map(x => x.name), 'categoriei', takenCat);
+        if (!err.name) { const old = c.name; c.name = next; delete c.label; if (S.open.delete(old)) S.open.add(next);
+          S.msg = { cat: next, title: 'Am redenumit categoria', text: `„${esc(old)}” se numește acum „${esc(next)}”. ${c.count === 1 ? 'Sesizarea ei rămâne' : 'Sesizările ei rămân'} în categorie și apar cu numele nou.` }; }
+      }
+      if (ui.kind === 'addSub' || ui.kind === 'renSub') {
+        S.vals = { name: v('sub-in') };
+        const c = cat(ui.cat), next = S.vals.name.trim().replace(/\s+/g, ' '), s = ui.kind === 'renSub' ? c.subs.find(x => x.name === ui.sub) : null;
+        err.name = nameError(next, c.subs.filter(x => x !== s).map(x => x.name), 'subcategoriei', takenSub(c.name));
+        if (!err.name && s) { const old = s.name; s.name = next; S.msg = { cat: c.name, title: 'Am redenumit subcategoria', text: `„${esc(subName(old))}” se numește acum „${esc(next)}”.` }; }
+        else if (!err.name) { c.subs.push({ name: next, hidden: false, count: 0 }); S.msg = { cat: c.name, title: 'Am adăugat subcategoria', text: `„${esc(next)}” apare de acum în „${esc(c.name)}”, în formularul de raportare.` }; }
+      }
+      Object.keys(err).forEach(k => !err[k] && delete err[k]);
+      S.err = err;
+      if (Object.keys(err).length) return st(); // stays open, with the messages; nothing is sent
+      const done = { sla: 'sla-salvat', add: 'adaugat' }[ui.kind] || 'lista';
+      S.ui = null; S.vals = {}; S.saveErr = false;
+      return done;
+    }
+
+    /* ── Parts ───────────────────────────────────────────────────────────── */
+    const ok = (title, text, extra = '') => `<div class="msg msg-success" role="status"><div class="msg-title">${ic('i-rezolvata')}${title}</div>${text ? `<p>${text}</p>` : ''}${extra}</div>`;
+    const errMsg = (title, text) => `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-alert')}${title}</div><p>${text}</p></div>`;
+    const hiddenChip = () => `<span class="chip-hidden">${ic('i-eye-off')}Nu apare la raportare</span>`;
+    const slaLabel = n => `${ic('i-clock')}SLA: ${zile(n)}`;
+    const fieldErr = (id, key) => S.err[key] ? `<p class="field-error" id="${id}-err">${ic('i-alert')}<span>${esc(S.err[key])}</span></p>` : '';
+    const inv = (id, key, extra = '') => S.err[key] ? `aria-invalid="true" aria-describedby="${id}-err${extra ? ' ' + extra : ''}"` : extra ? `aria-describedby="${extra}"` : '';
+    const isOpen = (kind, c, sub) => S.ui && S.ui.kind === kind && (!c || S.ui.cat === c) && (!sub || S.ui.sub === sub);
+
+    function head() {
+      const total = MODEL.reduce((a, c) => a + c.count, 0);
+      return `<div class="head"><h1 class="title">Categorii și SLA</h1>${adminTabs('DS-006')}
+        <p class="hint">${MODEL.length === 1 ? '1 categorie' : `${fmt(MODEL.length)} ${de(MODEL.length)}categorii`}, ${sesizari(total)}. SLA-ul se pune pe categorie și îl moștenesc subcategoriile; se numără în zile lucrătoare (D-004).
+          Ordinea e după SLA, ca în filtrele de pe hartă.</p>
+        <div class="msg msg-note"><div class="msg-title">${ic('i-excl')}SLA-urile implicite sunt estimări</div>
+          <p>Le-am estimat pornind de la intervalul dat de Primărie („de la 1–3 zile lucrătoare la 6 luni – 1 an”). Primăria nu le-a validat încă.</p></div></div>`;
+    }
+
+    function addCard() {
+      if (!isOpen('add')) return '';
+      const val = k => esc(S.vals[k] ?? '');
+      return `<section class="card" aria-labelledby="add-h"><h2 class="sec-title" id="add-h">Adaugă o categorie</h2>
+        <form class="form" novalidate data-form="add">
+          <div class="form-cols">
+            <div class="field"><label for="new-name">Numele categoriei</label>
+              <input class="input" id="new-name" value="${val('name')}" placeholder="de ex. Panouri publicitare" autocomplete="off" ${inv('new-name', 'name')}>
+              ${fieldErr('new-name', 'name')}</div>
+            <div class="field"><label for="new-sla">SLA</label>
+              <div class="days"><input class="input num" id="new-sla" type="text" inputmode="numeric" value="${val('sla')}" placeholder="de ex. 10" autocomplete="off" ${inv('new-sla', 'sla', 'new-sla-u')}><span id="new-sla-u">zile lucrătoare</span></div>
+              ${fieldErr('new-sla', 'sla') || `<p class="hint">Între 1 și ${SLA_MAX}.</p>`}</div>
+          </div>
+          <div class="field"><label for="new-sub">Prima subcategorie</label>
+            <input class="input" id="new-sub" value="${val('sub')}" placeholder="de ex. Panou deteriorat sau căzut" autocomplete="off" ${inv('new-sub', 'sub', 'new-sub-h')}>
+            ${fieldErr('new-sub', 'sub')}<p class="hint" id="new-sub-h">Fiecare sesizare are o subcategorie, așa că o categorie nouă pornește cu una. Pe celelalte le adaugi după ce o salvezi.</p></div>
+          ${S.vals.example ? `<p class="hint">${exTag()} Numele și SLA-ul de aici sunt un exemplu: scrie altele ca să încerci verificarea.</p>` : ''}
+          <div class="form-foot"><button type="button" class="btn btn-secondary" data-act="cancel">Renunță</button>
+            <button type="submit" class="btn btn-primary">${ic('i-plus')}Adaugă categoria</button></div></form></section>`;
+    }
+
+    function slaEditor(c) {
+      return `<form class="form" novalidate data-form="sla" aria-labelledby="sla-h">
+        <h3 class="sub-title" id="sla-h">Schimbă SLA-ul categoriei</h3>
+        <div class="field"><label for="sla-in">SLA nou</label>
+          <div class="days"><input class="input num" id="sla-in" type="text" inputmode="numeric" autocomplete="off" value="${esc(S.vals.sla ?? c.sla)}" ${inv('sla-in', 'sla', 'sla-u')}><span id="sla-u">zile lucrătoare</span></div>
+          ${fieldErr('sla-in', 'sla') || `<p class="hint">Acum: ${zile(c.sla)}. Între 1 și ${SLA_MAX} de zile lucrătoare.</p>`}</div>
+        <div class="msg msg-note"><div class="msg-title">${ic('i-calendar')}Se aplică doar sesizărilor noi</div>
+          <p>Sesizările raportate de acum primesc SLA-ul nou. ${c.open ? `Cele ${fmt(c.open)} deschise ale categoriei ${exTag()} își păstrează termenul de acum, așa că niciuna nu devine brusc depășită.` : 'Sesizările deschise ale categoriei își păstrează termenul de acum.'}</p>
+          <p>O sesizare redeschisă primește SLA-ul în vigoare în ziua redeschiderii.</p></div>
+        ${S.saveErr ? errMsg('Nu am putut salva SLA-ul', `Verifică-ți conexiunea la internet și încearcă din nou. SLA-ul a rămas ${zile(c.sla)}.`) : ''}
+        <div class="form-foot"><button type="button" class="btn btn-secondary" data-act="cancel">Renunță</button>
+          <button type="submit" class="btn btn-primary">${ic(S.saveErr ? 'i-refresh' : 'i-rezolvata')}${S.saveErr ? 'Încearcă din nou' : 'Salvează SLA-ul'}</button></div></form>`;
+    }
+
+    function renameForm(c) {
+      return `<form class="form" novalidate data-form="rename">
+        <div class="field"><label for="rn-in">Numele categoriei</label><input class="input" id="rn-in" value="${esc(S.vals.name ?? c.name)}" autocomplete="off" ${inv('rn-in', 'name', 'rn-h')}>
+          ${fieldErr('rn-in', 'name')}<p class="hint" id="rn-h">Acum: „${esc(c.name)}”. Sesizările ei (${sesizari(c.count)}) rămân în categorie și apar cu numele nou pe hartă, în statistici și în exporturi.</p></div>
+        <div class="form-foot"><button type="button" class="btn btn-secondary" data-act="cancel">Renunță</button>
+          <button type="submit" class="btn btn-primary">${ic('i-rezolvata')}Salvează numele</button></div></form>`;
+    }
+
+    /** The one-field form of a subcategory: add one, or rename one. */
+    function subForm(c, s) {
+      return `<form class="form" novalidate data-form="sub">
+        <div class="field"><label for="sub-in">${s ? 'Numele subcategoriei' : 'Subcategorie nouă'}</label>
+          <input class="input" id="sub-in" value="${esc(S.vals.name ?? (s ? s.name : ''))}" ${s ? '' : 'placeholder="de ex. Panou căzut"'} autocomplete="off" ${inv('sub-in', 'name', s ? 'sub-h' : '')}>
+          ${fieldErr('sub-in', 'name')}${s ? `<p class="hint" id="sub-h">Acum: „${esc(subName(s.name))}”. Sesizările ei (${sesizari(s.count)}) apar cu numele nou.</p>` : ''}</div>
+        <div class="form-foot"><button type="button" class="btn btn-secondary" data-act="cancel">Renunță</button>
+          <button type="submit" class="btn btn-primary">${ic(s ? 'i-rezolvata' : 'i-plus')}${s ? 'Salvează numele' : 'Adaugă subcategoria'}</button></div></form>`;
+    }
+
+    function catActions(c) {
+      const d = `data-cat="${esc(c.name)}"`;
+      const del = c.count === 0
+        ? `<button class="btn btn-secondary btn-sm" data-act="delete" ${d}>${ic('i-trash')}Șterge categoria</button>`
+        : c.hidden ? `<button class="btn btn-secondary btn-sm" data-act="show" ${d}>${ic('i-confirmata')}Arată din nou la raportare</button>`
+        : `<button class="btn btn-secondary btn-sm" data-act="hide" ${d}>${ic('i-eye-off')}Scoate din formularul de raportare</button>`;
+      const why = c.count > 0 && !c.hidden ? `<p class="why">${ic('i-lock')}<span>Are ${sesizari(c.count)}, așa că nu se poate șterge. O poți scoate din formularul de raportare: sesizările ei rămân.</span></p>` : '';
+      return `<div class="row-actions"><button class="btn btn-secondary btn-sm" data-act="rename" ${d}>${ic('i-edit')}Redenumește</button>${del}</div>${why}`;
+    }
+
+    function subRow(c, s) {
+      if (isOpen('renSub', c.name, s.name)) return `<li class="sub">${subForm(c, s)}</li>`;
+      const only = c.subs.length === 1, d = `data-cat="${esc(c.name)}" data-sub="${esc(s.name)}"`;
+      const act = s.count > 0
+        ? s.hidden ? `<button class="btn btn-ghost btn-sm" data-act="showSub" ${d} aria-label="Arată din nou la raportare: ${esc(s.name)}">${ic('i-confirmata')}Arată din nou la raportare</button>`
+          : `<button class="btn btn-ghost btn-sm" data-act="hideSub" ${d} aria-label="Scoate din formularul de raportare: ${esc(s.name)}">${ic('i-eye-off')}Scoate din formularul de raportare</button>`
+        : only ? '' : `<button class="btn btn-ghost btn-sm" data-act="deleteSub" ${d} aria-label="Șterge subcategoria ${esc(s.name)}">${ic('i-trash')}Șterge</button>`;
+      return `<li class="sub"><div><div class="sub-name"><span>${esc(subName(s.name))}</span>${s.hidden ? hiddenChip() : ''}</div>
+          <div class="sub-count">${sesizari(s.count)}${only && s.count === 0 ? ' · singura subcategorie, nu se șterge' : ''}</div></div>
+        <div class="row-actions"><button class="btn btn-ghost btn-sm" data-act="renSub" ${d} aria-label="Redenumește subcategoria ${esc(s.name)}">${ic('i-edit')}Redenumește</button>${act}</div></li>`;
+    }
+
+    function catItem(c) {
+      const focus = (S.ui && S.ui.cat === c.name && !['delete', 'deleteSub'].includes(S.ui.kind)) || (S.msg && S.msg.cat === c.name);
+      const open = focus || S.open.has(c.name);
+      const label = esc(c.label || c.name);
+      let top;
+      if (isOpen('sla', c.name)) top = slaEditor(c);
+      else if (isOpen('rename', c.name)) top = renameForm(c);
+      else top = `<div class="sla-line"><span class="sla">${slaLabel(c.sla)}</span>
+          <button class="btn btn-secondary btn-sm" data-act="sla" data-cat="${esc(c.name)}" aria-label="Schimbă SLA-ul categoriei ${label}">${ic('i-clock')}Schimbă SLA</button></div>${catActions(c)}`;
+      const msg = S.msg && S.msg.cat === c.name ? ok(S.msg.title, S.msg.text) : '';
+      return `<li><details class="cat" data-cat="${esc(c.name)}" ${open ? 'open' : ''} ${focus ? 'data-focus' : ''}>
+        <summary aria-label="${label}: SLA ${zile(c.sla)}, ${sesizari(c.count)}, ${c.subs.length === 1 ? '1 subcategorie' : `${c.subs.length} subcategorii`}${c.hidden ? ', nu apare la raportare' : ''}">
+          <span class="cat-main"><span class="cat-name">${label}</span>${c.hidden ? hiddenChip() : ''}
+            <span class="facts"><span class="sla">${slaLabel(c.sla)}</span><span class="num">${sesizari(c.count)}</span></span></span>
+          <span class="sla desk-only">${slaLabel(c.sla)}</span>
+          <span class="facts desk-only"><span class="num">${sesizari(c.count)}</span></span>
+          ${ic('i-chevron', 'chev')}</summary>
+        <div class="cat-body">${msg}${top}
+          <h3 class="sub-title">Subcategorii (${c.subs.length})</h3>
+          <ul class="subs">${c.subs.map(s => subRow(c, s)).join('')}</ul>
+          ${isOpen('addSub', c.name) ? subForm(c, null) : `<div><button class="btn btn-secondary btn-sm" data-act="addSub" data-cat="${esc(c.name)}">${ic('i-plus')}Adaugă o subcategorie</button></div>`}</div></details></li>`;
+    }
+
+    function catList() {
+      const none = MODEL.every(c => c.count === 0);
+      const empty = none ? `<div class="msg msg-empty"><span class="ico">${ic('i-tag', 'i-lg')}</span><div class="msg-title">Încă nu există sesizări</div>
+          <p class="muted">Lângă fiecare categorie apare câte sesizări are, după ce cetățenii încep să raporteze. Până atunci poți schimba SLA-urile, redenumi sau șterge categorii.</p></div>` : '';
+      const gone = S.msg && !S.msg.cat ? ok(S.msg.title, S.msg.text) : ''; // a deleted category has no place left for its message
+      return `<section class="head" aria-labelledby="cats-h"><div class="sec-head"><h2 class="sec-title" id="cats-h">Categorii</h2>
+          ${isOpen('add') ? '' : `<button class="btn btn-primary" data-act="add">${ic('i-plus')}Adaugă o categorie</button>`}</div>
+        ${empty}${gone}<ul class="cats">${MODEL.map(catItem).join('')}</ul></section>`;
+    }
+
+    /* Holidays: read-only, computed (holidayList in shared.js) */
+    const WD = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
+    const MONTHS = ['ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie'];
+    const EASTER_BASED = /Paștele|Vinerea Mare|Rusaliile/;
+    function yearList(y) {
+      const list = holidayList(y);
+      const rows = list.map(h => {
+        const d = new Date(h.date + 'T00:00:00Z'), wd = d.getUTCDay(), weekend = wd === 0 || wd === 6;
+        const day = `${WD[wd][0].toUpperCase()}${WD[wd].slice(1)}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+        return `<li class="hol${weekend ? ' is-weekend' : ''}"><span class="hol-date">${day}</span>
+          <span class="hol-name"><span class="hol-text">${h.names.join(' și ')}</span>
+            ${EASTER_BASED.test(h.names.join()) ? `<span class="tag">${ic('i-calendar')}Calculată din data Paștelui ortodox</span>` : ''}
+            ${weekend ? `<span class="tag">${ic('i-minus')}Cade ${WD[wd]}: era oricum liberă, nu schimbă SLA-ul</span>` : ''}</span></li>`;
+      }).join('');
+      const work = list.filter(h => { const wd = new Date(h.date + 'T00:00:00Z').getUTCDay(); return wd !== 0 && wd !== 6; }).length;
+      const e = orthodoxEaster(y);
+      return `<section class="year" aria-labelledby="y-${y}"><h3 id="y-${y}">${y}</h3>
+        <p class="hint">Paștele ortodox: ${e.getUTCDate()} ${MONTHS[e.getUTCMonth()]}. ${list.length} zile libere, din care <strong class="num">${work}</strong> cad de luni până vineri și nu se numără în SLA.</p>
+        <ol class="hols">${rows}</ol></section>`;
+    }
+    function holidaysSection() {
+      return `<section class="card" aria-labelledby="hol-h"><h2 class="sec-title" id="hol-h">Zilele libere legale</h2>
+        <p class="hint">SLA-ul se numără în zile lucrătoare: fără sâmbete, duminici și zilele de mai jos (Codul muncii, art. 139). Paștele ortodox și Rusaliile se calculează pentru fiecare an, așa că lista se face singură. Aici doar le vezi; nu se pot schimba.</p>
+        <div class="years">${yearList(TODAY_YEAR)}${yearList(TODAY_YEAR + 1)}</div></section>`;
+    }
+
+    function deleteDialog() {
+      if (!S.ui || !['delete', 'deleteSub'].includes(S.ui.kind)) return '';
+      const c = cat(S.ui.cat), sub = S.ui.kind === 'deleteSub';
+      const title = sub ? `Ștergi subcategoria „${esc(subName(S.ui.sub))}”?` : `Ștergi categoria „${esc(c.name)}”?`;
+      const text = sub ? `Nu are nicio sesizare, așa că se poate șterge din „${esc(c.name)}”. Ștergerea nu se poate anula, dar o poți adăuga din nou oricând.`
+        : `Nu are nicio sesizare, așa că se poate șterge. Se șterg și ${c.subs.length === 1 ? 'subcategoria ei' : `cele ${c.subs.length} subcategorii ale ei`}, iar categoria nu mai apare nicăieri. Ștergerea nu se poate anula, dar o poți adăuga din nou oricând.`;
+      return `<div class="scrim"></div><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="del-h" aria-describedby="del-d">
+        <div class="dialog-head"><div><h2 class="dialog-title" id="del-h">${title}</h2></div>
+          <button class="btn btn-ghost btn-icon" data-act="cancel" aria-label="Închide">${ic('i-x')}</button></div>
+        <div class="dialog-body"><p id="del-d">${text}</p></div>
+        <div class="dialog-foot"><button class="btn btn-secondary" data-act="cancel">Renunță</button>
+          <button class="btn btn-primary" data-act="confirmDelete">${ic('i-trash')}${sub ? 'Șterge subcategoria' : 'Șterge categoria'}</button></div></div>`;
+    }
+
+    function loadingView() {
+      const sk = (w, h = 'var(--space-3)') => `<span class="sk" style="width:${w}; height:${h}"></span>`;
+      const row = `<div class="sk-card"><div class="sk-lines">${sk('60%', 'var(--space-4)')}${sk('35%')}</div></div>`;
+      return `<div class="head"><h1 class="title">Categorii și SLA</h1>${adminTabs('DS-006')}<div class="loading-note" role="status">${ic('i-hourglass')}Se încarcă categoriile…</div></div>
+        <div aria-busy="true" style="display: grid; gap: var(--space-2)">${row.repeat(6)}</div><div class="sk-block" style="height: calc(var(--space-8) * 6)"></div>`;
+    }
+    function errorView() {
+      return `<div class="head"><h1 class="title">Categorii și SLA</h1>${adminTabs('DS-006')}</div><div class="msg msg-error" role="alert">
+        <div class="msg-title">${ic('i-alert')}Nu am putut încărca categoriile</div>
+        <p>Verifică-ți conexiunea la internet și încearcă din nou. Nu s-a schimbat nimic.</p>
+        <button class="btn btn-secondary" data-act="state" data-v="lista">${ic('i-refresh')}Încearcă din nou</button></div>`;
+    }
+
+    function content() {
+      if (!isAdmin()) return noAccessView(true);
+      if (st() === 'loading') return `<div class="wrap">${loadingView()}</div>`;
+      if (st() === 'error') return `<div class="wrap">${errorView()}</div>`;
+      const dlg = deleteDialog();
+      return `<div class="wrap" ${dlg ? 'inert aria-hidden="true"' : ''}>${head()}${addCard()}${catList()}${holidaysSection()}</div>${dlg}`;
+    }
+
+    /* ── Notes ───────────────────────────────────────────────────────────── */
+    const STATE_NOTES = {
+      lista: 'Cele 14 categorii (D-004), ordonate după SLA, cu numărul de sesizări din seed. Deschide o categorie ca să vezi subcategoriile, fiecare cu sesizările ei, și acțiunile.',
+      sla: `„${EDIT.cat}”: SLA nou 20 (era 30). Mesajul spune înainte de salvare că se aplică doar sesizărilor noi (Q-037).`,
+      'sla-gresit': 'Valoare greșită („2,5”): SLA-ul e un număr întreg de zile lucrătoare, între 1 și 260 (D-021). Mesajul apare la „Salvează”, lângă câmp.',
+      'sla-mare': 'Peste limită (300): SLA-ul are cel mult 260 de zile lucrătoare, cam un an, capătul intervalului dat de Primărie („6 luni – 1 an”) (D-021). Mesajul spune limita și ce să scrii.',
+      'salvare-eroare': 'Salvarea n-a reușit (conexiune): SLA-ul vechi rămâne, valoarea scrisă rămâne în câmp, butonul devine „Încearcă din nou” (a doua încercare reușește, dacă valoarea e validă).',
+      'sla-salvat': 'SLA-ul nou e salvat (din bară: 20); categoria își schimbă locul după SLA, iar mesajul folosește valoarea scrisă și repetă că sesizările deschise își păstrează termenul.',
+      adauga: 'Formularul de categorie nouă: nume, SLA și prima subcategorie. Valorile sunt un exemplu: scrie altele (de ex. 400 la SLA, sau un nume gol) ca să vezi verificarea. „Adaugă o categorie” din pagină deschide formularul gol.',
+      'nume-folosit': 'Numele există deja („Salubritate”): mesajul spune ce să faci (alt nume sau o subcategorie la categoria existentă).',
+      adaugat: 'Categoria nouă apare în listă, la locul ei după SLA, deschisă, cu mesaj de succes care folosește numele, SLA-ul și subcategoria scrise.',
+      redenumire: `„${RENAME.cat}” → „${RENAME.to}”. Sesizările rămân în aceeași categorie; doar numele se schimbă peste tot.`,
+      ascunsa: `„${HIDE}” are o sesizare, deci nu se șterge: e scoasă din formularul de raportare (Q-038, D-021) și are eticheta „Nu apare la raportare”. „Arată din nou la raportare” o readuce (anulare).`,
+      sterge: `„${DEL}” nu are nicio sesizare: se poate șterge, cu confirmare (acțiune distructivă).`,
+      gol: 'Nicio sesizare încă: toate numerele sunt 0, iar orice categorie se poate șterge. Mesajul spune ce va apărea.',
+      loading: 'Scheleturi cu forma listei; titlul și taburile sunt deja afișate.',
+      error: 'Pagina nu s-a încărcat: ce s-a întâmplat și ce să faci, cu „Încearcă din nou”.',
+      long: 'Numele lung al categoriei se rupe pe rânduri, fără scroll orizontal; 1.248 de sesizări (exemplu) arată cu separatorul de mii.',
+    };
+    function notes() {
+      return `<h2>Note pentru revizuire</h2>
+        <p><strong>Stare:</strong> ${STATE_NOTES[st()]}</p>
+        <h3>Ce diferă pe roluri</h3>
+        <ul><li><strong>Admin:</strong> vede pagina. „Administrare” din antet duce aici; taburile de sub titlu duc la DS-013 și înapoi.</li>
+          <li><strong>Operator, cetățean, cont neconfirmat, vizitator:</strong> „Nu ai acces la această pagină”, cu link spre hartă (D-022). „Administrare” nu apare în antetul lor; un operator nu schimbă SLA-ul (D-004).</li></ul>
+        <h3>Reguli aplicate</h3>
+        <ul><li>Cele 14 categorii și subcategoriile Primăriei (D-004); SLA-ul pe categorie, moștenit de subcategorii. SLA-urile implicite sunt estimări nevalidate (Q-007).</li>
+          <li>„SLA”, nu „Termen”: pagina e doar pentru admin (CONTEXT.md).</li>
+          <li><strong>D-021</strong> (aprobată 29 nov 2026): SLA-ul e un număr întreg de zile lucrătoare, între 1 și 260.</li>
+          <li><strong>Q-037</strong> (răspuns 29 nov 2026): SLA-ul nou se aplică doar sesizărilor raportate de acum; cele deschise își păstrează termenul; una redeschisă ia SLA-ul în vigoare la redeschidere (D-015 repornește SLA-ul atunci).</li>
+          <li><strong>Q-038</strong> (răspuns 29 nov 2026): o categorie sau subcategorie cu sesizări nu se șterge, se scoate din formularul de raportare, cu eticheta „Nu apare la raportare” (dispare din DS-003; sesizările, filtrele, statisticile și exporturile o păstrează; se poate arăta din nou). Una fără sesizări se șterge, cu confirmare. Singura subcategorie a unei categorii nu se șterge: fiecare sesizare are o subcategorie (D-014).</li>
+          <li>Pragurile de duplicat (50 m, 30 de zile) nu apar aici: sunt fixe, în configurația serverului (D-005).</li>
+          <li>Zilele libere: calculate cu <code>holidayList()</code> din <code>shared.js</code> (Codul muncii, art. 139; Paștele ortodox cu algoritmul Meeus, D-004), pentru anul curent și următorul. În 2026, a doua zi de Rusalii cade pe 1 iunie, odată cu Ziua Copilului: un singur rând. Testat în <code>tests/workdays.test.js</code>.</li>
+          <li>Fiecare categorie e un <code>&lt;details&gt;</code>: merge cu tastatura și cititorul de ecran fără script. „Nu apare la raportare” e un chip neutru, cu iconiță și text, nu o culoare de status.</li></ul>
+        <h3>Verificarea formularelor (încearcă-le)</h3>
+        <ul><li>Toate formularele citesc ce scrii și îl verifică la „Adaugă” / „Salvează”: <strong>SLA</strong> (Schimbă SLA, Adaugă categorie) — număr întreg între 1 și 260 (D-021); peste 260 sau sub 1: „SLA-ul poate fi de cel mult 260 de zile lucrătoare (cam un an). Scrie un număr între 1 și 260.”; altceva („2,5”, gol): mesajul pentru număr întreg. <strong>Nume</strong> (categorie nouă, prima subcategorie, subcategorie nouă, redenumire) — nu e gol și nu e deja folosit (fără să conteze literele mari, diacriticele sau spațiile: „salubritate” = „Salubritate”); o subcategorie se compară doar cu cele din aceeași categorie.</li>
+          <li>Cu o eroare, formularul nu se trimite: mesajul apare sub câmp, câmpul primește focusul, ce ai scris rămâne. Fără erori, schimbarea apare în listă și mesajul de succes folosește valorile scrise de tine.</li>
+          <li>Verificările sunt în <code>shared.js</code> (<code>slaError</code>, <code>nameError</code>), testate în <code>tests/workdays.test.js</code>. Lungimea maximă a unui nume nu e decisă (Q-022), deci nu e verificată.</li></ul>
+        <h3>Valori care nu sunt tokeni</h3>
+        <ul><li>Ramele de dispozitiv și bordurile de 1 px. Lățimea paginii pe desktop: <code>calc(var(--space-8) * 30)</code>; coloanele: multipli de <code>--space-8</code>.</li></ul>
+        <p class="muted" style="margin-top: var(--space-4)">Datele: categoriile din răspunsul Primăriei (Interview.md), sesizările din Field.md. Statusurile (deci câte sunt deschise), categoria nouă și numele lungi sunt exemple; nu intră în seed-ul aplicației.</p>`;
+    }
+
+    /* ── Render ──────────────────────────────────────────────────────────── */
+    function render(focusErr) {
+      syncBar(S);
+      syncUrl(S);
+      const frame = document.getElementById('frame');
+      frame.dataset.size = S.size;
+      frame.innerHTML = `<div class="app">${appbar(S, { current: 'DS-006', brandH1: false })}<div class="page">${content()}</div></div>`;
+      document.getElementById('notes').innerHTML = notes();
+      // The category the form or the message is about may be far down the list: bring it into view inside the frame
+      const f = frame.querySelector('[data-focus]'), page = frame.querySelector('.page');
+      if (f && page && !focusErr) page.scrollTop = f.offsetTop - page.offsetTop;
+      // After a check fails, the first field with an error gets the focus (its message is tied to it with aria-describedby)
+      if (focusErr) { const bad = frame.querySelector('[aria-invalid="true"]'); if (bad) bad.focus(); }
+    }
+    const setState = v => { S.state = v; applyPreset(); render(); };
+
+    // Remember which categories the reviewer opened, so a re-render keeps them open
+    document.addEventListener('toggle', e => {
+      const d = e.target;
+      if (d.classList && d.classList.contains('cat')) d.open ? S.open.add(d.dataset.cat) : S.open.delete(d.dataset.cat);
+    }, true);
+    // Every form: read, check, apply only when valid (D-021); otherwise the messages and nothing is sent
+    document.addEventListener('submit', e => {
+      const form = e.target.closest('#frame form[data-form]');
+      if (!form || !S.ui) return;
+      e.preventDefault();
+      const next = submit(form);
+      const failed = Object.keys(S.err).length > 0;
+      S.state = next;
+      render(failed);
+    });
+    document.addEventListener('click', e => {
+      const ctl = e.target.closest('[data-ctl] button');
+      if (ctl) { const k = ctl.parentElement.dataset.ctl; if (k === 'state') return setState(ctl.dataset.v); S[k] = ctl.dataset.v; return render(); }
+      const act = e.target.closest('[data-act]');
+      if (!act) { if (e.target.closest('#frame a[href^="#"]')) e.preventDefault(); return; }
+      const a = act.dataset.act, c = act.dataset.cat, sub = act.dataset.sub;
+      if (a === 'state') return setState(act.dataset.v);
+      const open = (kind, vals = {}) => { S.ui = { kind, cat: c, sub }; S.vals = vals; S.err = {}; S.msg = null; S.saveErr = false; };
+      if (a === 'cancel') { S.ui = null; S.vals = {}; S.err = {}; S.saveErr = false; S.state = 'lista'; }
+      if (a === 'add') { open('add'); S.state = 'adauga'; }
+      if (a === 'sla') { open('sla'); S.state = 'sla'; }
+      if (a === 'rename') { open('rename'); S.state = 'redenumire'; }
+      if (a === 'addSub' || a === 'renSub') open(a);
+      if (a === 'delete' || a === 'deleteSub') { open(a); S.state = a === 'delete' ? 'sterge' : S.state; }
+      if (a === 'hide') { S.ui = null; hideCat(c); S.state = 'ascunsa'; }
+      if (a === 'show') { cat(c).hidden = false; S.msg = { cat: c, title: 'Categoria apare din nou la raportare', text: `„${esc(c)}” e din nou în formularul de raportare.` }; S.state = 'lista'; }
+      if (a === 'hideSub' || a === 'showSub') { const s = cat(c).subs.find(x => x.name === sub); s.hidden = a === 'hideSub';
+        S.msg = { cat: c, title: s.hidden ? 'Am scos subcategoria din formularul de raportare' : 'Subcategoria apare din nou la raportare',
+          text: s.hidden ? `„${esc(subName(sub))}” nu mai apare în formularul de raportare. Sesizările ei rămân, cu filtrele și statisticile lor.` : `„${esc(subName(sub))}” e din nou în formularul de raportare.` }; }
+      if (a === 'confirmDelete') {
+        const ui = S.ui;
+        if (ui.kind === 'delete') { MODEL = MODEL.filter(x => x.name !== ui.cat); S.open.delete(ui.cat); S.msg = { title: 'Am șters categoria', text: `„${esc(ui.cat)}” nu mai apare nicăieri.` }; }
+        else { const x = cat(ui.cat); x.subs = x.subs.filter(s => s.name !== ui.sub); S.msg = { cat: ui.cat, title: 'Am șters subcategoria', text: `„${esc(subName(ui.sub))}” nu mai apare în „${esc(ui.cat)}”.` }; }
+        S.ui = null; S.state = 'lista';
+      }
+      render();
+    });
+
+    mockBar({ id: 'DS-006', states: STATES, roles: ROLES });
+    applyPreset();
+    render();
+  </script>
+</body>
+</html>

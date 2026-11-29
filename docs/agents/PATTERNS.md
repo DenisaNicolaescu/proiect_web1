@@ -11,6 +11,7 @@
 - PATTERN-003 · A dialog mock opens over its origin screen and goes back to it · approved
 - PATTERN-004 · Sign-in returns to the screen it was opened from · approved
 - PATTERN-005 · Header menus are native <details> disclosures · approved
+- PATTERN-006 · Admin screens share their tabs and their "Nu ai acces" view · approved
 
 ---
 
@@ -57,4 +58,13 @@
 - **How:** `<details class="menu-wrap">` with the button as its `<summary>` (`btn` or `avatar`, with an `aria-label`) and a `<nav class="menu" aria-label="…">` of links, each at least `--size-touch` high; the current screen carries `aria-current="page"`; "Ieși din cont" is the last item (`.menu-out`). Built in `appbar()` (`shared.js`), styled in `shared.css`.
 - **Example:** `docs/design/mocks/shared.js` (`appbar`), `docs/design/mocks/DS-010.html`
 - **Why:** Keyboard and screen reader work without script; the same markup for the phone menu and the account menu.
+- **Source:** session · confidence medium
+
+## PATTERN-006 · Admin screens share their tabs and their "Nu ai acces" view
+- **Status:** approved
+- **Confirmed:** 2026-11-29
+- **Use when:** Drawing a screen in `docs/design/mocks/` that only an Admin opens (DS-006, DS-013)
+- **How:** Under the page's h1, `adminTabs('<DS-id>')` (`shared.js`) draws the tabs between the admin screens, the current one with `aria-current="page"` (styles `.admin-tabs` in `shared.css`); add the screen to `ADMIN_SCREENS`, so "Administrare" in the header stays marked on it. Every role but `admin` gets `noAccessView(true)`: "Nu ai acces la această pagină", "Pagina e doar pentru admini.", with the link to the map.
+- **Example:** `docs/design/mocks/DS-006.html`, `docs/design/mocks/DS-013.html`
+- **Why:** The owner asked for navigation between DS-006 and DS-013 from "Administrare" (2026-11-29); one helper keeps both screens the same.
 - **Source:** session · confidence medium

@@ -253,7 +253,7 @@
           <button class="btn btn-secondary">${ic('i-refresh')}Încearcă din nou</button></div>`;
       }
       if (S.state === 'empty') {
-        const report = signedIn() ? `<a class="btn btn-secondary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>` : '';
+        const report = citizenRole(S.role) ? `<a class="btn btn-secondary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>` : ''; // D-022: not for work accounts
         return `${activeFilters()}<div class="msg msg-empty">
           <span class="ico">${ic('i-search', 'i-lg')}</span>
           <div class="msg-title">Nicio sesizare pentru filtrele alese</div>
@@ -442,6 +442,7 @@
       </div>`;
     }
     function fab() {
+      if (triageRole(S.role)) return ''; // D-022: Operators and Admins do not report
       return signedIn()
         ? `<a class="btn btn-primary fab" href="${mockHref('DS-003')}">${ic('i-plus', 'i-lg')}Raportează</a>`
         : `<a class="btn btn-primary fab" href="${mockHref('DS-007', { din: 'DS-003' })}">${ic('i-login')}Intră în cont ca să raportezi</a>`;
@@ -461,7 +462,7 @@
     /* ── Notes ───────────────────────────────────────────────────────────── */
     const STATE_NOTES = {
       success: 'Sesizările s-au încărcat. Pe hartă: grupuri (clustere) și pin-uri cu iconița statusului; pin-urile cu termen depășit au un semn roșu „!”. Atinge un pin ca să vezi previzualizarea; cardul din listă se evidențiază.',
-      empty: 'Filtrele active (Bicicliști + Rezolvată) nu au rezultate. Mesajul complet e în listă: spune ce ar apărea și oferă „Șterge filtrele”; cetățeanul și operatorul primesc și „Raportează o problemă”. Pe desktop harta arată doar un mesaj scurt; pe telefon, în vederea hartă, mesajul complet e pe hartă (lista nu se vede).',
+      empty: 'Filtrele active (Bicicliști + Rezolvată) nu au rezultate. Mesajul complet e în listă: spune ce ar apărea și oferă „Șterge filtrele”; doar cetățeanul primește și „Raportează o problemă” (D-022). Pe desktop harta arată doar un mesaj scurt; pe telefon, în vederea hartă, mesajul complet e pe hartă (lista nu se vede).',
       loading: 'Lista are scheleturi cu forma finală a cardurilor; harta arată deja poligonul și un mesaj de încărcare. Fără animație: DESIGN.md nu are tokeni de durată.',
       error: 'Cererea pentru sesizări a eșuat. Mesajul complet e în listă: spune ce s-a întâmplat și ce să faci, cu „Încearcă din nou”. Pe desktop harta arată doar o etichetă scurtă; pe telefon, în vederea hartă, mesajul complet e pe hartă. Exportul rămâne disponibil.',
       long: 'Titluri lungi (tăiate la 2 rânduri, întregi în atributul title și în detaliu), categoria cea mai lungă, intersecții, ID de 3 cifre, 1.248 de voturi, „Niciun vot încă”, termen depășit cu 48 de zile lucrătoare, 128 de sesizări. Harta păstrează cele 22 de pin-uri reale, cu textele lungi acolo unde ID-ul coincide.',
@@ -472,16 +473,16 @@
         <h3>Ce diferă pe roluri (propunere, Q-010)</h3>
         <ul><li><strong>Vizitator:</strong> „Intră în cont ca să raportezi” (duce la DS-007); fără „Contul meu”.</li>
           <li><strong>Cetățean:</strong> „Raportează o problemă” (DS-003), „Sesizările mele” (DS-009), „Contul meu”.</li>
-          <li><strong>Operator:</strong> tot ce are cetățeanul, plus „Triere” (DS-004).</li>
+          <li><strong>Operator:</strong> „Triere” (DS-004), fără „Raportează” (nici butonul de pe hartă, pe telefon) și fără „Sesizările mele” (D-022).</li>
           <li><strong>Admin:</strong> tot ce are operatorul, plus „Administrare” (DS-006); pe telefon, iconiță lângă „Triere”.</li>
           <li>Harta, lista, filtrele și exportul sunt la fel pentru toate rolurile.</li>
-          <li>Pe telefon, „Statistici”, „Sesizările mele” și contul sunt în meniu; „Triere” rămâne în bară pentru operator (doar iconiță sub 340 px).</li></ul>
+          <li>Pe telefon, „Statistici”, „Sesizările mele” (doar cetățean) și contul sunt în meniu; „Triere” rămâne în bară pentru operator (doar iconiță sub 340 px).</li></ul>
         <h3>Reguli aplicate</h3>
         <ul><li>Harta: Leaflet (D-002) cu tile-uri OpenStreetMap (Q-005) și atribuirea vizibilă; cele 22 de sesizări din Field.md aflate în arie, la coordonatele lor GPS, grupate în clustere când sunt apropiate.</li>
           <li>D-009: aria cartierului e exact poligonul din <code>docs/design/cartier.geojson</code>, fără buffer. #06 (0,1 m) și #24 (7,0 m) sunt în afara lui și nu apar pe hartă.</li>
           <li>D-004: termenul (SLA) în zile lucrătoare. Cetățeanul vede „termen”, niciodată „SLA” (CONTEXT.md); „Termen depășit” e singurul roșu, mereu cu iconiță și text.</li>
           <li>D-005: sesizările fuzionate nu apar pe hartă și nu sunt în filtrul de status.</li>
-          <li>D-006 / D-012: raportarea cere cont; operatorul vede tot ce vede cetățeanul.</li>
+          <li>D-006 / D-022: raportarea cere un cont de cetățean; operatorul și adminul văd harta și lista ca cetățeanul, dar nu raportează.</li>
           <li>Harta rămâne light în dark mode: pin-urile, clusterele și poligonul folosesc valorile light.</li>
           <li>Pe telefon: harta și lista pe rând, cu comutator; filtrele într-o foaie de jos.</li>
           <li>Filtrul de status: implicit niciun status ales, deci se văd toate; un status ales e colorat și are bifă.</li>

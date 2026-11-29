@@ -221,13 +221,13 @@
         <h3>Pe roluri</h3>
         <ul><li><strong>Vizitator</strong>: profilul îl trimite la DS-007 (<code>din=DS-010</code>, PATTERN-004). Pagina de dezabonare merge fără cont.</li>
           <li><strong>Cont neconfirmat</strong> (D-017): adresa e „Neconfirmată”, cu „Retrimite emailul” și „Schimbă adresa” (DS-007); comutatorul e blocat.</li>
-          <li><strong>Operator și admin</strong> (D-012): fără comutator; nu urmăresc, deci nu primesc emailuri de notificare.</li></ul>
+          <li><strong>Operator și admin</strong> (D-022): fără comutator; nu urmăresc, deci nu primesc emailuri de notificare.</li></ul>
         <h3>Reguli aplicate</h3>
         <ul><li>D-018: adresa unui cont confirmat nu se schimbă; fără ștergerea contului în acest proiect (Q-030 rămâne deschisă: dreptul la ștergere din GDPR, mai târziu cu anonimizare).</li>
           <li>D-019: dezabonarea, cu un buton, fără cont; linkul nu expiră (Q-033).</li>
           <li>„Ieși din cont”, pentru toate rolurile cu cont: aici, jos, și în meniul de cont din antet; duce la hartă ca vizitator, cu mesajul scurt „Ai ieșit din cont.”, care se închide singur după 5 secunde, ca „Bine ai revenit” (Q-036).</li>
           <li>D-016: parola nouă are cel puțin 8 caractere și nu e una foarte des folosită.</li>
-          <li>Comutatorul oprește doar emailurile; urmăririle rămân (ca în D-012 pentru rolurile care nu primesc emailuri).</li>
+          <li>Comutatorul oprește doar emailurile; urmăririle rămân (ca în D-022 pentru rolurile care nu primesc emailuri).</li>
           <li>Antetul: iconița de cont (desktop) și „Contul meu” din meniul de pe telefon duc aici.</li></ul>
         <h3>Valori care nu sunt tokeni</h3>
         <ul><li>Ramele de dispozitiv, bordurile de 1 px; lățimea paginii pe desktop: <code>calc(var(--space-8) * 20)</code>; comutatorul: <code>calc(var(--space-8) + var(--space-3))</code> × <code>--space-6</code>.</li></ul>

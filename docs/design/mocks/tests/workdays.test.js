@@ -14,10 +14,10 @@ function load(seedText = fs.readFileSync(path.join(dir, 'seed.js'), 'utf8')) {
     document: { body: { insertAdjacentHTML() {} } } };
   vm.createContext(ctx);
   vm.runInContext(`${seedText}\n${fs.readFileSync(path.join(dir, 'shared.js'), 'utf8')}\n
-    this.api = { SEED, SEED_DATE, workingDays, parseRo, slaDays, orthodoxEaster, isoDay };`, ctx);
+    this.api = { SEED, SEED_DATE, workingDays, parseRo, slaDays, orthodoxEaster, isoDay, holidays, holidayList, slaError, nameError, SLA_MAX, SLA_MSG };`, ctx);
   return ctx.api;
 }
-const { SEED, SEED_DATE, workingDays, parseRo, slaDays, orthodoxEaster, isoDay } = load();
+const { SEED, SEED_DATE, workingDays, parseRo, slaDays, orthodoxEaster, isoDay, holidays, holidayList, slaError, nameError, SLA_MAX, SLA_MSG } = load();
 
 test('#18 and #20: reported 15 nov 2026, resolved 23 nov 2026, 6 working days, both after their termen', () => {
   const expected = { 18: { cat: 'Animale pe domeniu public', sla: 3 }, 20: { cat: 'Trafic auto, semne de circulație și parcări', sla: 5 } };
@@ -59,4 +59,42 @@ test('a missing resolution date throws instead of counting 0 days (the bug seen 
   const old = load(fs.readFileSync(path.join(dir, 'seed.js'), 'utf8').replace(/resolvedOn: '[^']*', /g, ''));
   const i = old.SEED.find(x => x.id === 18);
   assert.throws(() => old.workingDays(old.parseRo(old.SEED_DATE), i.resolvedOn));
+});
+
+// Arrays from the vm context are copied ([...x]) before deepEqual: deepStrictEqual also compares the prototype
+test('DS-006 holiday list: named, one row per date, the same days as holidays()', () => {
+  for (const y of [2026, 2027]) {
+    const list = holidayList(y);
+    assert.deepEqual([...list.map(h => h.date)], [...holidays(y)].sort(), `${y}: same dates as holidays()`);
+    assert.ok(list.every(h => h.names.length > 0 && h.names.every(n => typeof n === 'string' && n)), `${y}: every date has a name`);
+  }
+  const y26 = holidayList(2026), y27 = holidayList(2027);
+  assert.equal(y26.length, 16, '2026: Rusalii (a doua zi) falls on 1 June, Ziua Copilului: one row');
+  assert.deepEqual([...y26.find(h => h.date === '2026-06-01').names], ['Ziua Copilului', 'Rusaliile (a doua zi)']);
+  assert.equal(y27.length, 17);
+  assert.deepEqual([...y26.filter(h => /Paștele|Vinerea Mare|Rusaliile/.test(h.names.join())).map(h => h.date)],
+    ['2026-04-10', '2026-04-12', '2026-04-13', '2026-05-31', '2026-06-01']);
+  assert.deepEqual([...y27.filter(h => /Paștele|Vinerea Mare|Rusaliile/.test(h.names.join())).map(h => h.date)],
+    ['2027-04-30', '2027-05-02', '2027-05-03', '2027-06-20', '2027-06-21']);
+});
+
+// D-021: the SLA a DS-006 form accepts (Schimbă SLA, Adaugă categorie)
+test('DS-006 SLA check: a whole number from 1 to 260, the same message above 260 and under 1', () => {
+  assert.equal(SLA_MAX, 260);
+  for (const ok of ['1', '20', '260', ' 20 ', '020']) assert.equal(slaError(ok), '', `"${ok}" is valid`);
+  for (const out of ['400', '261', '0', '-3']) assert.equal(slaError(out), SLA_MSG.range, `"${out}" is out of range`);
+  assert.equal(SLA_MSG.range, 'SLA-ul poate fi de cel mult 260 de zile lucrătoare (cam un an). Scrie un număr între 1 și 260.');
+  for (const bad of ['2,5', '2.5', 'abc', '1e2', '10 zile']) assert.equal(slaError(bad), SLA_MSG.integer, `"${bad}" is not a whole number`);
+  for (const empty of ['', '   ', undefined]) assert.equal(slaError(empty), SLA_MSG.empty);
+});
+
+test('DS-006 name check: not empty, not taken (case, diacritics and spaces ignored)', () => {
+  const taken = n => `taken:${n}`;
+  const cats = ['Salubritate', 'Utilități', 'Străzi și iluminat'];
+  assert.equal(nameError('', cats, 'categoriei', taken), 'Scrie numele categoriei.');
+  assert.equal(nameError('   ', cats, 'subcategoriei', taken), 'Scrie numele subcategoriei.');
+  assert.equal(nameError('salubritate', cats, 'categoriei', taken), 'taken:Salubritate');
+  assert.equal(nameError('Utilitati', cats, 'categoriei', taken), 'taken:Utilități');
+  assert.equal(nameError('  străzi   și  iluminat ', cats, 'categoriei', taken), 'taken:Străzi și iluminat');
+  assert.equal(nameError('Panouri publicitare', cats, 'categoriei', taken), '');
 });

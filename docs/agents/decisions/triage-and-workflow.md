@@ -51,3 +51,13 @@
 - **Rejected:** A second email for the changes after the tenth; a fixed clock window.
 - **Evidence:** Q-034 answer (2026-11-29); user approval of the D-020 proposal (2026-11-29); [brief.md](file:///home/deny/proiect_web1/docs/brief.md); `docs/design/mocks/DS-014.html`.
 - **Source:** interview · confidence high
+
+## D-021 · Admin rules for categories, SLAs and roles
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** (1) A category's SLA is a whole number of working days from 1 to 260 (about one year, the top of the range Primăria gave: "de la 1–3 zile lucrătoare la 6 luni – 1 an"); a value outside it is refused with a message that names the limits. (2) A new SLA applies only to sesizări reported from then on; open ones keep their termen; a reopened one takes the SLA in force on the day it is reopened. (3) A category or subcategory with sesizări is not deleted: "Scoate din formularul de raportare" removes it from DS-003 only, it is labelled "Nu apare la raportare", its sesizări, the filters and the statistics keep it, and "Arată din nou la raportare" brings it back; one without sesizări is deleted after a confirmation; the only subcategory of a category is not deleted. (4) An Admin cannot change their own role; the last Admin cannot be demoted (the server refuses); only a confirmed account changes role. (5) DS-013 lists every account, newest registration first, with a role filter. Extends D-004 and D-012.
+- **Why:** Recomputing open sesizări would make them overdue or in time without anyone acting; deleting a used category would leave sesizări without one (D-014); an Admin demoting themselves or the last Admin would lock the app out of its admin screens; an Operator needs a verified address.
+- **Rejected:** Recomputing the open sesizări with the new SLA; moving the sesizări to another category before deleting; an SLA without an upper limit; an Admin changing their own role; promoting an unconfirmed account; blocking accounts (Q-040, for now).
+- **Evidence:** Q-037, Q-038, Q-039, Q-041 and Q-042 answers (2026-11-29); user approval of the D-021 proposal with the 260-day limit and the new labels (2026-11-29); `docs/design/mocks/DS-006.html`, `DS-013.html`.
+- **Source:** interview · confidence high

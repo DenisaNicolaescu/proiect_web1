@@ -19,6 +19,11 @@
 - Q-030 · Can an account be deleted?
 - Q-035 · Does a wrong current password on DS-010 count toward the sign-in attempt limit? · _answered_
 - Q-036 · Where does "Ieși din cont" lead, and does it ask for confirmation? · _answered_
+- Q-039 · Can an Admin change their own role? · _answered_
+- Q-040 · Can an Admin block an account (e.g. spam)?
+- Q-041 · Can an unconfirmed account be made Operator or Admin? · _answered_
+- Q-042 · In what order is the user list of DS-013, and what does it show by default? · _answered_
+- Q-043 · Does changing or resetting the password sign the account out on its other devices?
 
 ### [Data and seed](questions/data-and-seed.md)
 - Q-002 · How should seed data from Field.md and docs/field_photos be ingested? · _answered_
@@ -58,4 +63,6 @@
 - Q-031 · What does the unsubscribe link of the notification email do? · _answered_
 - Q-033 · How long is an unsubscribe link valid, and is it the same in every email? · _answered_
 - Q-034 · What happens to the changes after the tenth in the same 5 minutes? · _answered_
+- Q-037 · When an Admin changes a category's SLA, which sesizări take the new value? · _answered_
+- Q-038 · What happens instead of deleting a category or subcategory that has sesizări? · _answered_
 
