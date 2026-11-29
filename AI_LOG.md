@@ -561,3 +561,35 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - parserul testului de tokeni lua și variabilele insignelor (`--sc`, `--sbg`), acum citește doar secțiunea de tokeni.
 
   Verificări: `npm test` (6 teste), `npm run typecheck`, `npm run build`, `npm run screens` (0 ecrane), testele mock-urilor (8) și `ledger-lint.py` trec. Lanțul de capturi și schimbarea temei au fost verificate de mână, cu o intrare temporară, ștearsă apoi. Commit pe `feat/scaffold`.
+
+## Sesiunea 12 — 29 noiembrie 2026
+
+- **Data:** 2026-11-29
+- **Ce am cerut (What I asked):**  
+  Împărțirea construcției în 17 bucăți scrisă în `docs/agents/BUILD-PLAN.md`, cu link din `ARCHITECTURE.md`. Apoi Bucata 2 cu `/plan` și `/build`: funcția de zile lucrătoare în `shared/`, după D-004, D-024 și D-021, pornind de la `docs/design/mocks/tests/workdays.test.js`. Testele trebuie să verifice Paștele din 2026 (12 aprilie) și 2027 (2 mai) și un termen care trece peste Paște, 1 Decembrie și Crăciun.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu o întrebare (A1): ce valori acceptă `addWorkingDays`.
+  - După aprobare, `shared/src/workdays.ts`, copiat din funcțiile mock-urilor:
+    - `orthodoxEaster`;
+    - `holidayList`;
+    - `workingDaysBetween`;
+    - `addWorkingDays`;
+    - `bucharestDay`, care dă ziua în `Europe/Bucharest`;
+    - `SLA_MIN` și `SLA_MAX`.
+  - 10 teste în `shared/test/workdays.test.ts`:
+    - Paștele în mai mulți ani;
+    - lista sărbătorilor;
+    - cazurile din mock-uri;
+    - termene peste Paște, 30 nov – 1 dec, Crăciun și Anul Nou (cu Boboteaza și Sfântul Ioan);
+    - raportarea de sâmbătă;
+    - inversa pe toate zilele din 2026;
+    - ora României, iarna și vara;
+    - erorile.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul.
+  - La A1 am ales ca `addWorkingDays` să accepte doar numere întregi de la 1 la 260 (D-021); orice altă valoare aruncă eroare.
+  - Am confirmat D-004, D-021 și D-024.
+
+  Verificări: `npm test` (16 teste), `npm run typecheck` (verificat și cu un import temporar din `@proiect/shared` în `client/` și în `server/`, șters apoi), `npm run build`, testele mock-urilor (8) și `ledger-lint.py` trec. Commit pe `feat/workdays`.

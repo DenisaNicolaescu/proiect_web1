@@ -6,7 +6,7 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-Civic issue map (P08). One repo with npm workspaces (D-031): a React client, a Fastify server and a
+Civic issue map (P08), built in the parts of [BUILD-PLAN.md](BUILD-PLAN.md). One repo with npm workspaces (D-031): a React client, a Fastify server and a
 shared package, on PostgreSQL + PostGIS. Scaffold only so far: no endpoints and no views yet.
 
 ```text
@@ -17,7 +17,7 @@ shared package, on PostgreSQL + PostGIS. Scaffold only so far: no endpoints and 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Shared | `shared/` (`@proiect/shared`) | Code both sides use: types, working days (D-024), street normalisation (D-014); empty for now | — |
+| Shared | `shared/` (`@proiect/shared`) | Code both sides use: working days in `src/workdays.ts` (D-024: `addWorkingDays`, `workingDaysBetween`, `holidayList`, `orthodoxEaster`, `bucharestDay`); types and street normalisation (D-014) come later | — |
 | Server | `server/` | `buildServer()` in `src/app.ts` (tests use `inject`), `src/index.ts` listens on `PORT` | Client, Database, SMTP |
 | Client | `client/` | React views built from the approved mocks; tokens and base styles in `src/styles/`; theme in `src/theme.ts` | Server |
 | Screenshots | `scripts/screens.ts`, `scripts/h1.ts` | Playwright on the Vite dev server for the views of `client/screens.config.ts` (Q-006) | Client |
