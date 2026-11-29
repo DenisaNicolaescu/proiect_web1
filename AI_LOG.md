@@ -651,3 +651,35 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - migrarea a fost refăcută pe baza de dezvoltare (anulată și rulată din nou), ca să aibă noul nume. Migrarea nu era încă pe `main`.
 
   Verificări: `npm test` (16 teste pe server), `npm run typecheck`, testele mock-urilor (8) și `ledger-lint.py` trec.
+
+## Sesiunea 14 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  Bucata 4 cu `/plan` și `/build`: modulul de poze, adică GPS citit, redimensionare, EXIF șters și HEIC.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu patru întrebări:
+    - A1: ce intră în bucată;
+    - A2: formatul pozelor scoase;
+    - A3: cu ce se testează HEIC, pentru că originalele nu erau pe mașina WSL;
+    - A4: cât înseamnă „10 MB”.
+  - După aprobare:
+    - `processPhoto` în `server/src/photos/photo.ts`: limitele din D-028, GPS-ul citit cu `exifr` din original, HEIC convertit cu `heic-convert`, rotirea după EXIF, apoi cu `sharp` o poză mare de cel mult 1280 px și o miniatură de 320 × 240, ambele JPEG fără EXIF;
+    - limitele `PHOTO_MAX_BYTES` și `PHOTO_TYPES` în `shared/`;
+    - 21 de teste noi. Pozele de test cu GPS se generează în test, deci nu se comite nicio poză cu GPS.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul. Răspunsurile mele:
+    - A1 (a): doar modulul; `POST /uploads` trece în Bucata 9;
+    - A2 (a): JPEG progresiv, calitate 80, fundal alb;
+    - A3 (a): am copiat cele 24 de originale `.heic` în `docs/field_photos/`, unde rămân ignorate de git;
+    - A4 (a): 10 × 1024 × 1024 octeți.
+  - Am confirmat D-028, D-033 și PATTERN-008. Q-044 rămâne deschisă.
+  - Pe parcurs:
+    - `sharp`, instalat din npm, nu citește HEIC, de aceea e nevoie de `heic-convert`. Pe de altă parte, `heic-convert` aplică deja rotația din HEIC: #01 are în EXIF „Rotate 90 CW”, iar după conversie iese în portret. Deci modulul nu o mai rotește încă o dată;
+    - am rulat modulul pe toate cele 24 de originale. 23 au trecut: GPS-ul se potrivește cu Field.md, au aceeași mărime ca pozele din mock-uri (960×1280) și nu mai au EXIF. **#23 are 13.013.325 de octeți și e refuzată** (`too_large`), deși e în seed. Asta e Q-047, deschisă pentru Bucata 5. #24 are 10.122.422 de octeți: trece cu 10 × 1024 × 1024, dar n-ar fi trecut cu 10.000.000;
+    - o poză HEIC durează 3–8 s;
+    - PATTERN-009 e nou, `candidate`.
+
+  Verificări: `npm test` (37 de teste pe server), `npm run typecheck`, `npm run build`, testele mock-urilor (8) și `ledger-lint.py` trec. Commit pe `feat/photos`.

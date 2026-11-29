@@ -105,3 +105,39 @@ care acceptă și un punct aflat chiar pe margine.
 npm test -w server -- test/schema.test.ts                 # testele schemei (11)
 npm run db:migrate                                         # aduce baza de dezvoltare la zi
 ```
+
+## „Cum ștergi EXIF-ul pozelor și de unde iei GPS-ul?”
+
+**Răspunsul pe scurt.** Toate pozele trec prin aceeași funcție, `processPhoto` din `server/src/photos/photo.ts`.
+O vor apela și seed-ul, și încărcarea unei poze (D-011, D-033). Ordinea contează: GPS-ul se citește **întâi**, din
+fișierul original, cu `exifr`, ca sugestie de locație. Abia apoi poza se convertește și se redimensionează cu `sharp`.
+`sharp` nu scrie metadate decât dacă i se cere, așa că poza mare și miniatura ies fără EXIF, deci și fără GPS.
+Originalul nu se păstrează (D-033).
+
+**Pașii:**
+1. Limitele din D-028: cel mult 10 MB (10 × 1024 × 1024 octeți). Tipul (JPEG, PNG sau HEIC) se recunoaște după
+   primii octeți ai fișierului, nu după nume.
+2. Se citește GPS-ul din EXIF-ul originalului. Dacă lipsește sau nu se poate citi, rezultatul e `null`: sugestia lipsește,
+   dar poza nu e refuzată.
+3. HEIC: `heic-convert` îl transformă în JPEG, pentru că `sharp`, instalat din npm, nu citește HEIC. Rotația telefonului
+   e deja aplicată la conversie.
+4. `rotate()` întoarce poza după orientarea din EXIF (la JPEG-urile de pe telefon), înainte ca EXIF-ul să dispară.
+5. Ies două JPEG-uri progresive, la calitatea 80, pe fundal alb: poza mare, cu cel mult 1280 px pe latura lungă (o poză
+   mică nu se mărește), și miniatura de 320 × 240, tăiată din centru.
+
+**Testele** (`server/test/photo.test.ts`; pozele de test cu GPS se generează în test, cu `sharp`, deci în repo nu e nicio poză cu GPS):
+
+| Ce dovedește | Testul |
+|---|---|
+| GPS-ul se citește corect înainte de ștergere | `a JPEG with GPS gives its coordinates` |
+| Nici poza mare, nici miniatura nu mai au EXIF | `neither the large photo nor the thumbnail keeps any EXIF` |
+| Orientarea e aplicată, apoi ștearsă | `the EXIF orientation is applied, then stripped` |
+| 1280 px pe latura lungă, 320 × 240 la miniatură | `… gives a large photo of …`, `the thumbnail of … is a 320×240 JPEG` |
+| Limita de 10 MB, tipurile acceptate, fișierele stricate | `a JPEG of exactly the limit…`, `one byte over…`, `… is unsupported_type`, `a truncated JPEG…` |
+| Un original HEIC real (#01): GPS-ul e la sub 1 m de Field.md, poza e în portret, fără EXIF | `sesizarea #01: …` (doar cu originalele locale, D-010) |
+
+**Comanda** (din rădăcina repo-ului):
+
+```bash
+npm test -w server -- test/photo.test.ts                  # testele modulului de poze (21)
+```

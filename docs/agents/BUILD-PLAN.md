@@ -9,13 +9,13 @@
 |---|---|---|
 | 1 | Scheletul: workspaces, TypeScript, Vitest, Docker cu PostGIS și Mailpit, variabile CSS, capturi Playwright | gata (PR #1) |
 | 2 | Funcția pentru zile lucrătoare (Paște ortodox, Rusalii, 1 Decembrie, sărbătorile din Codul muncii art. 139) — twist | gata (PR #2) |
-| 3 | Schema bazei de date (migrări node-pg-migrate): poligonul, străzile, 14 categorii cu SLA | gata (branch `feat/db-schema`) |
-| 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | |
-| 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`) | |
+| 3 | Schema bazei de date (migrări node-pg-migrate): poligonul, străzile, 14 categorii cu SLA | gata (PR #3) |
+| 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | gata (branch `feat/photos`) |
+| 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`); originalul #23 e peste 10 MB (Q-047) | |
 | 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2) | |
 | 7 | Export CSV / GeoJSON (D-025) | |
 | 8 | Autentificare: DS-007, DS-008, sesiuni, Mailpit | |
-| 9 | Raportare DS-003: duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări — twist | |
+| 9 | Raportare DS-003: `POST /uploads` (D-033) cu locul pozelor, duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări — twist | |
 | 10 | Vot, comentarii, urmărire pe DS-002 | |
 | 11 | Triaj: DS-004, DS-011, redeschidere; validarea limitează intervalul de date (vezi review PR #2) | |
 | 12 | Unire și desfacere DS-012, cu teste pe voturi — twist | |

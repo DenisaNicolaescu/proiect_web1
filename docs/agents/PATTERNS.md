@@ -14,6 +14,7 @@
 - PATTERN-006 · Admin screens share their tabs and their "Nu ai acces" view · approved
 - PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows · candidate
 - PATTERN-008 · A schema change is a new SQL migration; the GeoJSON files are loaded by migrate, not copied · candidate
+- PATTERN-009 · Every photo goes through processPhoto; test photos with GPS are made in the test, never committed · candidate
 
 ---
 
@@ -87,4 +88,12 @@
 - **How:** Add a file `server/migrations/<timestamp>_<name>.sql` with `-- Up Migration` and `-- Down Migration` (node-pg-migrate, D-031); never edit a migration already on `main`. Down undoes Up exactly: the tests' global setup (`server/test/global-setup.ts`) runs every Down, then every Up, on `sesizari_test` at each run. The rows of `neighbourhood_area` and `streets` are not written in SQL: `loadGeo` (`server/src/db/geo.ts`) reloads them from `docs/design/cartier.geojson` and `strazi.geojson` after the migrations, in one transaction; `npm run db:migrate` runs both. So `streets.id` changes at every reload: no table refers to it (a sesizare keeps its street as text, D-014). The global setup refuses a `TEST_DATABASE_URL` whose database does not end in `_test`. A point is inside the area with `ST_Covers(geom, point)` on geography: PostGIS has no `ST_Contains` for geography.
 - **Example:** `server/migrations/1764453600000_reference-tables.sql`, `server/src/db/migrate.ts`, `server/src/db/geo.ts`
 - **Why:** D-009 and D-014 (9) make the two files the only source, which a SQL file cannot read (answer A1 of the Bucata 3 plan, 2026-11-29); running Down at every test run keeps it working.
+- **Source:** session · confidence medium
+
+## PATTERN-009 · Every photo goes through processPhoto; test photos with GPS are made in the test, never committed
+- **Status:** candidate
+- **Use when:** A build part takes in a photo (the seed, `POST /uploads`, the resolution photo of DS-011) or tests code that does
+- **How:** Call `processPhoto(buffer)` (`server/src/photos/photo.ts`) and use what it returns: `gps` (a suggestion, `null` when absent), `large` and `thumb` (JPEG, no EXIF); save only those two, never the input. Handle `PhotoError` by its `code` (`too_large`, `unsupported_type`, `unreadable`). The limits come from `PHOTO_MAX_BYTES` and `PHOTO_TYPES` in `@proiect/shared`, which the client uses too (D-028). In tests, make a photo with `sharp({ create })`, its GPS with `.withExif({ IFD3: { GPSLatitude… } })` and its orientation with `.withMetadata({ orientation })`; a test on a real original from `docs/field_photos/*.heic` uses `describe.skipIf(!existsSync(…))` (D-010) and a timeout of 60 s, since one HEIC takes 3–8 s.
+- **Example:** `server/src/photos/photo.ts`, `server/test/photo.test.ts`
+- **Why:** D-011 and D-033 ask for one module, so EXIF is stripped and tested in one place; D-010 keeps photos with GPS out of the public repo; checked on the 24 originals (2026-11-30).
 - **Source:** session · confidence medium

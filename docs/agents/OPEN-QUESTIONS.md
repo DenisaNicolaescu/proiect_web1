@@ -31,6 +31,7 @@
 - Q-014 · The neighbourhood polygon leaves 4 field reports outside: change the polygon or D-003? · _answered_
 - Q-019 · Sesizarea #20: the photo's GPS points to #11, 204 m away · _answered_
 - Q-026 · How are the public statistics on DS-005 defined? · _answered_
+- Q-047 · The original of sesizarea #23 is over the 10 MB photo limit: how does the seed take it?
 
 ### [Map and list](questions/map-and-list.md)
 - Q-010 · What does each role see differently on DS-001 (Map & List)? · _answered_

@@ -7,7 +7,7 @@
 
 ## Overview
 Civic issue map (P08), built in the parts of [BUILD-PLAN.md](BUILD-PLAN.md). One repo with npm workspaces (D-031): a React client, a Fastify server and a
-shared package, on PostgreSQL + PostGIS. So far: the reference tables of the database (Bucata 3); no endpoints and no views yet.
+shared package, on PostgreSQL + PostGIS. So far: the reference tables of the database (Bucata 3) and the image module (Bucata 4); no endpoints and no views yet.
 
 ```text
 [Browser: client/ (React + Vite)] <--HTTP--> [server/ (Fastify)] <--SQL--> [PostgreSQL + PostGIS]
@@ -17,8 +17,8 @@ shared package, on PostgreSQL + PostGIS. So far: the reference tables of the dat
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Shared | `shared/` (`@proiect/shared`) | Code both sides use: working days in `src/workdays.ts` (D-024: `addWorkingDays`, `workingDaysBetween`, `holidayList`, `orthodoxEaster`, `bucharestDay`); types and street normalisation (D-014) come later | — |
-| Server | `server/` | `buildServer()` in `src/app.ts` (tests use `inject`), `src/index.ts` listens on `PORT`; `src/db/migrate.ts` runs the SQL migrations of `migrations/` and `src/db/geo.ts` loads the GeoJSON files (PATTERN-008) | Client, Database, SMTP |
+| Shared | `shared/` (`@proiect/shared`) | Code both sides use: working days in `src/workdays.ts` (D-024: `addWorkingDays`, `workingDaysBetween`, `holidayList`, `orthodoxEaster`, `bucharestDay`); the photo limits in `src/photo.ts` (D-028: `PHOTO_MAX_BYTES`, `PHOTO_TYPES`); types and street normalisation (D-014) come later | — |
+| Server | `server/` | `buildServer()` in `src/app.ts` (tests use `inject`), `src/index.ts` listens on `PORT`; `src/db/migrate.ts` runs the SQL migrations of `migrations/` and `src/db/geo.ts` loads the GeoJSON files (PATTERN-008); `src/photos/photo.ts` is the image module (`processPhoto`, D-011, D-033: GPS from EXIF, HEIC, 1280 px and 320 × 240 JPEGs without EXIF; it saves nothing, Q-044) | Client, Database, SMTP |
 | Client | `client/` | React views built from the approved mocks; tokens and base styles in `src/styles/`; theme in `src/theme.ts` | Server |
 | Screenshots | `scripts/screens.ts`, `scripts/h1.ts` | Playwright on the Vite dev server for the views of `client/screens.config.ts` (Q-006) | Client |
 | Local services | `docker-compose.yml`, `docker/initdb/` | PostGIS (`sesizari`, `sesizari_test`) and Mailpit | Server |
