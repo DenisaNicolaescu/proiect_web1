@@ -515,6 +515,7 @@
       }
       document.getElementById('notes').innerHTML = notes();
       mountMap();
+      signOutToast(frame); // "Ai ieșit din cont." after "Ieși din cont" (Q-036)
     }
 
     document.addEventListener('click', e => {

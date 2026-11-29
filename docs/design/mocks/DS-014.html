@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DS-014 · Email grupat de notificare (Cartierul Tineretului, Sibiu) · approved</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Tokens, mock bar, badges, messages: shared by every mock (DESIGN.md → Linking mocks) -->
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    /* DS-014 only. Tokens and shared parts: shared.css. The mail client around the email is mock chrome. */
+    .client { display: flex; flex-direction: column; height: 100%; background: var(--color-bg); color: var(--color-text); }
+    .client-bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--color-surface);
+      border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .client-head { display: grid; gap: var(--space-3); padding: var(--space-4); background: var(--color-surface); border-bottom: 1px solid var(--color-border); }
+    .frame[data-size="desktop"] .client-head { padding: var(--space-4) var(--space-8); }
+    .subject { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; overflow-wrap: anywhere; }
+    .sender { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: center; font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .sender .brand-mark { width: calc(var(--space-8) + var(--space-1)); height: calc(var(--space-8) + var(--space-1)); }
+    .sender span { overflow-wrap: anywhere; }
+    .client-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-4) var(--space-2); }
+    .frame[data-size="desktop"] .client-body { padding: var(--space-6); }
+
+    /* The email itself: one column, at most ~600 px wide (the usual email width) */
+    .mail { max-width: calc(var(--space-8) * 19); margin: 0 auto; display: grid; gap: var(--space-4); }
+    .mail-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); display: grid; gap: var(--space-3); }
+    .frame[data-size="desktop"] .mail-card { padding: var(--space-6); }
+    .mail-brand { display: flex; align-items: center; gap: var(--space-3); }
+    .mail-brand .brand-name { font-size: var(--text-base); line-height: var(--lh-base); }
+    .mail-h { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; overflow-wrap: anywhere; }
+    .mail p { overflow-wrap: anywhere; }
+    .changes { list-style: none; display: grid; gap: var(--space-3); }
+    .change { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
+    .change-what { font-weight: 600; }
+    .change-title { font-size: var(--text-base); line-height: var(--lh-base); font-weight: 600; overflow-wrap: anywhere; }
+    .change-title a { color: var(--color-text); }
+    .steps { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .steps .arrow { color: var(--color-text-muted); }
+    .when { color: var(--color-text-muted); font-size: var(--text-xs); line-height: var(--lh-xs); }
+    .reason { padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-border-input); background: var(--color-surface-elevated);
+      font-size: var(--text-sm); line-height: var(--lh-sm); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+    .term { display: flex; gap: var(--space-1); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .term .i { margin-top: calc(var(--space-1) / 2); }
+    .photo { display: grid; place-items: center; gap: var(--space-1); height: calc(var(--space-8) * 5); border-radius: var(--radius-md);
+      background: linear-gradient(to bottom, var(--color-status-noua-bg) 55%, var(--color-border) 55%); color: var(--color-text-muted);
+      font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; }
+    .cta { justify-self: start; }
+    .mail-foot { display: grid; gap: var(--space-2); font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); padding: 0 var(--space-2); }
+    .mail-foot a { color: var(--color-primary); }
+    /* Images blocked or still loading: icons are images in the real email (alt=""), so they disappear; the photo shows its alt text */
+    .noimg .i, .noimg .brand-mark { display: none; }
+    .noimg .photo { background: var(--color-surface); border: 1px dashed var(--color-border-input); font-weight: 500; font-size: var(--text-sm); line-height: var(--lh-sm); }
+    /* Plain-text version: the client's own font; links stay clickable */
+    .plain { max-width: calc(var(--space-8) * 19); margin: 0 auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-sm); line-height: var(--lh-sm);
+      background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-4); }
+    .nomail { max-width: calc(var(--space-8) * 19); margin: var(--space-6) auto; }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- Mock controls (not part of the screen): shared.js → mockBar() -->
+  <header class="mock-bar" id="mock-bar" aria-label="Comenzi mock"></header>
+
+  <main class="stage">
+    <div class="frame-scroll"><div class="frame" id="frame"></div></div>
+    <aside class="notes" id="notes"></aside>
+  </main>
+
+  <script src="seed.js"></script>
+  <script src="shared.js"></script>
+  <script>
+    /* ── Data ─────────────────────────────────────────────────────────────
+       The recipient follows the sesizări (the seed account, as on DS-009). Titles from Field.md; every change, time, reason
+       and the sender address are example data. Rules: D-015 (steps, reason to reject and to reopen, photo to resolve, the SLA
+       restarts at a reopening, merge / unmerge emails only to the secondary's followers, Q-024); D-012 (only Cetățeni get it);
+       the brief: one email for many changes (example: 10 changes in 5 minutes). Q-034: the email goes out 5 minutes after the first change
+       with every change of the interval; over 10, the first 10 and "și încă N schimbări" with a link to DS-009. */
+    const STATES = [['grupat', 'Succes: 5 schimbări'], ['anulata', 'O schimbare: unire anulată'], ['zece', '10 schimbări'], ['peste', 'Peste 10 schimbări'],
+      ['imagini', 'Încărcare / eroare: fără imagini'], ['gol', 'Gol: nu se trimite'], ['long', 'Text lung']];
+    const ROLES = ['cetatean'];
+    const S = mockState({ state: 'grupat', role: 'cetatean', size: 'phone', theme: 'light' }, { roles: ROLES, states: STATES.map(x => x[0]) });
+    S.variant = URLP.get('varianta') === 'text' ? 'text' : 'html';
+    const SITE = 'https://harta.exemplu.ro'; // example domain
+    const issue = id => SEED.find(x => x.id === id);
+    const M = EXAMPLE_MERGE;
+
+    // kind: status | rezolvata | respinsa | redeschisa | unita | anulata
+    const CH = {
+      inLucru13: { kind: 'status', id: 13, from: 'confirmata', to: 'in-lucru', at: '10:12' },
+      rez20: { kind: 'rezolvata', id: 20, from: 'in-lucru', to: 'rezolvata', at: '10:13' },
+      resp10: { kind: 'respinsa', id: 10, from: 'noua', to: 'respinsa', at: '10:14',
+        reason: 'Nu am găsit problema la adresa indicată. Dacă o vezi în continuare, trimite o sesizare nouă cu o poză recentă.' },
+      redes17: { kind: 'redeschisa', id: 17, from: 'rezolvata', to: 'confirmata', at: '10:15',
+        reason: 'Un vecin a scris că problema a apărut din nou și a trimis o poză recentă.' },
+      unita15: { kind: 'unita', id: M.secondary, into: M.primary, from: 'noua', to: 'fuzionata', at: '10:16' },
+      anulata15: { kind: 'anulata', id: M.secondary, into: M.primary, from: 'fuzionata', to: 'noua', at: '10:16' },
+    };
+    const TEN = [[1, 'noua', 'confirmata'], [2, 'noua', 'confirmata'], [11, 'noua', 'confirmata'], [14, 'noua', 'confirmata'], [17, 'noua', 'confirmata'],
+      [9, 'confirmata', 'in-lucru'], [13, 'confirmata', 'in-lucru'], [22, 'confirmata', 'in-lucru'], [18, 'in-lucru', 'rezolvata'], [20, 'in-lucru', 'rezolvata']]
+      .map(([id, from, to], n) => ({ kind: to === 'rezolvata' ? 'rezolvata' : 'status', id, from, to, at: `10:${String(12 + Math.floor(n / 2)).padStart(2, '0')}` }));
+    const LONG_REASON = 'Am verificat la fața locului împreună cu echipa de întreținere și cu administratorul blocului: cablul e al unui locatar și nu ține de domeniul public. Te rugăm să vorbești cu administrația blocului; dacă revine pe trotuar, trimite o sesizare nouă cu o poză recentă și locul exact.';
+
+    function changes() {
+      if (S.state === 'gol') return [];
+      if (S.state === 'anulata') return [CH.anulata15];
+      if (S.state === 'zece') return TEN;
+      if (S.state === 'peste') return [...TEN, { ...CH.resp10, at: '10:16' }, CH.unita15];
+      if (S.state === 'long') return [{ ...CH.resp10, id: 17, from: 'confirmata', reason: LONG_REASON }, CH.redes17];
+      return [CH.inLucru13, CH.rez20, CH.resp10, CH.redes17, CH.unita15];
+    }
+    // Example data in the plain-text version: the same tag as .ex, inline (DESIGN.md → Example data in mocks)
+    const EX_TXT = '<span class="ex" title="Date de exemplu, nu din Field.md">exemplu</span>';
+    const MAX_SHOWN = 10; // Q-034: over 10 changes, the first 10 and "și încă N schimbări"
+    const more = list => list.length > MAX_SHOWN ? plural(list.length - MAX_SHOWN, 'schimbare', 'schimbări') : '';
+    const firstName = () => (S.state === 'long' ? 'Maria-Magdalena Constantinescu-Dumitrescu' : SEED_AUTHOR).split(/\s+/)[0];
+    const subject = list => list.length === 1 ? oneLine(list[0]) : `${fmt(list.length)} ${de(list.length)}noutăți la sesizările pe care le urmărești`;
+    const statusName = st => STATUS_ALL[st].name;
+    /* What happened, in one short sentence (also the subject of a one-change email) */
+    function oneLine(c) {
+      if (c.kind === 'unita') return `Sesizarea #${c.id} a fost unită cu #${c.into}`;
+      if (c.kind === 'anulata') return `Sesizarea #${c.id} nu mai e unită cu #${c.into}`;
+      if (c.kind === 'rezolvata') return `Sesizarea #${c.id} e rezolvată`;
+      if (c.kind === 'respinsa') return `Sesizarea #${c.id} a fost respinsă`;
+      if (c.kind === 'redeschisa') return `Sesizarea #${c.id} a fost redeschisă`;
+      return `Sesizarea #${c.id} e acum ${statusName(c.to).toLowerCase()}`;
+    }
+    /* The termen after the change: in working days, for open statuses (D-004); restarts at a reopening (D-015) */
+    function termText(c) {
+      const i = issue(c.id);
+      if (c.kind === 'redeschisa') return `Termenul începe din nou: mai sunt ${zile(slaDays(i.cat))}.`;
+      if (['rezolvata', 'respinsa', 'unita'].includes(c.kind) || !i.sla) return '';
+      return i.sla.over ? `Termen depășit cu ${zile(i.sla.over)}.` : `Mai ${i.sla.left === 1 ? 'este' : 'sunt'} ${zile(i.sla.left)}.`;
+    }
+    const detail = c => c.kind === 'unita' ? mockHref('DS-002', { id: c.id, stare: 'fuzionata' }) : c.kind === 'anulata' ? mockHref('DS-002', { id: c.id, stare: 'anulata' }) : mockHref('DS-002', { id: c.id });
+    const unsubHref = () => mockHref('DS-010', { stare: 'dezabonare', rol: 'vizitator' });
+
+    /* ── HTML version ────────────────────────────────────────────────────── */
+    function changeHtml(c) {
+      const i = issue(c.id), term = termText(c);
+      const over = c.kind !== 'redeschisa' && i.sla && i.sla.over && !['rezolvata', 'respinsa', 'unita'].includes(c.kind);
+      const extra = {
+        rezolvata: `<div class="photo" role="img" aria-label="Poza rezolvării pentru #${c.id}">${S.state === 'imagini' ? `[Poza rezolvării pentru #${c.id}]` : `${ic('i-camera', 'i-lg')}<span>Poza rezolvării ${exTag()}</span>`}</div>
+          <p class="term">${ic('i-rezolvata')}<span>Operatorul a pus o poză cu rezolvarea. Mulțumim că ai urmărit-o!</span></p>`,
+        respinsa: `<div class="reason"><strong>Motivul:</strong> ${exTag()} ${c.reason}</div>`,
+        redeschisa: `<div class="reason"><strong>De ce a fost redeschisă:</strong> ${exTag()} ${c.reason}</div>`,
+        unita: `<p>Era aceeași problemă ca la <a href="${mockHref('DS-002', { id: c.into, stare: 'fuzionata' })}">#${c.into}</a>. Voturile, comentariile și urmăririle merg acum acolo; o urmărești în continuare.</p>`,
+        anulata: `<p>Operatorul a anulat unirea cu <a href="${mockHref('DS-002', { id: c.into })}">#${c.into}</a>: #${c.id} are din nou statusul, voturile și comentariile ei.</p>`,
+      }[c.kind] || '';
+      const termLine = term ? (over ? `<p><span class="badge badge-danger">${ic('i-alert')}${term.replace(/\.$/, '')}</span></p>`
+        : `<p class="term">${ic('i-clock')}<span>${term}</span></p>`) : '';
+      const cta = c.kind === 'unita' ? `<a class="btn btn-secondary btn-sm cta" href="${mockHref('DS-002', { id: c.into, stare: 'fuzionata' })}">Vezi sesizarea #${c.into} ${ic('i-chevron')}</a>`
+        : `<a class="btn btn-secondary btn-sm cta" href="${detail(c)}">Vezi sesizarea #${c.id} ${ic('i-chevron')}</a>`;
+      return `<li class="change">
+          <p class="change-what">${oneLine(c).replace(`Sesizarea #${c.id} `, '').replace(/^./, m => m.toUpperCase())}</p>
+          <p class="change-title"><a href="${detail(c)}"><span class="mono">#${c.id}</span> ${i.title}</a></p>
+          <p class="steps"><span class="sr-only">Statusul s-a schimbat din</span>${statusBadge(c.from)}<span class="arrow" aria-hidden="true">→</span><span class="sr-only">în</span>${statusBadge(c.to)}
+            <span class="when">ora ${c.at} ${exTag()}</span></p>
+          ${extra}${termLine}${cta}</li>`;
+    }
+
+    function htmlMail(list) {
+      return `<article class="mail ${S.state === 'imagini' ? 'noimg' : ''}" aria-label="Emailul">
+        <div class="mail-card">
+          <div class="mail-brand"><span class="brand-mark">${ic('i-map', 'i-lg')}</span><div><div class="brand-name">Harta sesizărilor</div><div class="brand-sub">Cartierul Tineretului, Sibiu</div></div></div>
+          <h1 class="mail-h">Salut, ${firstName()}!</h1>
+          <p>${list.length === 1 ? 'S-a schimbat ceva la o sesizare pe care o urmărești:' : `Uite ce s-a schimbat în ultimele minute la sesizările pe care le urmărești (${fmt(list.length)} ${de(list.length)}schimbări):`}</p>
+          <ul class="changes">${list.slice(0, MAX_SHOWN).map(changeHtml).join('')}</ul>${more(list) ? `
+          <p><a class="btn btn-secondary btn-sm" href="${mockHref('DS-009', { fila: 'urmarite' })}">${ic('i-bookmark')}și încă ${more(list)} în „Sesizările mele” ${ic('i-chevron')}</a></p>` : ''}
+          <p class="hint muted">Termenele se numără în zile lucrătoare, fără weekenduri și sărbători legale.</p>
+        </div>
+        <footer class="mail-foot">
+          <p>Primești acest email pentru că urmărești ${list.length === 1 ? 'această sesizare' : 'aceste sesizări'} pe Harta sesizărilor din Cartierul Tineretului. Strângem toate schimbările din 5 minute într-un singur email, ca să nu primești câte unul pentru fiecare.</p>
+          <p>Nu mai vrei aceste emailuri? <a href="${unsubHref()}">Oprește emailurile de notificare</a> · <a href="${mockHref('DS-010')}">Setările contului</a></p>
+        </footer></article>`;
+    }
+
+    /* ── Plain-text version: the same content, links written out (they stay clickable in the mock) ── */
+    function textMail(list) {
+      const link = (href, url) => `<a href="${href}">${url}</a>`;
+      const block = c => {
+        const i = issue(c.id), term = termText(c);
+        const lines = [`${oneLine(c)}`, `#${c.id} ${i.title}`, `${statusName(c.from)} → ${statusName(c.to)}, ora ${c.at} ${EX_TXT}`];
+        if (c.kind === 'rezolvata') lines.push('Operatorul a pus o poză cu rezolvarea: o vezi pe pagina sesizării.');
+        if (c.kind === 'respinsa') lines.push(`Motivul: ${c.reason} ${EX_TXT}`);
+        if (c.kind === 'redeschisa') lines.push(`De ce a fost redeschisă: ${c.reason} ${EX_TXT}`);
+        if (c.kind === 'unita') lines.push(`Era aceeași problemă ca la #${c.into}. Voturile, comentariile și urmăririle merg acum acolo.`);
+        if (c.kind === 'anulata') lines.push(`#${c.id} are din nou statusul, voturile și comentariile ei.`);
+        if (term) lines.push(term);
+        const target = c.kind === 'unita' ? c.into : c.id;
+        lines.push(`Vezi sesizarea: ${link(c.kind === 'unita' ? mockHref('DS-002', { id: c.into, stare: 'fuzionata' }) : detail(c), `${SITE}/issues/${target}`)}`);
+        return lines.join('\n');
+      };
+      return `<pre class="plain" aria-label="Emailul, text simplu">Salut, ${firstName()}!
+
+${list.length === 1 ? 'S-a schimbat ceva la o sesizare pe care o urmărești:' : `Uite ce s-a schimbat în ultimele minute la sesizările pe care le urmărești (${fmt(list.length)} ${de(list.length)}schimbări):`}
+
+${list.slice(0, MAX_SHOWN).map(block).join('\n\n')}${more(list) ? `\n\n…și încă ${more(list)}: ${link(mockHref('DS-009', { fila: 'urmarite' }), `${SITE}/me/reports`)}` : ''}
+
+Termenele se numără în zile lucrătoare, fără weekenduri și sărbători legale.
+
+--
+Primești acest email pentru că urmărești ${list.length === 1 ? 'această sesizare' : 'aceste sesizări'} pe Harta sesizărilor din Cartierul Tineretului. Strângem toate schimbările din 5 minute într-un singur email.
+Oprește emailurile de notificare: ${link(unsubHref(), `${SITE}/unsubscribe?t=…`)}
+Setările contului: ${link(mockHref('DS-010'), `${SITE}/me/profile`)}</pre>`;
+    }
+
+    function content() {
+      const list = changes();
+      if (!list.length) return `<div class="client"><div class="client-bar">${ic('i-mail')}Căsuța de email</div><div class="client-body">
+          <div class="msg msg-empty nomail"><span class="ico">${ic('i-mail', 'i-lg')}</span><strong>Nu trimitem niciun email</strong>
+            <p class="muted">Emailul pleacă doar când s-a schimbat ceva la o sesizare urmărită. Nu pleacă nici dacă ți-ai oprit emailurile (DS-010), dacă contul nu e confirmat sau dacă ești operator ori admin (nu urmăresc sesizări).</p></div></div></div>`;
+      const phone = S.size === 'phone';
+      return `<div class="client">
+        <div class="client-bar">${ic('i-back')}<span>${phone ? 'Căsuța de email' : 'Căsuța de email · Primite'}</span></div>
+        <div class="client-head"><h2 class="subject">${subject(list)}</h2>
+          <div class="sender"><span class="brand-mark">${ic('i-map')}</span><span><strong>Harta sesizărilor</strong> &lt;notificari@exemplu.ro&gt; ${exTag()}<br>
+            <span class="muted">către tine · 25 nov 2026, 10:17</span> ${exTag()}</span></div></div>
+        <div class="client-body">${S.variant === 'text' ? textMail(list) : htmlMail(list)}</div></div>`;
+    }
+
+    /* ── Notes ───────────────────────────────────────────────────────────── */
+    const STATE_NOTES = {
+      grupat: 'Un email cu 5 schimbări, câte una din fiecare tip: status nou (#13 în lucru, cu termenul), rezolvată (#20, cu poza), respinsă (#10, cu motivul), redeschisă (#17, cu motivul și termenul care începe din nou, D-015) și unită (#15 cu #14, doar pentru cine urmărește #15, Q-024). Subiect: „5 noutăți la sesizările pe care le urmărești”.',
+      anulata: 'O singură schimbare: unirea #15 → #14 anulată (doar urmăritorii lui #15, Q-024). Subiectul spune direct ce s-a întâmplat.',
+      zece: 'Exemplul din brief: 10 schimbări în 5 minute, într-un singur email. Statusurile noi sunt cele din seed.js.',
+      peste: '12 schimbări în cele 5 minute (Q-034): emailul pleacă la 5 minute după prima schimbare (10:12 → 10:17) și le cuprinde pe toate; arată primele 10 și „și încă 2 schimbări”, cu link spre „Urmărite” din DS-009. Subiectul numără toate cele 12.',
+      imagini: 'Clientul încă nu a încărcat imaginile sau le blochează: iconițele (imagini în emailul real, cu alt="") dispar, numele statusurilor rămân, poza rezolvării își arată textul alternativ. Emailul se citește la fel.',
+      gol: 'Fără schimbări nu pleacă niciun email; nici dacă emailurile sunt oprite, contul nu e confirmat sau contul e de operator ori admin (D-012).',
+      long: 'Text lung: un motiv de respingere lung și un nume lung se rup pe rânduri; nimic nu derulează pe orizontală.',
+    };
+    function notes() {
+      return `<h2>Note pentru revizuire</h2>
+        <p><strong>Stare:</strong> ${STATE_NOTES[S.state]}</p>
+        <p><strong>Varianta:</strong> ${S.variant === 'text' ? 'text simplu (aceleași informații, linkurile scrise întreg; fiecare email are ambele variante).' : 'HTML. Comută „Varianta” din bară pentru textul simplu.'}</p>
+        <h3>Linkuri</h3>
+        <ul><li>Fiecare schimbare: titlul și „Vezi sesizarea #N” deschid DS-002. La unire, butonul duce la sesizarea principală.</li>
+          <li>Jos: „Oprește emailurile de notificare” → DS-010, pagina de dezabonare, fără cont (un buton, Q-031); „Setările contului” → DS-010.</li></ul>
+        <h3>Temă întunecată</h3>
+        <ul><li>„Dark” arată emailul în clienții care respectă tema (<code>prefers-color-scheme</code>, ex. Apple Mail): valorile dark din DESIGN.md.</li>
+          <li>Unii clienți (Gmail și Outlook pe telefon) inversează singuri culorile: nu putem controla rezultatul; textul are mereu și nume, nu doar culoare.</li></ul>
+        <h3>Reguli aplicate</h3>
+        <ul><li>Brief și D-015: un singur email pentru mai multe schimbări; motiv la respingere și redeschidere; poză la rezolvare; termenul în zile lucrătoare, cu „termen”, nu „SLA”.</li>
+          <li>D-012: doar Cetățenii primesc emailul (rolul e doar Cetățean aici).</li>
+          <li>Ton prietenos, la „tu”; fără date personale în afară de prenume.</li></ul>
+        <h3>De verificat</h3>
+        <ul><li>În emailul real, culorile sunt scrise direct (clienții de email nu cunosc variabilele CSS), copiate din tokeni; iconițele sunt imagini PNG, nu SVG.</li>
+          <li>Gruparea (D-020): emailul pleacă la 5 minute după prima schimbare, cu toate schimbările din interval; peste 10, primele 10 și „și încă N schimbări” → DS-009.</li>
+          <li>Domeniul și adresa expeditorului sunt exemple.</li></ul>
+        <h3>Valori care nu sunt tokeni</h3>
+        <ul><li>Ramele de dispozitiv, bordurile de 1 px și de 3 px (motivul, ca în DS-002); lățimea emailului: <code>calc(var(--space-8) * 19)</code> (≈ 600 px); înălțimea pozei: <code>calc(var(--space-8) * 5)</code>.</li></ul>
+        <p class="muted" style="margin-top: var(--space-4)">Datele: titlurile din Field.md. Schimbările, orele, motivele, poza rezolvării și expeditorul sunt exemple; nu intră în seed.</p>`;
+    }
+
+    /* ── Render ──────────────────────────────────────────────────────────── */
+    function render() {
+      syncBar(S);
+      syncUrl(S, S.variant === 'text' ? { varianta: 'text' } : {});
+      const frame = document.getElementById('frame');
+      frame.dataset.size = S.size;
+      frame.innerHTML = content();
+      document.getElementById('notes').innerHTML = notes();
+    }
+
+    document.addEventListener('click', e => {
+      const ctl = e.target.closest('[data-ctl] button');
+      if (ctl) { S[ctl.parentElement.dataset.ctl] = ctl.dataset.v; render(); }
+    });
+
+    mockBar({ id: 'DS-014', states: STATES, roles: ROLES });
+    // An extra control for this mock only: the HTML or the plain-text version of the same email
+    document.getElementById('mock-all').insertAdjacentHTML('beforebegin',
+      `<div class="mock-group"><span>Varianta</span><div class="seg" data-ctl="variant"><button data-v="html">HTML</button><button data-v="text">Text simplu</button></div></div>`);
+    render();
+  </script>
+</body>
+</html>

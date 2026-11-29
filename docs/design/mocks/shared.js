@@ -21,9 +21,9 @@ const SCREENS = [
   { id: 'DS-007', ro: 'Intră în cont și înregistrare', name: 'Sign In & Register', group: 'auth', status: 'approved', file: 'DS-007.html' },
   { id: 'DS-008', ro: 'Resetarea parolei', name: 'Password Reset', group: 'auth', status: 'approved', file: 'DS-008.html' },
   { id: 'DS-003', ro: 'Raportează o sesizare', name: 'Report a Sesizare', group: 'cetatean', status: 'approved', file: 'DS-003.html' },
-  { id: 'DS-009', ro: 'Sesizările mele', name: 'My Sesizări', group: 'cetatean', status: 'planned' },
-  { id: 'DS-010', ro: 'Profil și notificări', name: 'Profile & Notifications', group: 'cetatean', status: 'planned' },
-  { id: 'DS-014', ro: 'Email grupat de notificare', name: 'Grouped Notification Email', group: 'cetatean', status: 'planned' },
+  { id: 'DS-009', ro: 'Sesizările mele', name: 'My Sesizări', group: 'cetatean', status: 'approved', file: 'DS-009.html' },
+  { id: 'DS-010', ro: 'Profil și notificări', name: 'Profile & Notifications', group: 'cetatean', status: 'approved', file: 'DS-010.html' },
+  { id: 'DS-014', ro: 'Email grupat de notificare', name: 'Grouped Notification Email', group: 'cetatean', status: 'approved', file: 'DS-014.html' },
   { id: 'DS-004', ro: 'Coada de triaj', name: 'Triage Queue', group: 'operator', status: 'approved', file: 'DS-004.html' },
   { id: 'DS-011', ro: 'Schimbă statusul (dialog)', name: 'Status Change Dialog', group: 'operator', status: 'approved', file: 'DS-011.html' },
   { id: 'DS-012', ro: 'Unește și anulează unirea (dialog)', name: 'Merge & Unmerge Dialog', group: 'operator', status: 'approved', file: 'DS-012.html' },
@@ -216,6 +216,9 @@ function syncBar(S) {
 }
 
 /* ── App header (the same in every screen of the app) ───────────────────── */
+// "Ieși din cont" (every signed-in role): ends the session and opens the map as vizitator, with "Ai ieșit din cont." (Q-036, signOutToast)
+const SIGN_OUT = { rol: 'vizitator', mesaj: 'iesit' };
+const signOutItem = () => `<a class="menu-out" href="${mockHref('DS-001', SIGN_OUT)}">${ic('i-login')}Ieși din cont</a>`;
 const signedInRole = r => r !== 'vizitator';
 // D-012: an Admin can do everything an Operator does (triage included); neither votes
 const triageRole = r => r === 'operator' || r === 'admin';
@@ -230,19 +233,25 @@ function appbar(S, { current = '', brandH1 = S.size === 'phone' } = {}) {
     <div class="brand-text">${name}<div class="brand-sub">Cartierul Tineretului, Sibiu</div></div></div>`;
   const cur = id => id === current ? ' aria-current="page"' : '';
   if (phone) {
-    // Phone: one menu (Statistici, Sesizările mele, Contul meu / Intră în cont); the operator also gets Triere in the bar,
-    // the admin also Administrare (icon only, to fit next to Triere)
+    // Phone: one menu (Hartă, Statistici, Sesizările mele, Contul meu / Intră în cont); the operator also gets Triere in the bar,
+    // the admin also Administrare (icon only, to fit next to Triere). The menu is a native disclosure (<details>): keyboard and screen reader work as-is.
     const triage = operator ? `<a class="btn btn-ghost btn-sm triage" href="${mockHref('DS-004')}" aria-label="Triere">${ic('i-triage')}<span class="triage-label">Triere</span></a>` : '';
     const adm = admin ? `<a class="btn btn-ghost btn-icon" href="${mockHref('DS-006')}" aria-label="Administrare">${ic('i-settings')}</a>` : '';
+    const item = (id, icon, label, extra) => `<a href="${mockHref(id, extra)}"${cur(id)}>${ic(icon)}${label}</a>`;
+    const items = [item('DS-001', 'i-map', 'Hartă'), item('DS-005', 'i-chart', 'Statistici'), ...(signedIn
+      ? [item('DS-009', 'i-bookmark', 'Sesizările mele'), item('DS-010', 'i-user', 'Contul meu'), signOutItem()]
+      : authScreen(current) ? [] : [item('DS-007', 'i-login', 'Intră în cont', current ? { din: current } : {})])];
     return `<header class="appbar">${brand}<div class="actions">${triage}${adm}
-      <button class="btn btn-secondary btn-icon" aria-label="Meniu${signedIn ? ' și contul meu' : ''}">${ic('i-menu')}</button></div></header>`;
+      <details class="menu-wrap"><summary class="btn btn-secondary btn-icon" aria-label="Meniu${signedIn ? ' și contul meu' : ''}">${ic('i-menu')}</summary>
+        <nav class="menu" aria-label="Meniu">${items.join('')}</nav></details></div></header>`;
   }
   const nav = [`<a href="${mockHref('DS-001')}"${cur('DS-001')}>${ic('i-map')}Hartă</a>`, `<a href="${mockHref('DS-005')}"${cur('DS-005')}>${ic('i-chart')}Statistici</a>`];
   if (signedIn) nav.push(`<a href="${mockHref('DS-009')}"${cur('DS-009')}>${ic('i-bookmark')}Sesizările mele</a>`);
   if (operator) nav.push(`<a href="${mockHref('DS-004')}"${cur('DS-004')}>${ic('i-triage')}Triere</a>`);
   if (admin) nav.push(`<a href="${mockHref('DS-006')}"${cur('DS-006')}>${ic('i-settings')}Administrare</a>`);
   const right = signedIn
-    ? `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a><button class="avatar" aria-label="Contul meu">${ic('i-user')}</button>`
+    ? `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a><details class="menu-wrap"><summary class="avatar" aria-label="Contul meu"${cur('DS-010')}>${ic('i-user')}</summary>
+        <nav class="menu" aria-label="Contul meu"><a href="${mockHref('DS-010')}"${cur('DS-010')}>${ic('i-user')}Contul meu</a>${signOutItem()}</nav></details>`
     : authScreen(current) ? '' // already on DS-007 / DS-008
     : `<a class="btn btn-primary" href="${mockHref('DS-007', { din: 'DS-003' })}">${ic('i-login')}Intră în cont ca să raportezi</a>`;
   return `<header class="appbar">${brand}<nav class="nav" aria-label="Principal">${nav.join('')}</nav><div class="actions">${right}</div></header>`;
@@ -283,7 +292,7 @@ const parseRo = t => { const [d, m, y] = t.split(' '); return isoDay(utcDay(Numb
    and the button after sign-in goes back there, now with the signed-in role. A button that names an action
    ("Intră în cont ca să raportezi") returns to that action (DS-003). Without din: the map. */
 const authScreen = id => id === 'DS-007' || id === 'DS-008';
-const RETURN_LABEL = { 'DS-001': 'Înapoi la hartă', 'DS-003': 'Înapoi la raportare', 'DS-005': 'Înapoi la statistici', 'DS-009': 'Înapoi la sesizările tale' };
+const RETURN_LABEL = { 'DS-001': 'Înapoi la hartă', 'DS-003': 'Înapoi la raportare', 'DS-005': 'Înapoi la statistici', 'DS-009': 'Înapoi la sesizările tale', 'DS-010': 'Înapoi la contul tău' };
 function authReturn() {
   const din = URLP.get('din'), id = Number(URLP.get('id'));
   let to = screen(din) && !authScreen(din) ? din : 'DS-001';
@@ -417,3 +426,28 @@ function dialogBackdrop(S, origin, i) {
 
 /** Where a dialog goes back to (DESIGN.md → Linking mocks): the screen it was opened from, with the sesizare's id for DS-002. */
 const dialogOrigin = () => URLP.get('din') === 'DS-004' ? 'DS-004' : 'DS-002';
+
+/* ── "Ai ieșit din cont." (Q-036) ────────────────────────────────────────────────────────────────
+   After "Ieși din cont" the map (DS-001) opens as vizitator with this message (?mesaj=iesit). Like "Bine ai revenit" (DS-007):
+   it closes by itself after --duration-message (5 s, Q-028), the countdown pauses while the pointer is over it or it has focus,
+   and × closes it at once. The mock calls signOutToast(frame) after each render; the countdown survives re-renders. */
+const OUT_MSG = { on: URLP.get('mesaj') === 'iesit', left: null, start: 0, timer: null };
+const msgMs = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--duration-message')) * 1000;
+function closeOutMsg() { OUT_MSG.on = false; clearTimeout(OUT_MSG.timer); document.querySelectorAll('.toast-float').forEach(t => t.remove()); }
+function runOutMsg() { clearTimeout(OUT_MSG.timer); OUT_MSG.start = Date.now(); OUT_MSG.timer = setTimeout(closeOutMsg, OUT_MSG.left); }
+function pauseOutMsg() { if (OUT_MSG.timer) { clearTimeout(OUT_MSG.timer); OUT_MSG.timer = null; OUT_MSG.left -= Date.now() - OUT_MSG.start; } }
+function signOutToast(frame) {
+  const head = OUT_MSG.on && frame && frame.querySelector('.appbar');
+  if (!head) return;
+  if (OUT_MSG.left === null) OUT_MSG.left = msgMs();
+  head.insertAdjacentHTML('afterend', `<div class="toast toast-float" role="status"><span class="toast-ico">${ic('i-rezolvata')}</span>
+    <div class="toast-text"><strong>Ai ieșit din cont.</strong></div>
+    <button class="btn btn-ghost btn-icon" aria-label="Închide mesajul">${ic('i-x')}</button></div>`);
+  const t = frame.querySelector('.toast-float');
+  const busy = () => t.matches(':hover') || t.contains(document.activeElement);
+  t.querySelector('button').addEventListener('click', closeOutMsg);
+  t.addEventListener('mouseenter', pauseOutMsg); t.addEventListener('focusin', pauseOutMsg);
+  t.addEventListener('mouseleave', () => { if (!busy()) runOutMsg(); });
+  t.addEventListener('focusout', e => { if (!t.contains(e.relatedTarget) && !t.matches(':hover')) runOutMsg(); });
+  if (!OUT_MSG.timer) runOutMsg();
+}

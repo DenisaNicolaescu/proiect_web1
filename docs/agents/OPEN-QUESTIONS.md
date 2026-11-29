@@ -15,6 +15,10 @@
 - Q-018 · How is an anonymous author shown, and who sees the real one? · _answered_
 - Q-027 · What are the password rule, the sign-in attempt limit and the link lifetimes? · _answered_
 - Q-028 · How long does the "Bine ai revenit" message stay after signing in? · _answered_
+- Q-029 · Can a confirmed account change its email address on DS-010? · _answered_
+- Q-030 · Can an account be deleted?
+- Q-035 · Does a wrong current password on DS-010 count toward the sign-in attempt limit? · _answered_
+- Q-036 · Where does "Ieși din cont" lead, and does it ask for confirmation? · _answered_
 
 ### [Data and seed](questions/data-and-seed.md)
 - Q-002 · How should seed data from Field.md and docs/field_photos be ingested? · _answered_
@@ -29,6 +33,7 @@
 - Q-012 · Which statuses does DS-001 show by default, and in what order is the list? · _answered_
 - Q-013 · How does a map pin carry its status name, as DESIGN.md requires? · _answered_
 - Q-015 · In what order is the list on DS-001? · _answered_
+- Q-032 · In what order are the lists of DS-009 (Sesizările mele)? · _answered_
 
 ### [Reporting](questions/reporting.md)
 - Q-020 · Does a sesizare have a title, and who writes it? · _answered_
@@ -50,4 +55,7 @@
 - Q-023 · Which status changes are allowed from each status? · _answered_
 - Q-024 · Do followers get an email when a sesizare is merged or unmerged? · _answered_
 - Q-025 · What does the triage queue show by default, and how are ties ordered? · _answered_
+- Q-031 · What does the unsubscribe link of the notification email do? · _answered_
+- Q-033 · How long is an unsubscribe link valid, and is it the same in every email? · _answered_
+- Q-034 · What happens to the changes after the tenth in the same 5 minutes? · _answered_
 

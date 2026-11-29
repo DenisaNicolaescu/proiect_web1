@@ -31,3 +31,13 @@
 - **Rejected:** Registration without email confirmation; a separate confirmation screen; "creează contul din nou cu adresa bună" to fix a wrong address.
 - **Evidence:** User approval of the D-007 change as D-017 (2026-11-27); D-007; Q-008.
 - **Source:** interview · confidence high
+
+## D-018 · The email of a confirmed account does not change, and accounts are not deleted in this project
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Once an account is confirmed, its email address does not change from any screen: DS-010 shows it as text, with "Confirmată" and the note that it can no longer change. An unconfirmed account keeps "Schimbă adresa", which opens DS-007 (D-017). There is no account deletion in this project; DS-010 has no "Șterge contul" (Q-030 stays open). Extends D-017.
+- **Why:** "One address, one account" (D-017) stays true without a new confirmation flow for a second address; deletion needs rules for sesizări, votes and comments that the brief does not ask for.
+- **Rejected:** Changing the address of a confirmed account with a new confirmation link; changing it without confirmation; deletion with anonymisation or on request, for now.
+- **Evidence:** Q-029 and Q-030 answers (2026-11-29); user approval of the D-018 proposal (2026-11-29); `docs/design/mocks/DS-010.html`.
+- **Source:** interview · confidence high

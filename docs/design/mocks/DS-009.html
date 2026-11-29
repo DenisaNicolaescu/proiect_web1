@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DS-009 · Sesizările mele (Cartierul Tineretului, Sibiu) · approved</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Tokens, mock bar, app header, badges, messages: shared by every mock (DESIGN.md → Linking mocks) -->
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    /* DS-009 only. Tokens and shared parts: shared.css */
+    .mine { display: grid; gap: var(--space-4); padding: var(--space-4); align-content: start; }
+    .frame[data-size="desktop"] .mine { width: calc(var(--space-8) * 25); margin: 0 auto; padding: var(--space-8) 0; }
+    .mine-h { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+    .mine-sub { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .tab-count { font-variant-numeric: var(--font-numeric); font-weight: 500; }
+    .list { list-style: none; display: grid; gap: var(--space-3); }
+    /* A row opens DS-002: the title is the link and stretches over the whole card; the merge link sits above it */
+    .row { position: relative; display: flex; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg);
+      background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
+    .row:hover { box-shadow: var(--shadow-md); border-color: var(--color-border-input); }
+    .row:has(.row-link:focus-visible) { outline: calc(var(--space-1) / 2) solid var(--color-focus); outline-offset: calc(var(--space-1) / 2); }
+    .row-body { flex: 1; min-width: 0; display: grid; gap: var(--space-1); align-content: start; justify-items: start; }
+    .row-top { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+    .row-title { font-size: var(--text-base); line-height: var(--lh-base); font-weight: 600; overflow-wrap: anywhere; }
+    .row-link { color: var(--color-text); text-decoration: none; }
+    .row-link:focus-visible { outline: none; }
+    .row-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); }
+    .row-link:hover { text-decoration: underline; }
+    .row-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; }
+    .tag { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600;
+      color: var(--color-text-muted); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0 var(--space-2);
+      min-height: calc(var(--lh-xs) + var(--space-2)); }
+    .tag .i { width: var(--space-3); height: var(--space-3); }
+    .merged-into { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--size-touch);
+      font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
+    .merged-into .i { color: var(--color-status-fuzionata); }
+    .chev { align-self: center; color: var(--color-text-muted); }
+    .msg .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .redirect { display: grid; gap: var(--space-3); justify-items: start; }
+  </style>
+</head>
+<body data-theme="light">
+
+  <!-- Mock controls (not part of the screen): shared.js → mockBar() -->
+  <header class="mock-bar" id="mock-bar" aria-label="Comenzi mock"></header>
+
+  <main class="stage">
+    <div class="frame-scroll"><div class="frame" id="frame"></div></div>
+    <aside class="notes" id="notes"></aside>
+  </main>
+
+  <script src="seed.js"></script>
+  <script src="shared.js"></script>
+  <script>
+    /* ── Data ─────────────────────────────────────────────────────────────
+       The signed-in Cetățean is the seed account (SEED_AUTHOR, "Denisa N."), as on DS-002 ("Sesizarea ta"): it documented every
+       seed sesizare, so "Raportate de mine" holds the 22 of Field.md, plus the example #25 of DS-003, sent with "Raportează anonim".
+       A Cetățean follows what they report automatically (Q-016), so "Urmărite" holds the same sesizări here.
+       Example data (not Field.md): statuses, termene, votes (seed.js); the merge #15 → #14 (EXAMPLE_MERGE, as on DS-002 and DS-012);
+       #25 anonymous; the Operator's own report. Order: newest first, as on DS-001 (Q-032). */
+    const STATES = [['lista', 'Listă'], ['unu', 'O sesizare'], ['gol', 'Gol'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung']];
+    const ROLES = ['vizitator', 'cetatean', 'neconfirmat', 'operator', 'admin'];
+    const S = mockState({ state: 'lista', role: 'cetatean', size: 'phone', theme: 'light' }, { roles: ROLES, states: STATES.map(x => x[0]) });
+    S.tab = URLP.get('fila') === 'urmarite' ? 'urmarite' : 'raportate';
+    S.resent = false;
+    const operatorRole = () => triageRole(S.role);
+    const merge = EXAMPLE_MERGE;
+
+    /** What the signed-in account sees in a list: the seed sesizări (with the example merge) and #25 (anonymous). */
+    function cetateanList() {
+      const seed = SEED.map(x => x.id === merge.secondary ? { ...x, st: 'fuzionata', sla: null, mergedInto: merge.primary, ex: true }
+        : x.id === merge.primary ? { ...x, votes: x.votes + SEED.find(y => y.id === merge.secondary).votes - EXAMPLE_COMMON, ex: true } : x);
+      return [{ ...EXAMPLE_NEW, anon: true }, ...seed];
+    }
+    // D-012: an Operator's report is not a vote and is not followed; the example is #25, not anonymous, 0 people affected
+    const operatorList = () => [{ ...EXAMPLE_NEW, votes: 0 }];
+    const LONG = { ...EXAMPLE_NEW, anon: true, title: 'Coș de gunoi rupt pe trotuar, aplecat peste bordură, cu gunoiul împrăștiat până la stația de autobuz de pe colțul străzii',
+      sla: { over: 128 }, votes: 1234, long: true };
+
+    function items() {
+      if (S.role === 'neconfirmat' || S.state === 'gol') return [];
+      if (S.state === 'long') return [LONG, ...cetateanList().slice(1, 3)];
+      const list = operatorRole() ? operatorList() : cetateanList();
+      return S.state === 'unu' ? list.slice(0, 1) : list;
+    }
+
+    /* ── Parts ───────────────────────────────────────────────────────────── */
+    const detailHref = i => i.id === EXAMPLE_NEW.id ? mockHref('DS-002', i.anon ? { id: i.id, anonim: 1 } : { id: i.id })
+      : i.mergedInto || i.id === merge.primary ? mockHref('DS-002', { id: i.id, stare: 'fuzionata' }) : mockHref('DS-002', { id: i.id });
+    // Operator and Admin see "SLA", as on DS-002; Cetățean sees "termen" (CONTEXT.md)
+    const termen = i => operatorRole() ? slaOperatorBadge(i) : slaBadge(i);
+
+    function row(i) {
+      const thumb = i.example ? `<span class="thumb thumb-ph">${ic('i-image', 'i-lg')}</span>` : `<span class="thumb"><img src="${thumbSrc(i.id)}" alt=""></span>`;
+      const own = S.tab === 'urmarite' && !operatorRole() ? `<span class="tag">${ic('i-user')}Raportată de tine</span>` : '';
+      // Q-018: only the author sees their anonymous report as theirs; everyone else sees "Cetățean anonim" in lists
+      const anon = i.anon ? `<span class="tag">${ic('i-user-off')}Raportată anonim</span>` : '';
+      const ex = i.example || i.ex || i.long ? exTag() : '';
+      const into = i.mergedInto ? `<a class="merged-into" href="${mockHref('DS-002', { id: i.mergedInto, stare: 'fuzionata' })}">${ic('i-fuzionata')}Unită cu #${i.mergedInto}: vezi sesizarea principală</a>` : '';
+      const people = `<span class="meta">${ic('i-votes')}<span class="num">${persoane(i.votes)}</span></span>`;
+      return `<li class="row">${thumb}<div class="row-body">
+          <div class="row-top"><span class="card-id">#${i.id}</span>${statusBadge(i.st)}${anon}${own}${ex}</div>
+          <h2 class="row-title"><a class="row-link" href="${detailHref(i)}">${i.title}</a></h2>
+          <div class="row-meta">${termen(i)}${people}</div>${into}</div>
+        <span class="chev">${ic('i-chevron')}</span></li>`;
+    }
+
+    function tabs() {
+      const n = items().length;
+      const t = (v, label) => `<button type="button" role="tab" id="tab-${v}" data-act="tab" data-v="${v}" aria-selected="${S.tab === v}" aria-controls="panel">${label}${
+        S.state === 'loading' || S.state === 'error' ? '' : ` <span class="tab-count">(${fmt(n)})</span>`}</button>`;
+      return `<div class="auth-tabs" role="tablist" aria-label="Sesizările mele">${t('raportate', 'Raportate de mine')}${t('urmarite', 'Urmărite')}</div>`;
+    }
+
+    function verifyNote() {
+      return S.resent
+        ? `<div class="msg msg-success" role="status"><div class="msg-title">${ic('i-rezolvata')}Ți-am trimis din nou emailul</div>
+            <p>Deschide linkul din email, apoi revino aici. Poți cere altul peste 60 de secunde.</p></div>`
+        : `<div class="msg msg-note"><div class="msg-title">${ic('i-mail')}Verifică-ți emailul ca să poți raporta</div>
+            <p>Ți-am trimis un link de confirmare când ți-ai făcut contul. Până îl deschizi, nu poți raporta, vota, comenta sau urmări sesizări, așa că listele de aici sunt goale.</p>
+            <div class="btns"><button class="btn btn-secondary btn-sm" data-act="resend">${ic('i-refresh')}Retrimite emailul</button>
+              <a class="btn btn-ghost btn-sm" href="${mockHref('DS-007', { stare: 'schimba', din: 'DS-009' })}">${ic('i-mail')}Schimbă adresa</a></div></div>`;
+    }
+
+    function empty() {
+      const blocked = S.role === 'neconfirmat';
+      if (S.tab === 'urmarite' && !operatorRole()) return `<div class="msg msg-empty"><span class="ico">${ic('i-bell', 'i-lg')}</span>
+          <strong>Nu urmărești încă nicio sesizare</strong>
+          <p class="muted">Aici apar sesizările pe care le urmărești: cele raportate de tine și cele la care ai apăsat „Urmărește”. Primești un email când li se schimbă statusul.</p>
+          <div class="btns"><a class="btn btn-secondary" href="${mockHref('DS-001')}">${ic('i-map')}Vezi sesizările pe hartă</a></div></div>`;
+      const report = blocked ? `<button class="btn btn-primary" disabled>${ic('i-lock')}Raportează o problemă</button>`
+        : `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>`;
+      return `<div class="msg msg-empty"><span class="ico">${ic('i-bookmark', 'i-lg')}</span>
+          <strong>Nu ai raportat încă nicio sesizare</strong>
+          <p class="muted">Aici apar sesizările trimise de tine, cu statusul și termenul lor${operatorRole() ? '' : ', inclusiv cele trimise anonim'}.</p>
+          <div class="btns">${report}<a class="btn btn-secondary" href="${mockHref('DS-001')}">${ic('i-map')}Vezi harta</a></div></div>`;
+    }
+
+    function panel() {
+      if (S.state === 'loading') {
+        const sk = w => `<span class="sk" style="width:${w}"></span>`;
+        return `<p class="loading-note" role="status">${ic('i-hourglass')}Se încarcă sesizările tale…</p>
+          <ul class="list" aria-busy="true">${[1, 2, 3].map(() => `<li class="sk-card"><span class="thumb"></span><div class="sk-lines">${sk('30%')}${sk('90%')}${sk('60%')}</div></li>`).join('')}</ul>`;
+      }
+      if (S.state === 'error') return `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-alert')}Nu am putut încărca sesizările tale</div>
+          <p>Verifică-ți conexiunea la internet și încearcă din nou. Sesizările tale sunt în siguranță.</p>
+          <button class="btn btn-secondary btn-sm" data-act="retry">${ic('i-refresh')}Încearcă din nou</button></div>`;
+      const list = items();
+      return list.length ? `<ul class="list">${list.map(row).join('')}</ul>` : empty();
+    }
+
+    function content() {
+      if (S.role === 'vizitator') return `<div class="app">${appbar(S, { current: 'DS-009', brandH1: false })}<div class="page"><div class="mine">
+          <div class="msg msg-note redirect" role="status"><h1 class="msg-title">${ic('i-login')}Intră în cont ca să-ți vezi sesizările</h1>
+            <p>Pagina e doar pentru cine are cont. Te ducem la intrarea în cont, iar apoi te întorci aici.</p>
+            <a class="btn btn-primary" href="${mockHref('DS-007', { din: 'DS-009' })}">${ic('i-login')}Intră în cont</a></div></div></div></div>`;
+      const op = operatorRole();
+      const head = op
+        ? `<div><h1 class="mine-h">Raportate de mine</h1><p class="mine-sub">${ic('i-triage')} Ca ${S.role === 'admin' ? 'admin' : 'operator'} nu urmărești sesizări: le vezi pe toate în <a href="${mockHref('DS-004')}">coada de triaj</a>.</p></div>`
+        : `<h1 class="mine-h">Sesizările mele</h1>${S.role === 'neconfirmat' ? verifyNote() : ''}${tabs()}`;
+      return `<div class="app">${appbar(S, { current: 'DS-009', brandH1: false })}<div class="page"><div class="mine">${head}
+        <div id="panel" ${op ? '' : `role="tabpanel" aria-labelledby="tab-${S.tab}"`}>${panel()}</div></div></div></div>`;
+    }
+
+    /* ── Notes ───────────────────────────────────────────────────────────── */
+    const STATE_NOTES = {
+      lista: 'Contul seed („Denisa N.”) a raportat toate cele 22 de sesizări din Field.md, plus #25 (exemplul din DS-003), trimisă anonim. Fiecare rând: poză mică, #id, status, titlu, termen, persoane afectate; tot rândul deschide DS-002. #15 e unită cu #14 (exemplul din DS-012): rândul arată „Unită cu #14” cu link spre sesizarea principală.',
+      unu: 'O singură sesizare: #25, trimisă anonim, cu eticheta „Raportată anonim”, pe care doar autorul o vede așa (Q-018).',
+      gol: 'Lista goală: spune ce va apărea aici și oferă „Raportează o problemă” (DS-003) și harta. În „Urmărite”, un text care explică urmărirea.',
+      loading: 'Se încarcă: scheletele păstrează forma rândurilor. Numărul din file apare după încărcare.',
+      error: 'Eroare de conexiune: ce s-a întâmplat și „Încearcă din nou”.',
+      long: 'Text lung: un titlu foarte lung se rupe pe rânduri, fără derulare pe orizontală; termen depășit cu 128 de zile lucrătoare, 1.234 de persoane afectate (exemple).',
+    };
+    function notes() {
+      return `<h2>Note pentru revizuire</h2>
+        <p><strong>Stare:</strong> ${STATE_NOTES[S.state]}</p>
+        <h3>Pe roluri</h3>
+        <ul><li><strong>Vizitator</strong>: e trimis la intrarea în cont (DS-007, cu <code>din=DS-009</code>), apoi se întoarce aici (PATTERN-004).</li>
+          <li><strong>Cetățean</strong>: două file, „Raportate de mine” și „Urmărite”. Ce raportează urmărește automat (Q-016), așa că sesizările lui apar în ambele file; în „Urmărite” au eticheta „Raportată de tine”.</li>
+          <li><strong>Cont neconfirmat</strong> (D-017): vede pagina și filele, goale, cu „Verifică-ți emailul ca să poți raporta”, „Retrimite emailul” și „Schimbă adresa” (DS-007).</li>
+          <li><strong>Operator și admin</strong> (D-012): doar „Raportate de mine”, fără file; raportarea lor nu e vot (0 persoane afectate) și nu e urmărită. Văd „SLA”, ca în DS-002.</li></ul>
+        <h3>Reguli aplicate</h3>
+        <ul><li>Termenul în zile lucrătoare (D-004): „Mai sunt N zile lucrătoare” / „Termen depășit cu N zile lucrătoare”; rezolvată, respinsă și fuzionată nu au termen.</li>
+          <li>Q-018: o sesizare anonimă apare la autor cu „Raportată anonim”; pentru ceilalți rămâne „Cetățean anonim” în liste.</li>
+          <li>Q-032: în ambele file, cele mai noi întâi, după data raportării (ca pe DS-001, Q-015).</li>
+          <li>D-005: o sesizare fuzionată duce la sesizarea principală; la #14, persoanele afectate sunt cele unice (4 + 2 − 1 = 5).</li>
+          <li>Antetul: „Sesizările mele” (desktop, și în meniul de pe telefon) duce aici; iconița de cont duce la DS-010.</li></ul>
+        <h3>De verificat</h3>
+        <ul><li>Datele: toate sesizările seed au același autor, așa că aici „Urmărite” are aceleași sesizări ca „Raportate de mine”.</li></ul>
+        <h3>Valori care nu sunt tokeni</h3>
+        <ul><li>Ramele de dispozitiv, bordurile de 1 px, lățimea listei pe desktop: <code>calc(var(--space-8) * 25)</code>.</li></ul>
+        <p class="muted" style="margin-top: var(--space-4)">Datele: titlurile și pozele din Field.md. Statusurile, termenele, voturile, unirea #15 → #14 și #25 sunt exemple (marcate „exemplu”) și nu intră în seed.</p>`;
+    }
+
+    /* ── Render ──────────────────────────────────────────────────────────── */
+    function render() {
+      syncBar(S);
+      syncUrl(S, S.tab === 'urmarite' ? { fila: 'urmarite' } : {});
+      const frame = document.getElementById('frame');
+      frame.dataset.size = S.size;
+      frame.innerHTML = content();
+      document.getElementById('notes').innerHTML = notes();
+    }
+
+    let timer;
+    document.addEventListener('click', e => {
+      const ctl = e.target.closest('[data-ctl] button');
+      if (ctl) { S[ctl.parentElement.dataset.ctl] = ctl.dataset.v; S.resent = false; clearTimeout(timer); return render(); }
+      const act = e.target.closest('[data-act]');
+      if (!act) return;
+      const a = act.dataset.act;
+      if (a === 'tab') S.tab = act.dataset.v;
+      if (a === 'resend') S.resent = true;
+      if (a === 'retry') { S.state = 'loading'; timer = setTimeout(() => { S.state = 'lista'; render(); }, 1200); }
+      render();
+    });
+    // Tabs: arrow keys move between them (WAI-ARIA tabs)
+    document.addEventListener('keydown', e => {
+      const t = e.target.closest('[role="tab"]');
+      if (!t || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+      S.tab = S.tab === 'raportate' ? 'urmarite' : 'raportate';
+      render();
+      document.getElementById(`tab-${S.tab}`).focus();
+    });
+
+    mockBar({ id: 'DS-009', states: STATES, roles: ROLES });
+    render();
+  </script>
+</body>
+</html>
