@@ -18,7 +18,8 @@ function tokens(css: string): Record<string, Record<string, string>> {
 }
 
 test('client tokens.css has exactly the tokens of the mocks, light and dark', () => {
-  const mocks = tokens(read('../../docs/design/mocks/shared.css'));
+  // only the token section of shared.css: later rules declare component variables (--sc, --sbg), not tokens
+  const mocks = tokens(read('../../docs/design/mocks/shared.css').split('/* ── Base')[0]!);
   const client = tokens(read('../src/styles/tokens.css'));
   expect(Object.keys(mocks)).toEqual([':root, [data-theme="light"]', '[data-theme="dark"]', ':root']);
   expect(client).toEqual(mocks);

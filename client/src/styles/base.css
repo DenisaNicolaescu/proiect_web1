@@ -1,0 +1,19 @@
+/* client/src/styles/base.css — the base rules of docs/design/mocks/shared.css ("Base"), tokens only. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--lh-base);
+  background: var(--color-bg); color: var(--color-text);
+}
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--color-primary); }
+:focus-visible { outline: calc(var(--space-1) / 2) solid var(--color-focus); outline-offset: calc(var(--space-1) / 2); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.i { width: var(--space-4); height: var(--space-4); flex: none; stroke: currentColor; fill: none;
+     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.i-lg { width: var(--space-6); height: var(--space-6); }
+.i-xl { width: var(--space-8); height: var(--space-8); }
+.mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: var(--font-numeric); }
+.muted { color: var(--color-text-muted); }
+

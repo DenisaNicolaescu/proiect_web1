@@ -1,0 +1,4 @@
+{
+  "//": "The mock tests are CommonJS; the repo root is an ES module package.",
+  "type": "commonjs"
+}
