@@ -593,3 +593,13 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am confirmat D-004, D-021 și D-024.
 
   Verificări: `npm test` (16 teste), `npm run typecheck` (verificat și cu un import temporar din `@proiect/shared` în `client/` și în `server/`, șters apoi), `npm run build`, testele mock-urilor (8) și `ledger-lint.py` trec. Commit pe `feat/workdays`.
+
+- **Continuare (29 noiembrie 2026) — anii 1900–2099, pregătirea pentru susținere, PR:**  
+  - `orthodoxEaster` aruncă acum `RangeError` pentru anii din afara intervalului 1900–2099, pentru că în 2100 diferența dintre calendare devine 14 zile. Testul (1899, 2100) a picat întâi, apoi a trecut.
+  - `docs/sustinere.md` e nou, cu răspunsul la „Cum calculezi Paștele ortodox și unde ai testul?”:
+    - algoritmul iulian al lui Meeus, calculat de mână pentru 2026;
+    - de ce +13 zile și de ce doar 1900–2099;
+    - Vinerea Mare, Lunea Paștelui și Rusaliile;
+    - termenul 27 nov + 3 = 4 dec;
+    - testul care dovedește fiecare lucru și comanda pentru acest test.
+  - AGENTS.md trimite la `docs/sustinere.md`.
