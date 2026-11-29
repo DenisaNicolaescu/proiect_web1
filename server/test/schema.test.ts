@@ -16,7 +16,8 @@ afterAll(() => client.end());
 const rows = async <T extends pg.QueryResultRow>(sql: string, params: unknown[] = []) =>
   (await client.query<T>(sql, params)).rows;
 
-// D-004 and Interview.md (Primăria's reply no. 93006/16.11.2026), in the order of CATEGORY_TREE in docs/design/mocks/shared.js
+// D-004 and Interview.md (Primăria's reply no. 93006/16.11.2026), in the order of CATEGORY_TREE in docs/design/mocks/shared.js;
+// "Pistă blocată" corrects Primăria's "Pista blocată" (D-004)
 const CATEGORIES: [string, number, string[]][] = [
   ['Animale pe domeniu public', 3, ['Câine agresiv', 'Animal fără lesă', 'Animal mort abandonat']],
   ['Salubritate', 3, ['Stradă murdară', 'Deșeuri abandonate', 'Coș de gunoi lipsă sau deteriorat', 'Pubele neridicate']],
@@ -30,7 +31,7 @@ const CATEGORIES: [string, number, string[]][] = [
   ['Vandalism', 15, ['Bănci', 'Locuri de joacă', 'Stâlpi de iluminat', 'Semnalizare rutieră', 'Stâlpi delimitare']],
   ['Parcuri și spații verzi', 15, ['Spațiu verde neîngrijit', 'Lipsă iluminat', 'Alee în parc blocată', 'Loc de joacă deteriorat',
     'Copac cu risc de prăbușire']],
-  ['Bicicliști', 15, ['Pista blocată', 'Pistă deteriorată', 'Semnalizare greșită', 'Semnalizare deteriorată']],
+  ['Bicicliști', 15, ['Pistă blocată', 'Pistă deteriorată', 'Semnalizare greșită', 'Semnalizare deteriorată']],
   ['Protecția Mediului', 15, ['Protecția Mediului']],
   ['Străzi și iluminat', 30, ['Groapă', 'Stradă inundată', 'Drum înzăpezit sau înghețat', 'Copac prăbușit sau cu risc', 'Stradă blocată',
     'Iluminat public defect / lipsă', 'Capac canalizare lipsă / defect', 'Trotuar deteriorat', 'Altele - Străzi și Iluminat']],
