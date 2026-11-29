@@ -30,9 +30,10 @@ cu o zi mai în urmă. În 1900 diferența a crescut de la 12 la 13 zile, iar î
 după 1 martie, deci +13 e corect pentru fiecare an de la 1900 la 2099. În afara lor, `orthodoxEaster` aruncă
 `RangeError`, ca să nu dea o dată greșită fără niciun semn.
 
-**Sărbătorile legate de Paște** (`holidayList(an)`; zilele se numără de la duminica Paștelui):
+**Sărbătorile legate de Paște** (`holidayList(an)`, cu numele din cod; zilele se numără de la duminica Paștelui):
 - Vinerea Mare: −2 zile (10 aprilie 2026);
-- Lunea Paștelui: +1 zi (13 aprilie 2026);
+- Paștele ortodox: duminica însăși, 0 zile (12 aprilie 2026);
+- Paștele ortodox (a doua zi): +1 zi (luni, 13 aprilie 2026);
 - Rusaliile: +49 de zile (31 mai 2026), iar a doua zi de Rusalii, +50 de zile (1 iunie 2026). În 2026 aceasta cade
   chiar de Ziua Copilului, așa că lista are un singur rând cu două nume.
 
@@ -56,7 +57,7 @@ Termenul se încheie la sfârșitul zilei de vineri, 4 decembrie. Funcția inver
 |---|---|
 | Paștele 2026 = 12 aprilie, 2027 = 2 mai, plus 2024, 2025, 2028, 1900 | `Orthodox Easter: 2026 = 12 April, 2027 = 2 May…` |
 | Eroare pentru 1899 și 2100 | `Orthodox Easter outside 1900–2099 throws…` |
-| Vinerea Mare, Lunea Paștelui, Rusaliile (−2, +1, +49, +50) și toată lista | `holidayList: one row per date…` |
+| Vinerea Mare, Paștele ortodox și a doua zi, Rusaliile (−2, 0, +1, +49, +50) și toată lista | `holidayList: one row per date…` |
 | Termen peste Paște: 8 apr + 3 = 15 apr | `addWorkingDays: a termen across Easter 2026` |
 | 27 nov + 3 = 4 dec | `addWorkingDays: a termen across 30 November and 1 December 2026` |
 | Crăciun, Anul Nou, Boboteaza: 23 dec + 8 = 8 ian 2027 | `addWorkingDays: a termen across Christmas…` |
@@ -64,10 +65,12 @@ Termenul se încheie la sfârșitul zilei de vineri, 4 decembrie. Funcția inver
 | Cele două funcții sunt inverse, pentru fiecare zi din 2026 | `addWorkingDays is the inverse of workingDaysBetween…` |
 | Ora României, iarna și vara | `bucharestDay: …` |
 | SLA doar întreg, de la 1 la 260 | `an invalid date or an SLA that is not a whole number…` |
+| Eroare când data de sfârșit e înaintea celei de început | ``workingDaysBetween throws when `to` is before `from`…`` |
+| Mesajele de eroare nu repetă textul primit | `error messages do not repeat the text received…` |
 
 **Comenzile** (din rădăcina repo-ului):
 
 ```bash
-npm test -w shared -- test/workdays.test.ts               # doar testele zilelor lucrătoare (11)
+npm test -w shared -- test/workdays.test.ts               # doar testele zilelor lucrătoare (13)
 npm test -w shared -- test/workdays.test.ts -t "Easter"   # doar testele cu Paștele
 ```

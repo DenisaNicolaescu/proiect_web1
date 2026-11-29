@@ -603,3 +603,12 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - termenul 27 nov + 3 = 4 dec;
     - testul care dovedește fiecare lucru și comanda pentru acest test.
   - AGENTS.md trimite la `docs/sustinere.md`.
+
+- **Continuare (29 noiembrie 2026) — revizia PR #2 și corecturile ei:**  
+  - Am cerut trei revizii în paralel ale PR #2, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO. Nu au găsit probleme importante, doar puncte mici.
+  - Corecturi în același PR:
+    - mesajele de eroare din `workdays.ts` nu mai repetă textul primit;
+    - `workingDaysBetween` aruncă eroare când `to` e înaintea lui `from`;
+    - ambele au teste, care au picat întâi și apoi au trecut;
+    - în `docs/sustinere.md`, numele sărbătorilor sunt cele din cod, iar lista are și duminica Paștelui;
+    - `BUILD-PLAN.md` notează că `docs/sustinere.md` există din Bucata 2 și cere ca validarea Bucăților 6 și 11 să limiteze intervalul de date.
