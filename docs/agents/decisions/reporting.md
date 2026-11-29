@@ -11,3 +11,13 @@
 - **Rejected:** The drop-down list of D-013; free text without a check (the Q-021 answer); reverse geocoding through an external service; a wider extract of Sibiu streets for the "not in the area" message; the pin jumping to a typed street.
 - **Evidence:** User approval of the D-014 proposal and of points 1–3 (2026-11-26); D-013; Q-020; Q-021; `docs/design/strazi.geojson`; the nearest-street test on `mocks/seed.js` (0 of 22 different).
 - **Source:** interview · confidence high
+
+## D-028 · Length limits of the text fields and the photo accepted
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Counted in characters after trimming spaces: title 5–100, description 10–1,000, reper at most 100 (optional), comment 1–1,000, reason to reject or reopen (D-015) 5–500. A sesizare has one photo (the brief: "poză"), JPEG, PNG or HEIC, at most 10 MB; the resolution photo has the same limits. Client and server check the same values.
+- **Why:** The brief names one photo; the limits keep the cards and emails readable and the uploads small for a phone outdoors.
+- **Rejected:** Several photos per sesizare; no limits.
+- **Evidence:** Q-022 answer (2026-11-29); [brief.md](../../brief.md); D-002 (heic-convert).
+- **Source:** interview · confidence high

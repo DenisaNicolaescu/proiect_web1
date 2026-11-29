@@ -5,11 +5,11 @@
 ## D-004 · 14 Primăria categories and Romanian statutory working-day SLA engine
 - **Status:** approved
 - **Date:** 2026-11-25
-- **Confirmed:** 2026-11-25
-- **Rule:** The system implements all 14 official categories and their subcategories from Primăria Municipiului Sibiu response no. 93006/16.11.2026; Construcții and Diverse are separate categories. SLAs in working days are the project owner's own estimates, derived from the range Primăria gave ("de la 1–3 zile lucrătoare la 6 luni – 1 an"); Primăria did not communicate them and they are not yet validated (Q-007). Default values: Animale pe domeniu public 3 · Salubritate 3 · Utilități 5 · Trafic auto, semne de circulație și parcări 5 · Fumat în spații interzise 5 · Transport în comun 10 · Angajați în serviciul public 10 · Vandalism 15 · Parcuri și spații verzi 15 · Bicicliști 15 · Protecția Mediului 15 · Străzi și iluminat 30 · Construcții 30 · Diverse 30. The SLA is set on the main category and inherited by its subcategories. An Admin can change a category's SLA from the admin panel; an Operator cannot change an SLA or override a computed deadline. Deadlines and overdue status are computed excluding weekends and Romanian statutory non-working holidays (including Orthodox Easter and Pentecost via the Meeus/Jones/Butcher algorithm).
+- **Confirmed:** 2026-11-29
+- **Rule:** The system implements all 14 official categories and their subcategories from Primăria Municipiului Sibiu response no. 93006/16.11.2026; Construcții and Diverse are separate categories. SLAs in working days are the project owner's own estimates, derived from the range Primăria gave ("de la 1–3 zile lucrătoare la 6 luni – 1 an"); Primăria did not communicate them and they are not yet validated (Q-007). Default values: Animale pe domeniu public 3 · Salubritate 3 · Utilități 5 · Trafic auto, semne de circulație și parcări 5 · Fumat în spații interzise 5 · Transport în comun 10 · Angajați în serviciul public 10 · Vandalism 15 · Parcuri și spații verzi 15 · Bicicliști 15 · Protecția Mediului 15 · Străzi și iluminat 30 · Construcții 30 · Diverse 30. The SLA is set on the main category and inherited by its subcategories. An Admin can change a category's SLA from the admin panel; an Operator cannot change an SLA or override a computed deadline. Deadlines and overdue status are computed excluding weekends and Romanian statutory non-working holidays (including Orthodox Easter, by the Meeus Julian algorithm converted to the Gregorian calendar (+13 days, valid 1900–2099), and Pentecost = Easter + 49 days).
 - **Why:** Follows Primăria Sibiu's official taxonomy, keeps SLA calculation objective and testable, and states honestly that the SLA values are estimates.
 - **Rejected:** Operator deadline overrides, calendar-day SLAs without holiday awareness, presenting the estimated SLAs as communicated by Primăria.
-- **Evidence:** User approval of the D-004 change (2026-11-25); [Interview.md](file:///home/deny/proiect_web1/Interview.md) (Primăria reply, points 1 and 2); [brief.md](file:///home/deny/proiect_web1/docs/brief.md); Q-007.
+- **Evidence:** User approval of the D-004 change (2026-11-25); user approval of the Easter algorithm correction (2026-11-29: Meeus/Jones/Butcher gives the Western Easter); `orthodoxEaster()` in `docs/design/mocks/shared.js`; [Interview.md](file:///home/deny/proiect_web1/Interview.md) (Primăria reply, points 1 and 2); [brief.md](file:///home/deny/proiect_web1/docs/brief.md); Q-007.
 - **Source:** interview · confidence high
 
 ## D-005 · Spatial duplicate detection and reversible merge architecture
@@ -56,8 +56,38 @@
 - **Status:** approved
 - **Date:** 2026-11-29
 - **Confirmed:** 2026-11-29
-- **Rule:** (1) A category's SLA is a whole number of working days from 1 to 260 (about one year, the top of the range Primăria gave: "de la 1–3 zile lucrătoare la 6 luni – 1 an"); a value outside it is refused with a message that names the limits. (2) A new SLA applies only to sesizări reported from then on; open ones keep their termen; a reopened one takes the SLA in force on the day it is reopened. (3) A category or subcategory with sesizări is not deleted: "Scoate din formularul de raportare" removes it from DS-003 only, it is labelled "Nu apare la raportare", its sesizări, the filters and the statistics keep it, and "Arată din nou la raportare" brings it back; one without sesizări is deleted after a confirmation; the only subcategory of a category is not deleted. (4) An Admin cannot change their own role; the last Admin cannot be demoted (the server refuses); only a confirmed account changes role. (5) DS-013 lists every account, newest registration first, with a role filter. Extends D-004 and D-012.
+- **Rule:** (1) A category's SLA is a whole number of working days from 1 to 260 (about one year, the top of the range Primăria gave: "de la 1–3 zile lucrătoare la 6 luni – 1 an"); a value outside it is refused with a message that names the limits. (2) A new SLA applies only to sesizări reported from then on; open ones keep their termen; a reopened one takes the SLA in force on the day it is reopened. (3) A category or subcategory with sesizări is not deleted: "Scoate din formularul de raportare" removes it from DS-003 only, it is labelled "Nu apare la raportare", its sesizări, the filters and the statistics keep it, and "Arată din nou la raportare" brings it back; one without sesizări is deleted after a confirmation; the only subcategory of a category is not deleted. (4) An Admin cannot change their own role; the last Admin cannot be demoted (the server refuses); only a confirmed account changes role. (5) DS-013 lists every account, newest registration first, with a role filter. Extends D-004 and D-022.
 - **Why:** Recomputing open sesizări would make them overdue or in time without anyone acting; deleting a used category would leave sesizări without one (D-014); an Admin demoting themselves or the last Admin would lock the app out of its admin screens; an Operator needs a verified address.
 - **Rejected:** Recomputing the open sesizări with the new SLA; moving the sesizări to another category before deleting; an SLA without an upper limit; an Admin changing their own role; promoting an unconfirmed account; blocking accounts (Q-040, for now).
 - **Evidence:** Q-037, Q-038, Q-039, Q-041 and Q-042 answers (2026-11-29); user approval of the D-021 proposal with the 260-day limit and the new labels (2026-11-29); `docs/design/mocks/DS-006.html`, `DS-013.html`.
+- **Source:** interview · confidence high
+
+## D-024 · How working days are counted
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Extends D-004. (1) The non-working days are Saturdays, Sundays and the statutory holidays of the Codul muncii, art. 139: 1 and 2 January, 6 January (Boboteaza), 7 January (Sfântul Ioan), 24 January, Vinerea Mare, Orthodox Easter Sunday and Monday, 1 May, 1 June, Rusaliile Sunday and Monday (Easter + 49 and + 50 days), 15 August, 30 November, 1 December, 25 and 26 December. (2) A holiday that falls on a weekend is not moved to another day. (3) The day of the report (or of the reopening, D-015) is not counted: a termen of N working days ends at the end of the N-th working day after it, so a sesizare reported on a Saturday counts from Monday. (4) Days are calendar days in the `Europe/Bucharest` time zone. (5) One function, "add N working days" with its inverse "working days between", lives in `shared/` (D-031) and is tested around Orthodox Easter and around 30 November – 1 December. The list and the counting are those of `workingDays()` and `holidayList()` in `docs/design/mocks/shared.js`.
+- **Why:** D-004 says which days are excluded but not how they are counted; the mocks already follow this convention, and the brief asks for a tested function correct around Easter and 1 December.
+- **Rejected:** Counting the report day; moving a holiday from a weekend; the server's time zone.
+- **Evidence:** User approval of point 3 (2026-11-29); D-004; `docs/design/mocks/shared.js`; `docs/design/mocks/tests/workdays.test.js`.
+- **Source:** interview · confidence high
+
+## D-030 · Which sesizări are duplicates, which pairs merge, and the followers of a merged pair
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Extends D-005. (1) Duplicate means strictly under 50 m: the query uses `ST_DWithin(…, 50)` for the GIST index and `ST_Distance < 50` to exclude exactly 50 m. (2) Only open sesizări (nouă, confirmată, în lucru) are duplicate candidates; fuzionate never. "The last 30 days" is 30 × 24 hours back from the moment of the check, against the report time. (3) An Operator merges only a pair that meets D-005 and these rules, both open; no chains: the secondary has no sesizări merged into it, and the primary is not itself fuzionată. (4) While B is merged into A, the followers of B get the status changes of A; a person who follows both gets each change once, in one line of the grouped email (D-020).
+- **Why:** The brief says "sub 50 m"; a closed or merged sesizare is not something to vote for; chains would make an unmerge restore more than the operator sees.
+- **Rejected:** Including exactly 50 m; matching closed sesizări; merging any pair by hand; merge chains; two lines for one change.
+- **Evidence:** User approval of points 14, 21, 22 and 24 (2026-11-29); [brief.md](../../brief.md); D-005; D-015; DS-012.
+- **Source:** interview · confidence high
+
+## D-032 · The notification job runs every minute from a table of pending changes
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Each status change, merge and unmerge (D-015) writes one row per Cetățean follower into a `notification_events` table in the same transaction as the change. A job inside the server runs every minute and sends one email (DS-014) to each person whose oldest unsent row is at least 5 minutes old, with every unsent row of that person (D-020); the rows are then marked sent. No Redis or external queue. A follower whose notification emails are off (D-019) or whose account is Operator or Admin (D-022) gets no row. Account emails (D-026) do not go through the job.
+- **Why:** D-020 sends 5 minutes after the first change, which a job on a fixed 5-minute clock cannot do (up to 10 minutes late); writing the rows in the change's transaction loses no change if the server stops.
+- **Rejected:** A job on a fixed 5-minute clock; a queue that needs Redis.
+- **Evidence:** User approval of point 20 (2026-11-29); D-015; D-020.
 - **Source:** interview · confidence high

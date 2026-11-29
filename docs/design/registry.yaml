@@ -30,6 +30,7 @@ designs:
       operator (and admin) — no vote button and no "Urmărește", only the number of people affected; they do not report, so they are never the author; they track sesizări from DS-004 (D-022); adds the operator panel: status change (opens DS-011), a "Posibile duplicate" section (same category, under 50 m, last 30 days) that opens DS-012, and, on a primary sesizare, the merge history with "Anulează unirea" (opens DS-012 in unmerge mode);
       fuzionata — banner linking to the primary sesizare.
       On a primary sesizare, the photo of a merged one appears in the gallery as "Din #N" (D-005); after an unmerge, both timelines keep the merge and add "Unire anulată".
+      In the app, the loading and error states keep one <h1>, "Sesizarea #N" (the mock has none there; owner, 2026-11-29).
     brief: Detaliu per sesizare; vot "mă afectează și pe mine", comentarii, urmărire; indicator de depășire; fuziune
 
   - id: DS-005
@@ -74,7 +75,7 @@ designs:
     roles: [vizitator]
     description: >-
       Two parts — request a reset link by email ("Dacă adresa are cont, ți-am trimis un link": the same screen whether or not the address has an account; resend once a minute);
-      the page the link opens: the new password once, with "Arată" to check it (the DS-007 rule), link expired (valid 1 hour, a new link cancels the old one, D-016), success → DS-007, still carrying ?din.
+      the page the link opens: the new password once, with "Arată" to check it (the DS-007 rule), link expired (valid 1 hour, a new link cancels the old one, D-016), success → DS-007, still carrying ?din; the reset ends every session of the account, and the success says "Te-am deconectat de pe celelalte dispozitive." (D-029).
       States: request, empty email, loading, sent, error, new password, password too weak, saving, link expired, success, long text.
     brief: Not in the brief
 
@@ -124,7 +125,7 @@ designs:
       Name (hint "Poți folosi doar prenumele și inițiala"), email shown as text — a confirmed address does not change (D-018); an unconfirmed one has
       "Retrimite emailul" and "Schimbă adresa" (DS-007, D-017) — password change (current + new, the D-016 rule), one switch for notification emails
       (follows stay when it is off), "Ieși din cont" (every signed-in role; also in the header's account menu; to the map as vizitator with "Ai ieșit din cont.", Q-036).
-      A wrong current password counts toward the sign-in limit of D-016 (Q-035). No account deletion (D-018, Q-030). Operator and admin have no switch:
+      A wrong current password counts toward the sign-in limit of D-016 (Q-035). A password change ends the other sessions and keeps this one: "Te-am deconectat de pe celelalte dispozitive." (D-029). No account deletion (D-018, Q-030). Operator and admin have no switch:
       they do not follow (D-022). Vizitator — sent to DS-007 (din=DS-010).
       The unsubscribe page the DS-014 link opens, without signing in: one button "Oprește emailurile", then "Repornește emailurile" (D-019); the link does not
       expire, one token per user (D-019); invalid link only for a token that does not exist.

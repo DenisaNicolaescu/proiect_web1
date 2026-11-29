@@ -102,7 +102,7 @@
         <p>Cere un link nou și deschide-l pe cel mai recent primit.</p>
         <div class="btns"><button class="btn btn-primary btn-block" data-act="again">${ic('i-mail')}Cere un link nou</button>
           <a class="btn btn-ghost btn-block" href="${loginHref()}">Înapoi la intrarea în cont</a></div></div>`;
-      return `<div class="auth-card" role="status">${head('i-rezolvata', 'ok', 'Parola ta e schimbată', 'Intră în cont cu parola nouă.')}
+      return `<div class="auth-card" role="status">${head('i-rezolvata', 'ok', 'Parola ta e schimbată', 'Te-am deconectat de pe celelalte dispozitive. Intră în cont cu parola nouă.')}
         <div class="btns"><a class="btn btn-primary btn-block" href="${loginHref()}">${ic('i-login')}Intră în cont</a></div></div>`;
     }
 
@@ -121,7 +121,7 @@
       slaba: 'Parolă foarte des folosită („12345678”): eroarea spune de ce și ce să faci. Pentru o parolă prea scurtă, mesajul e cel din DS-007.',
       saving: 'Se salvează: câmpurile și butonul sunt blocate.',
       expirat: 'Ai deschis un link mai vechi de o oră sau anulat de unul mai nou: „Cere un link nou” te duce înapoi la prima parte.',
-      success: 'Parola e schimbată: „Intră în cont” duce la DS-007, cu <code>din</code> păstrat, deci după intrare te întorci unde erai.',
+      success: 'Parola e schimbată și toate sesiunile contului s-au închis (D-029): „Intră în cont” duce la DS-007, cu <code>din</code> păstrat, deci după intrare te întorci unde erai.',
       long: 'Text lung: o adresă de email foarte lungă se rupe pe rânduri.',
     };
     function notes() {

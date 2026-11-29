@@ -31,3 +31,23 @@
 - **Rejected:** A separate seed-only conversion; a seed that stops when the originals are missing.
 - **Evidence:** User approval of the D-011 proposal with option (b) (2026-11-26); [brief.md](file:///home/deny/proiect_web1/docs/brief.md); Q-002; Q-019.
 - **Source:** interview · confidence high
+
+## D-025 · The CSV and GeoJSON export holds every sesizare, without its author
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** The export of DS-001 (CSV and GeoJSON, regardless of the filters) holds every sesizare of every status, fuzionate included. Fields, in this order: `id`, `titlu`, `categorie`, `subcategorie`, `strada`, `reper`, `lat`, `lon`, `status`, `data_raportarii`, `termen`, `data_rezolvarii`, `persoane_afectate`, `unita_cu` (the primary's id for a fuzionată, empty otherwise). No author field at all, neither the name nor "Cetățean anonim". The CSV is UTF-8 with a BOM, so Excel shows the diacritics. In GeoJSON each sesizare is a Point feature with the other fields as properties.
+- **Why:** The brief asks for all public sesizări; leaving the author out keeps anonymity simple (Q-018) and the export useful for an association.
+- **Rejected:** An author column; only the open sesizări; CSV without a BOM.
+- **Evidence:** User approval of point 4, with `data_rezolvarii` added (2026-11-29); [brief.md](../../brief.md); Q-018; DS-001.
+- **Source:** interview · confidence high
+
+## D-027 · The seed: 22 sesizări nouă by the owner's Cetățean account, and the first Admin from a command
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** (1) The seed (D-011) gives each of the 22 field sesizări the status nouă and the date and time of Field.md; the author is the owner's Cetățean account "Denisa N.", which counts as its vote (Q-016) and follows it automatically. (2) That account is created by the seed, confirmed, with the email and password read from environment variables at run time; nothing is written in the repo. (3) The first Admin is created by `npm run admin:create`, which reads the email from an environment variable and asks for the password when it runs. It is a separate account from "Denisa N.", as an Admin does not report, vote or follow (D-022). Extends D-011.
+- **Why:** Registration always creates a Cetățean and only an Admin appoints another (D-021), so the first Admin needs a way in; the field reports are the owner's, so her account is their author.
+- **Rejected:** Seed sesizări without an author or vote; seeded statuses, votes or dates from the mocks (DESIGN.md); credentials in the repo.
+- **Evidence:** User approval of points 6 and 7 (2026-11-29); Field.md; D-011; D-021; D-022.
+- **Source:** interview · confidence high

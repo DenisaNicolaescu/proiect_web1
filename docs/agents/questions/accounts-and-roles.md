@@ -119,8 +119,10 @@
 - **Recorded as:** D-021
 
 ## Q-043 · Does changing or resetting the password sign the account out on its other devices?
-- **Status:** open
+- **Status:** answered
 - **Blocks:** the "Succes: parolă schimbată" state of DS-010 and the success state of DS-008, the server's sessions
 - **Who answers:** project owner
 - **Context:** The owner asked (2026-11-29) to add "Te-am deconectat de pe celelalte dispozitive." to DS-010, "as in DS-008"; DS-008 does not have it, and no decision says that a password change ends the other sessions. DS-010 and DS-008 are unchanged until this is answered.
-- **Proposed answer:** _none yet_.
+- **Answer:** Yes. A password change (DS-010) ends the other sessions and keeps the current one; a reset (DS-008) ends all of them. Both success states say "Te-am deconectat de pe celelalte dispozitive."
+- **Date:** 2026-11-29
+- **Recorded as:** D-029

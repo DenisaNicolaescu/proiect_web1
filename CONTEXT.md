@@ -29,7 +29,7 @@ _Avoid_: deadline brut, timp calendaristic
 **Termen** (noun) — The SLA în zile lucrătoare of a sesizare, as a Vizitator or Cetățean sees it, in a friendly tone: „Mai sunt N zile lucrătoare”, „Termen depășit cu N zile lucrătoare”. Used in every view and email for vizitatori and cetățeni.
 _Avoid_: SLA, SLA depășit (in views and emails for vizitatori and cetățeni)
 
-**Duplicat** (noun) — A report submitted within 50 meters and 30 calendar days of an existing report under the same primary category.
+**Duplicat** (noun) — A report submitted under 50 meters (strictly less) and within 30 calendar days of an existing open report under the same primary category (D-030).
 _Avoid_: clonă, sesizare geamănă
 
 **Fuziune reversibilă** (noun) — An operator workflow action merging a secondary duplicate report into a primary report that aggregates comments and followers while computing unique votes as COUNT(DISTINCT user_id), with full ability to unmerge without loss of original data or status history.

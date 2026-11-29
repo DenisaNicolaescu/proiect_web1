@@ -40,7 +40,7 @@ Aplicația este construită pe baza cerințelor din [docs/brief.md](file:///home
   13. *Construcții* — **30 zile lucrătoare**
   14. *Diverse* — **30 zile lucrătoare**
 - **SLA Granularity:** SLA-ul este configurat la nivelul categoriei principale și moștenit de subcategorii.
-- **Calcul zile lucrătoare:** Zilele lucrătoare sunt calculate strict excluzând weekend-urile și sărbătorile legale din România (inclusiv sărbătorile cu dată mobilă: Paștele ortodox și Rusaliile, calculate prin algoritmul Meeus/Jones/Butcher).
+- **Calcul zile lucrătoare:** Zilele lucrătoare sunt calculate strict excluzând weekend-urile și sărbătorile legale din România (inclusiv sărbătorile cu dată mobilă: Paștele ortodox și Rusaliile, Paștele ortodox calculat prin algoritmul iulian al lui Meeus, convertit în calendarul gregorian (+13 zile, valabil 1900–2099), iar Rusaliile = Paștele + 49 de zile; vezi D-004 și D-024).
 - **Integritate:** Adminul poate modifica SLA-ul unei categorii din panoul de administrare. Operatorii nu pot modifica SLA-ul și nu pot suprascrie manual termenul calculat, asigurând indicatori obiectivi de depășire și statistici publice reale.
 - **Decizie:** [D-004](file:///home/deny/proiect_web1/docs/agents/decisions/triage-and-workflow.md#d-004--14-primăria-categories-and-romanian-statutory-working-day-sla-engine).
 
@@ -57,8 +57,8 @@ Aplicația este construită pe baza cerințelor din [docs/brief.md](file:///home
 ### 2.4. Autentificare, Confidențialitate (Raportare Anonimă) & Anti-Spam
 - **Autentificare obligatorie:** Toate acțiunile cu impact (raportare, vot, comentarii, abonare notificări) necesită cont autentificat (`user_id`).
 - **Raportare opțional anonimă:** La raportare, cetățeanul poate bifa *"Raportează anonim"*. Numele și emailul său sunt ascunse complet de pe hartă, detaliul sesizării și exporturile publice (afișat ca *"Cetățean anonim"*), protejând intimitatea vecinilor (solicitare Neighbor #2 V.D.), în timp ce sistemul păstrează identificatorul intern pentru responsabilitate și anti-spam.
-- **Confirmarea emailului:** Obligatorie la înregistrare. Până la confirmare, contul se poate autentifica, dar nu poate raporta, vota, comenta sau urmări. O adresă de email are un singur cont ([D-007](file:///home/deny/proiect_web1/docs/agents/DECISIONS.md)).
-- **Roluri ierarhice:** Cetățean < Operator < Admin; fiecare rol poate face tot ce face rolul de sub el, cu o excepție: operatorul și adminul nu votează și nu urmăresc sesizări, ca triajul să nu influențeze prioritatea (văd doar numărul de persoane afectate și urmăresc sesizările din coada de triaj). Vizitatorul (nelogat) doar vizualizează și nu este un rol de cont ([D-012](file:///home/deny/proiect_web1/docs/agents/DECISIONS.md)).
+- **Confirmarea emailului:** Obligatorie la înregistrare. Până la confirmare, contul se poate autentifica, dar nu poate raporta, vota, comenta sau urmări. O adresă de email are un singur cont ([D-017](file:///home/deny/proiect_web1/docs/agents/decisions/accounts-and-roles.md)).
+- **Roluri ierarhice:** Cetățean < Operator < Admin; fiecare rol poate face tot ce face rolul de sub el, cu o excepție: operatorul și adminul nu raportează, nu votează și nu urmăresc sesizări, ca triajul să rămână neutru (văd doar numărul de persoane afectate și urmăresc sesizările din coada de triaj); pentru asta folosesc un cont separat de cetățean. Vizitatorul (nelogat) doar vizualizează și nu este un rol de cont ([D-022](file:///home/deny/proiect_web1/docs/agents/decisions/accounts-and-roles.md)).
 - **Un vot per utilizator:** Garantat prin constrângere unică pe `(issue_id, user_id)`.
 - **Rate limiting anti-spam:**
   - Raportare: maximum 5 sesizări / 10 minute per utilizator / IP.
@@ -71,22 +71,22 @@ Aplicația este construită pe baza cerințelor din [docs/brief.md](file:///home
 
 ## 3. Arhitectură și Stack Tehnologic
 
-- **Server:** Node.js cu TypeScript (Express sau Fastify), API RESTful modular.
-- **Client:** React cu TypeScript (Vite), Tailwind CSS / tokens de design, Leaflet.js cu OpenStreetMap și clustering de markere.
+- **Server:** Node.js cu TypeScript și Fastify, API RESTful modular; un singur repo cu npm workspaces (`server/`, `client/`, `shared/`), migrări SQL cu `node-pg-migrate`, fără ORM, teste Vitest pe un PostGIS real din `docker compose` ([D-031](file:///home/deny/proiect_web1/docs/agents/decisions/stack-and-tooling.md), D-023).
+- **Client:** React cu TypeScript (Vite), tokenii de design ca variabile CSS (din `docs/design/mocks/shared.css`, fără Tailwind), Leaflet.js cu OpenStreetMap și clustering de markere.
 - **Bază de date:** PostgreSQL cu extensia **PostGIS** (`geography(Point, 4326)` cu index spațial `GIST` pentru interogări instantanee `ST_DWithin` la 50m și `ST_Contains` pentru poligon).
 - **Procesare imagini:** `sharp` + `exifr` + `heic-convert` pe server:
   1. Extracția automată a coordonatelor GPS din metadatele EXIF ale fotografiilor (inclusiv formate `.heic` culese pe teren) ca sugestie de locație.
   2. Ștergerea completă a metadatelor EXIF (inclusiv GPS) înainte de salvarea publică.
   3. Redimensionare și optimizare web (JPEG/WebP).
   - Seed-ul trece prin același proces ca o poză încărcată (D-011); GPS-ul din EXIF doar verifică coordonatele din Field.md (abatere > 10 m oprește seed-ul). Fără originale, seed-ul folosește JPEG-urile fără EXIF din repo.
-- **Notificări prin email:** Job de fundal ce rulează la 5 minute, grupând până la 10 schimbări de status per utilizator într-o singură notificare. Mediu de dezvoltare configurat implicit cu transport local (Mailpit / preview log).
+- **Notificări prin email:** Un job în server rulează în fiecare minut și trimite fiecărui urmăritor un singur email la 5 minute după prima schimbare, cu toate schimbările din acel interval (primele 10 afișate, apoi „și încă N schimbări”), dintr-un tabel de schimbări netrimise ([D-020](file:///home/deny/proiect_web1/docs/agents/decisions/triage-and-workflow.md), D-032). În dezvoltare, emailurile ajung în Mailpit. Emailurile de cont (confirmare, resetare) sunt text simplu și pleacă imediat (D-026).
 - **Decizie:** [D-002](file:///home/deny/proiect_web1/docs/agents/decisions/stack-and-tooling.md#d-002--full-stack-technology-stack-nodejs-react-postgresqlpostgis).
 
 ---
 
 ## 4. Ecrane (Views)
 
-Lista completă, cu ID-uri DS-, este în [docs/design/registry.yaml](file:///home/deny/proiect_web1/docs/design/registry.yaml). Fiecare rol vede și ecranele rolurilor de sub el (D-012).
+Lista completă, cu ID-uri DS-, este în [docs/design/registry.yaml](file:///home/deny/proiect_web1/docs/design/registry.yaml). Fiecare rol vede și ecranele rolurilor de sub el (D-022).
 
 - **Public (Vizitator):** DS-001 Hartă și listă (filtre, clustere, export CSV / GeoJSON) · DS-002 Detaliu sesizare (cu variante pe roluri) · DS-005 Statistici publice.
 - **Autentificare (Vizitator):** DS-007 Autentificare și înregistrare (cu confirmarea emailului) · DS-008 Resetare parolă.

@@ -129,7 +129,7 @@
           ${field({ id: 'pw-current', label: 'Parola actuală', type: 'password', auto: 'current-password', value: st === 'parola-gresita' || locked || done ? '' : 'parola-exemplu', error: wrong, top: forgot, disabled: locked })}
           ${field({ id: 'pw-new', label: 'Parola nouă', type: 'password', auto: 'new-password', value: st === 'parola-slaba' ? 'sibiu1' : done || locked ? '' : 'parola-noua-exemplu', error: weak, disabled: locked,
             hint: 'Cel puțin 8 caractere. Nu folosi o parolă foarte des întâlnită, ca „12345678”.' })}
-          ${done ? ok('Am schimbat parola', 'Folosește parola nouă data viitoare când intri în cont.') : ''}
+          ${done ? ok('Am schimbat parola', 'Te-am deconectat de pe celelalte dispozitive. Aici rămâi în cont; folosește parola nouă data viitoare când intri.') : ''}
           ${lockMsg}${locked ? `<button class="btn btn-primary btn-block" disabled>${ic('i-lock')}Încearcă din nou peste 10 minute</button>`
             : S.busy === 'pw' ? busyBtn('Se schimbă parola…') : `<button class="btn btn-primary btn-block" data-act="save-pw">${ic('i-lock')}Schimbă parola</button>`}</form></section>`;
     }
@@ -205,7 +205,7 @@
       'parola-gresita': 'Parola actuală e greșită: câmpul se golește, mesajul oferă „alege una nouă” (DS-008, cu <code>din=DS-010</code>) și spune limita: încercările greșite de aici intră în aceeași limită ca la intrarea în cont (Q-035, D-016).',
       'parola-blocata': 'A 5-a parolă actuală greșită în 10 minute: schimbarea parolei și intrarea în cont se opresc 10 minute, ca în DS-007 (Q-035). Câmpurile și butonul sunt blocate; „alege o parolă nouă” rămâne activ.',
       'parola-slaba': 'Parola nouă e prea scurtă (exemplu: 6 caractere). Pentru o parolă foarte des folosită, mesajul e cel din DS-007.',
-      'parola-ok': 'Parola s-a schimbat: câmpurile se golesc, mesaj de succes.',
+      'parola-ok': 'Parola s-a schimbat: câmpurile se golesc, mesaj de succes. Celelalte sesiuni se închid, cea curentă rămâne (D-029).',
       loading: 'Se încarcă profilul: scheletele păstrează forma cardurilor.',
       error: 'Eroare de conexiune la salvarea numelui: nimic nu s-a schimbat, textul rămâne în câmp, butonul devine „Încearcă din nou”.',
       dezabonare: 'Pagina la care duce linkul „Oprește emailurile” din DS-014, fără autentificare (vezi rolul Vizitator). Un singur clic pe „Oprește emailurile” (răspunsul tău: buton în pagină, ca un scaner de linkuri să nu dezaboneze singur). Apasă-l ca să vezi succesul.',

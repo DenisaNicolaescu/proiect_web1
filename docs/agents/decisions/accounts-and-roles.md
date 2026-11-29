@@ -50,3 +50,23 @@
 - **Rejected:** Only the Admin not reporting while the Operator still reports (variant A, 2026-11-29); Operators and Admins reporting like a Cetățean (D-012); deleting the votes or follows of a promoted account.
 - **Evidence:** User approval of the D-022 proposal, variant B, and of its points 3 and 4 including DS-005 (2026-11-29); D-012; `docs/design/mocks/shared.js` (`appbar`, `citizenOnlyView`), `DS-003.html`, `DS-009.html`.
 - **Source:** interview · confidence high
+
+## D-026 · Account emails are plain text, without a mock
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** The confirmation email (D-017) and the password reset email (D-016) are short plain-text emails in the friendly „tu” tone, with the link and its lifetime (24 hours, 1 hour). They have no DS- ID and no mock, and they are sent at once, not by the notification job (D-032).
+- **Why:** They carry one link each; a designed email adds nothing the brief asks for.
+- **Rejected:** A DS-015 mock for the account emails.
+- **Evidence:** User answer to point 5 (2026-11-29); D-016; D-017.
+- **Source:** interview · confidence high
+
+## D-029 · Changing or resetting the password signs the account out on its other devices
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** A password change on DS-010 ends every other session of the account and keeps the current one; a password reset on DS-008 ends every session. The success states of both screens say "Te-am deconectat de pe celelalte dispozitive." Extends D-016.
+- **Why:** Someone who changes a password because it leaked expects the other devices to lose access.
+- **Rejected:** Keeping the other sessions.
+- **Evidence:** Q-043 answer (2026-11-29); D-016; `docs/design/mocks/DS-008.html`, `DS-010.html`.
+- **Source:** interview · confidence high

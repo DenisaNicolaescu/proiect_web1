@@ -370,7 +370,7 @@ function insideArea(lat, lon) {
 // The 16 valid streets (in the area) and the 6 known streets around it (never valid, never suggested)
 const STREET_NAMES = STRAZI.features.filter(f => f.properties.in_area).map(f => f.properties.name).sort((a, b) => a.localeCompare(b, 'ro'));
 const STREETS_AROUND = STRAZI.features.filter(f => !f.properties.in_area).map(f => f.properties.name);
-const STREET_KEEP_M = 10; // a street chosen by hand stays if the pin is at most 10 m from it (D-013, kept in D-014)
+const STREET_KEEP_M = 10; // a street chosen by hand stays if the pin is at most 10 m from it (D-014)
 /** Matching key: no case, no diacritics, no punctuation, no "Strada" / "Str." / "Str" / "Aleea" / "Al." prefix (D-014). */
 const streetKey = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[.,;:/\\-]/g, ' ')
   .replace(/^\s*(strada|str|aleea|al)\b/, '').replace(/\s+/g, ' ').trim();
@@ -408,7 +408,7 @@ function streetDistance(p, name) {
 }
 /** The nearest valid street to a point: { name, d }. */
 const nearestStreet = p => STREET_NAMES.map(name => ({ name, d: streetDistance(p, name) })).sort((a, b) => a.d - b.d)[0];
-/** D-013 / D-014: after the pin moves, the street a person chose stays if it is at most 10 m away; otherwise the nearest one, "dedusă din pin". */
+/** D-014: after the pin moves, the street a person chose stays if it is at most 10 m away; otherwise the nearest one, "dedusă din pin". */
 function streetForPin(p, chosen, chosenByHand) {
   if (chosen && chosenByHand && streetDistance(p, chosen) <= STREET_KEEP_M) return { name: chosen, auto: false };
   return { name: nearestStreet(p).name, auto: true };

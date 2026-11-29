@@ -20,3 +20,33 @@
 - **Rejected:** SQLite without spatial extensions, client-side only mock data, native mobile apps.
 - **Evidence:** User approval of D-002 proposal; [brief.md](file:///home/deny/proiect_web1/docs/brief.md#L22); [Interview.md](file:///home/deny/proiect_web1/Interview.md).
 - **Source:** interview · confidence high
+
+## D-023 · Server tests run on a real PostGIS, with a measured 50 m query at 10,000 sesizări
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Server tests that touch the database run against a real PostgreSQL + PostGIS started with `docker compose`, never against mocks or a fake database. The 50 m duplicate query has a test on known points at 0 m, 49.9 m, 50 m and 50.1 m from a sesizare (only 0 and 49.9 m are duplicates, D-030). A script generates 10,000 sesizări inside the polygon of `docs/design/cartier.geojson` and saves the `EXPLAIN ANALYZE` of the duplicate query with and without the GIST index to a file in `docs/`, so the cost asked at the defence is a measured number.
+- **Why:** The brief asks for a test on known points and the defence asks what the query costs at 10,000 sesizări; only a real PostGIS answers both honestly.
+- **Rejected:** Testing the query on an in-memory or mocked database; quoting the cost without measuring it.
+- **Evidence:** User approval of point 2 (2026-11-29); [brief.md](../../brief.md) ("test pe un set de puncte cunoscute", "La susținere te întrebăm").
+- **Source:** interview · confidence high
+
+## D-031 · The concrete stack: Fastify, npm workspaces, SQL migrations, Vitest, CSS variables, sessions in Postgres
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Extends D-002. (1) Server: Fastify with its schema validation. (2) One repo with npm workspaces: `server/`, `client/`, `shared/` (`shared/` holds the types, the working-days function of D-024 and the street normalisation of D-014, used by client and server). (3) Database: plain SQL migrations with `node-pg-migrate`; no ORM, so the PostGIS queries are written and read as SQL. (4) Tests: Vitest in every workspace, plus the PostGIS of D-023. (5) Client: React with TypeScript on Vite and Leaflet (D-002); styles are the CSS variables of `docs/design/mocks/shared.css` (the DESIGN.md tokens) moved into the client; no Tailwind. (6) Sessions: an `httpOnly` cookie with a session table in Postgres (needed by D-029). (7) Rate limits (D-006, D-016) are kept in server memory, which holds while the app runs as one instance; a limit applies per account and per IP at the same time, and either one stops the action. (8) Local email: Mailpit (Q-003).
+- **Why:** Fastify validates input from a schema without extra code; one repo lets client and server share the working-days and street code; SQL keeps the PostGIS queries visible for the defence; the tokens already exist as CSS variables.
+- **Rejected:** Express; an ORM; Tailwind; tokens rewritten for a CSS framework; JWTs in local storage; Redis for rate limits.
+- **Evidence:** User approval of point 18 (2026-11-29); D-002; Q-003; `docker version` on the owner's machine (server 29.9.2, Compose v5.6.1, 2026-11-29).
+- **Source:** interview · confidence high
+
+## D-033 · A photo is uploaded first, then the sesizare refers to it
+- **Status:** approved
+- **Date:** 2026-11-29
+- **Confirmed:** 2026-11-29
+- **Rule:** Reporting sends the photo in two steps. `POST /uploads` receives the photo (D-028 limits), reads its EXIF GPS, converts it (HEIC included) and runs the image module of D-011 (resize, strip all EXIF); it returns an upload id, a preview URL and the GPS it found, if any (the suggestion of DS-003). The report then sends the upload id. The original file is never kept. An upload that no sesizare uses is deleted after 24 hours. The resolution photo of DS-011 goes through the same endpoint.
+- **Why:** The brief asks for the EXIF GPS to be read on the server before the report as a location suggestion, and browsers do not show HEIC, so the preview must come from the converted photo.
+- **Rejected:** Reading the GPS in the browser; sending the photo only with the finished report; keeping the original file.
+- **Evidence:** User approval of point 23 (2026-11-29); [brief.md](../../brief.md); D-011; DS-003.
+- **Source:** interview · confidence high

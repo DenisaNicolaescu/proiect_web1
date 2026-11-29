@@ -19,6 +19,7 @@
 - **Answer:** The proposed answer, accepted by the owner: a vote can be withdrawn ("Retrage votul"), and withdrawals count toward the D-006 vote rate limit. Reporting counts as the author's vote: the author has no vote button on their own sesizare and is included in the count.
 - **Date:** 2026-11-26
 - **Note (2026-11-26):** Applies to a Cetățean author only: Operators and Admins do not vote, and their reports do not count as a vote (D-012).
+- **Note (2026-11-29):** Changed by D-022: Operators and Admins no longer report at all, so a Cetățean is the only possible author.
 
 ## Q-017 · Which actions stay on a rezolvată, respinsă or fuzionată sesizare?
 - **Status:** answered
