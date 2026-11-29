@@ -14,11 +14,11 @@
 ## D-002 · Full-stack technology stack (Node.js, React, PostgreSQL/PostGIS)
 - **Status:** approved
 - **Date:** 2026-11-19
-- **Confirmed:** 2026-11-19
-- **Rule:** The system is built with Node.js and TypeScript (Express or Fastify) for the server, React with TypeScript (Vite) and Leaflet.js with OpenStreetMap for the client, PostgreSQL with PostGIS (geography type, GIST spatial index) for persistence, and sharp + exifr + heic-convert for server-side image processing.
-- **Why:** Delivers fast geospatial queries (ST_DWithin, ST_Contains) at scale, robust EXIF metadata stripping, responsive map clustering, and typed contracts between client and server.
+- **Confirmed:** 2026-11-29
+- **Rule:** The system is built with Node.js and TypeScript (Express or Fastify) for the server, React with TypeScript (Vite) and Leaflet.js with OpenStreetMap for the client, PostgreSQL with PostGIS (geography type, GIST spatial index) for persistence, and sharp + exifr + heic-convert for server-side image processing. On geography, a point is inside Aria cartierului when `ST_Covers(area, point)`: PostGIS has no `ST_Contains` for geography (checked on postgis/postgis:17-3.5, 2026-11-29).
+- **Why:** Delivers fast geospatial queries (ST_DWithin for the 50 m duplicates, ST_Covers for the area polygon) at scale, robust EXIF metadata stripping, responsive map clustering, and typed contracts between client and server.
 - **Rejected:** SQLite without spatial extensions, client-side only mock data, native mobile apps.
-- **Evidence:** User approval of D-002 proposal; [brief.md](file:///home/deny/proiect_web1/docs/brief.md#L22); [Interview.md](file:///home/deny/proiect_web1/Interview.md).
+- **Evidence:** User approval of D-002 proposal; user approval of the ST_Covers correction (2026-11-29; `server/test/schema.test.ts`); [brief.md](file:///home/deny/proiect_web1/docs/brief.md#L22); [Interview.md](file:///home/deny/proiect_web1/Interview.md).
 - **Source:** interview · confidence high
 
 ## D-023 · Server tests run on a real PostGIS, with a measured 50 m query at 10,000 sesizări

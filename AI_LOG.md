@@ -633,7 +633,7 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 - **Ce am făcut cu răspunsul (What I did with the response):**  
   - Am aprobat planul. La A1 am ales (a): fișierele se încarcă de `migrate`. La A2 am ales (a): SLA, apoi `id` (Q-046).
   - Am confirmat PATTERN-001, Q-007 (rămâne deschisă) și Q-044 (are o notă nouă: deploy-ul rulează `db:migrate` și are nevoie de fișierele GeoJSON).
-  - Am corectat o afirmație: în PostGIS, `ST_Contains` merge doar pe `geometry`, iar pe `geography` se folosește `ST_Covers`. Am verificat-o în baza noastră: `function st_contains(geography, geography) does not exist`. Am cerut un test (punct înăuntru, punct în afară) și o corectură la D-002.
+  - Am corectat o afirmație: în PostGIS, `ST_Contains` merge doar pe `geometry`, iar pe `geography` se folosește `ST_Covers`. Am verificat-o în baza noastră: `function st_contains(geography, geography) does not exist`. Am cerut un test (punct înăuntru, punct în afară) și o corectură la D-002, pe care am aprobat-o și am confirmat-o din nou (`ST_Covers` pentru poligon, `ST_DWithin` pentru 50 m).
   - Pe parcurs:
     - `WITH ORDINALITY` nu merge pe o listă `VALUES`, așa că subcategoriile se inserează dintr-un singur `VALUES`, în ordinea Primăriei;
     - `globalSetup` din Vitest nu primește `test.env`, așa că citește `TEST_DATABASE_URL` din configul proiectului;
