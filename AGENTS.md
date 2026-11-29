@@ -86,18 +86,37 @@ Sibiu. Citizens report issues with photo and location, vote and follow status; a
 triages them against SLA deadlines. Requirements: `docs/brief.md`.
 
 ## 2. Stack and commands
-Node.js + TypeScript server, React + TypeScript (Vite) + Leaflet client, PostgreSQL/PostGIS
-(D-002). Not scaffolded yet: no install, build, run or test commands exist.
+Node.js + TypeScript server (Fastify), React + TypeScript (Vite) + Leaflet client,
+PostgreSQL/PostGIS (D-002, D-031). npm workspaces: `shared/`, `server/`, `client/`.
 
 ```bash
+# Once: install, the Chromium of the screenshots, and .env (fill in POSTGRES_PASSWORD and <parola>)
+npm install
+npx playwright install chromium   # on WSL/Linux also: sudo npx playwright install-deps chromium
+cp .env.example .env
+# PostGIS (dev "sesizari" + test "sesizari_test") and Mailpit (inbox: http://127.0.0.1:8025)
+npm run db:up                      # npm run db:down to stop
+# Run: server on PORT, client on the Vite dev server (two terminals)
+npm run dev:server
+npm run dev:client
+# Test: Vitest in every workspace and scripts/ (the server tests need npm run db:up, D-023)
+npm test
+# Typecheck and build
+npm run typecheck
+npm run build
+# Screenshot (Q-006): the views of client/screens.config.ts, light and dark, telefon and desktop,
+# to docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png; fails on a view without exactly one <h1>
+npm run screens
 # Lint the ledger (on Windows: py instead of python3)
 python3 docs/agents/tools/ledger-lint.py
 # Test the mocks' working-days function and the DS-005 figures (mock only, not the app)
 node --test docs/design/mocks/tests/
-# Screenshot: not defined until the client exists (Q-006)
 ```
 
 ## 3. Layout
+- `shared/` — code for client and server (D-031); `server/` — Fastify server; `client/` — React client
+  (tokens in `client/src/styles/tokens.css`, a tested copy of the mocks' tokens; views to capture in `client/screens.config.ts`)
+- `scripts/` — the screenshot script and its `<h1>` check; `docker-compose.yml`, `docker/initdb/` — PostGIS and Mailpit
 - `docs/brief.md` — project requirements; `docs/field_photos/` — 24 field photos (.heic originals local only, D-010)
 - `Field.md` — 24 field reports; `Interview.md` — neighbour interviews and the Primăria reply
 - `AI_LOG.md` — AI session log (academic transparency); `README.md` — project overview
@@ -114,7 +133,8 @@ node --test docs/design/mocks/tests/
 - Default branch: `main`. Local commits on feature/chore branches, merged to main with `--no-ff`.
 
 ## 6. Definition of done
-- Automated tests pass once test runner is configured.
+- `npm test` and `npm run typecheck` pass (with `npm run db:up` for the server tests).
+- UI changes: `npm run screens` passes and its screenshots were looked at.
 - `python3 docs/agents/tools/ledger-lint.py` passes cleanly.
 - Visual elements adhere to design tokens in `docs/design/DESIGN.md`.
 - New practices recorded as candidate patterns; open points recorded as Q- entries.

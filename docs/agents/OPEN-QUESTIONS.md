@@ -56,6 +56,7 @@
 - Q-005 · Which map tile provider should be used for Leaflet to ensure quota-free evaluation? · _answered_
 - Q-006 · How do we take screenshots of the app for the design check? · _answered_
 - Q-044 · Where does the app run live, and which free accounts does the owner need?
+- Q-045 · How does the app choose between the light and the dark theme? · _answered_
 
 ### [Triage and workflow](questions/triage-and-workflow.md)
 - Q-023 · Which status changes are allowed from each status? · _answered_

@@ -6,36 +6,50 @@
 <!-- graffino-agentic:end -->
 
 ## Overview
-Web application project for university coursework. The structure will encompass client-facing user interfaces and server-side endpoints once initialized.
+Civic issue map (P08). One repo with npm workspaces (D-031): a React client, a Fastify server and a
+shared package, on PostgreSQL + PostGIS. Scaffold only so far: no endpoints and no views yet.
 
 ```text
-[Browser / Client] <---> [Web Server / API] <---> [Storage / Database]
+[Browser: client/ (React + Vite)] <--HTTP--> [server/ (Fastify)] <--SQL--> [PostgreSQL + PostGIS]
+                \______________ shared/ (types and functions) ______________/        [Mailpit, dev email]
 ```
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Client | `src/client/` (pending) | UI rendering and user interaction | Server |
-| Server | `src/server/` (pending) | API endpoints, business logic, persistence | Client, Database |
+| Shared | `shared/` (`@proiect/shared`) | Code both sides use: types, working days (D-024), street normalisation (D-014); empty for now | — |
+| Server | `server/` | `buildServer()` in `src/app.ts` (tests use `inject`), `src/index.ts` listens on `PORT` | Client, Database, SMTP |
+| Client | `client/` | React views built from the approved mocks; tokens and base styles in `src/styles/`; theme in `src/theme.ts` | Server |
+| Screenshots | `scripts/screens.ts`, `scripts/h1.ts` | Playwright on the Vite dev server for the views of `client/screens.config.ts` (Q-006) | Client |
+| Local services | `docker-compose.yml`, `docker/initdb/` | PostGIS (`sesizari`, `sesizari_test`) and Mailpit | Server |
 
 ## Data flow
-1. User interaction in browser triggers HTTP request to server.
-2. Server validates input and processes business logic.
-3. Server returns response to client for rendering.
+1. A view in the client sends an HTTP request to an Endpoint of the server.
+2. The server validates it with its Fastify schema and runs SQL on PostGIS.
+3. The server answers in JSON; the client renders it.
 
 ## State and storage
 | What | Where | Owner | Notes |
 |---|---|---|---|
-| View State | Client memory | Browser | Local component state |
-| Persistence | Database / Files | Server | Configured upon feature build |
+| View state | Client memory | Client | Component state |
+| Theme | `data-theme` on `<html>` | Client | Follows `prefers-color-scheme` (Q-045) |
+| Persistence | PostgreSQL + PostGIS, volume `db-data` | Server | Schema comes with the migrations part (`node-pg-migrate`, D-031) |
+| Tests' data | Database `sesizari_test`, same instance | Server tests | D-023 |
 
 ## Configuration
 | Name | Where set | Used by | Notes |
 |---|---|---|---|
-| PORT | `.env` | Server | Application listening port |
+| `PORT` | `.env` | Server | Required; the server stops without it |
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DB_PORT` | `.env` | docker compose | Compose stops when user or password is unset |
+| `DATABASE_URL`, `TEST_DATABASE_URL` | `.env` | Server, server tests | `server/vitest.config.ts` loads `.env` |
+| `SMTP_HOST`, `SMTP_PORT`, `MAIL_UI_PORT` | `.env` | Server (later), docker compose | Mailpit (Q-003) |
 
 ## Build, deploy, runtime
-Runs in local web development environment. Commands and dependencies will be configured in `package.json`.
+Local only: `npm run db:up`, `npm run dev:server`, `npm run dev:client` (AGENTS.md section 2). `npm run build`
+builds the client; how the server runs in production is decided with the deploy part (Q-044).
 
 ## Boundaries
-- Client/Server network boundary via HTTP APIs.
+- Client/Server: HTTP over the network.
+- Server/Database: SQL through `pg`, no ORM (D-031).
+- Client tokens/mock tokens: `client/src/styles/tokens.css` must equal the token section of
+  `docs/design/mocks/shared.css` (`client/test/tokens.test.ts`, PATTERN-007).

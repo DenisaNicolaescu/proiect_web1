@@ -520,3 +520,44 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am aprobat corectura la D-004: algoritmul Meeus/Jones/Butcher calculează Paștele catolic, așa că Paștele ortodox se calculează cu algoritmul iulian al lui Meeus, convertit în calendarul gregorian (+13 zile, valabil 1900–2099). Rusaliile sunt Paștele + 49 de zile. Am corectat și README.
 
   Verificări: `ledger-lint.py --fix` și `ledger-lint.py` trec; testele mock-urilor trec. Am făcut commit pe `chore/pre-build-decisions`, merge în `main` (`--no-ff`) și push.
+
+## Sesiunea 11 — 29 noiembrie 2026
+
+- **Data:** 2026-11-29
+- **Ce am cerut (What I asked):**  
+  Bucata 1 din împărțirea aprobată, scheletul proiectului, cu `/plan` și apoi `/build`: npm workspaces (`server/`, `client/`, `shared/`), TypeScript, Fastify, React + Vite, Vitest, `docker compose` cu PostGIS și Mailpit, variabilele CSS din `docs/design/mocks/shared.css` mutate în client, scriptul de capturi cu Playwright (cu verificarea „un singur `<h1>`”) și comenzile în AGENTS.md. Fără funcționalități.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu patru întrebări:
+    - numele capturilor, pentru că Q-006 cere două mărimi, dar numele avea loc doar pentru temă;
+    - cum alege aplicația tema, pentru că niciun ecran nu are buton de temă;
+    - ce înseamnă „mutate”, pentru că mock-urile au nevoie în continuare de `shared.css`;
+    - dacă testele au o bază separată.
+  - După aprobare, scheletul:
+    - workspaces și TypeScript;
+    - `buildServer()` cu Fastify, fără endpoint-uri;
+    - clientul React, fără niciun ecran;
+    - `tokens.css` și `base.css` copiate din `shared.css`;
+    - tema din setarea sistemului;
+    - `docker-compose.yml` cu PostGIS 17-3.5 (bazele `sesizari` și `sesizari_test`) și Mailpit, doar pe 127.0.0.1, cu parola din `.env`;
+    - `npm run screens` și lista `client/screens.config.ts`, goală deocamdată.
+  - Teste:
+    - serverul pornește și răspunde 404 în JSON;
+    - testele ajung la un PostGIS real (D-023);
+    - tokenii clientului sunt identici cu cei din mock-uri;
+    - verificarea `<h1>` trece la 1 și pică la 0 sau 2.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat recomandările:
+    - capturile se numesc `<DS-id>.<light|dark>.<telefon|desktop>.png`, la 320 și 1280 px (notă în Q-006);
+    - tema urmează sistemul, fără buton (Q-045, nouă);
+    - tokenii sunt o copie verificată de un test (PATTERN-007, `candidate`);
+    - testele au o bază separată, `sesizari_test`.
+  - Endpoint-ul `/health` rămâne pentru bucata de deploy (notă în Q-044).
+  - Am confirmat D-031, PATTERN-002, Q-006 și Q-044.
+  - Am instalat bibliotecile de sistem de care are nevoie Chromium în WSL (`sudo` nu merge din Claude Code).
+  - Pe parcurs:
+    - `"type": "module"` din rădăcină stricase testul mock-urilor (CommonJS), reparat cu `docs/design/mocks/tests/package.json`;
+    - parserul testului de tokeni lua și variabilele insignelor (`--sc`, `--sbg`), acum citește doar secțiunea de tokeni.
+
+  Verificări: `npm test` (6 teste), `npm run typecheck`, `npm run build`, `npm run screens` (0 ecrane), testele mock-urilor (8) și `ledger-lint.py` trec. Lanțul de capturi și schimbarea temei au fost verificate de mână, cu o intrare temporară, ștearsă apoi. Commit pe `feat/scaffold`.
