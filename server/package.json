@@ -5,11 +5,13 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../.env src/index.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migrate": "tsx --env-file-if-exists=../.env src/db/migrate-cli.ts"
   },
   "dependencies": {
     "@proiect/shared": "*",
     "fastify": "^5.12.8",
+    "node-pg-migrate": "^9.0.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {

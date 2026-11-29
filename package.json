@@ -12,6 +12,7 @@
     "dev:client": "npm run dev -w client",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
+    "db:migrate": "npm run migrate -w server",
     "test": "npm test --workspaces && vitest run",
     "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.json",
     "build": "npm run build -w client",
