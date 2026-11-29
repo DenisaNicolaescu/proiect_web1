@@ -92,3 +92,19 @@ test('an invalid date or an SLA that is not a whole number from 1 to 260 throws 
   expect(() => workingDaysBetween('15 nov 2026', '2026-11-23')).toThrow(/dată invalidă/);
   expect(() => bucharestDay(new Date('nu e o dată'))).toThrow(/dată invalidă/);
 });
+
+test('workingDaysBetween throws when `to` is before `from` (review PR #2)', () => {
+  expect(() => workingDaysBetween('2026-11-23', '2026-11-15')).toThrow(RangeError);
+  expect(workingDaysBetween('2026-11-23', '2026-11-23')).toBe(0);
+});
+
+test('error messages do not repeat the text received (review PR #2)', () => {
+  const input = '<img src=x onerror=alert(1)>';
+  const message = (f: () => unknown) => { try { f(); } catch (e) { return (e as Error).message; } return ''; };
+  for (const m of [message(() => workingDaysBetween(input, '2026-11-23')), message(() => workingDaysBetween('2026-11-15', input)),
+    message(() => addWorkingDays(input, 1)), message(() => addWorkingDays('2026-11-15', input as unknown as number)),
+    message(() => orthodoxEaster(input as unknown as number))]) {
+    expect(m).not.toBe('');
+    expect(m).not.toContain('<img');
+  }
+});

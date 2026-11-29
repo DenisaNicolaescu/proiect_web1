@@ -11,7 +11,7 @@ const utcDay = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d);
 const isIsoDate = (t: unknown): t is string =>
   typeof t === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t) && isoDay(Date.parse(t + 'T00:00:00Z')) === t;
 function parse(t: unknown, fn: string): number {
-  if (!isIsoDate(t)) throw new Error(`${fn}: dată invalidă (${String(t)})`);
+  if (!isIsoDate(t)) throw new Error(`${fn}: dată invalidă (se așteaptă o zi calendaristică AAAA-LL-ZZ)`); // never echo the input
   return Date.parse(t + 'T00:00:00Z');
 }
 
@@ -19,7 +19,7 @@ function parse(t: unknown, fn: string): number {
     Gregorian from 1 March 1900 to 28 February 2100; from March 2100 it is 14. */
 export function orthodoxEaster(y: number): string {
   if (!Number.isInteger(y) || y < 1900 || y > 2099)
-    throw new RangeError(`orthodoxEaster: anul ${y} e în afara intervalului 1900–2099 (diferența de 13 zile se schimbă în 2100)`);
+    throw new RangeError('orthodoxEaster: anul e în afara intervalului 1900–2099 (diferența de 13 zile se schimbă în 2100)');
   const a = y % 4, b = y % 7, c = y % 19, d = (19 * c + 15) % 30, e = (2 * a + 4 * b - d + 34) % 7;
   const month = Math.floor((d + e + 114) / 31), day = ((d + e + 114) % 31) + 1;
   return isoDay(utcDay(y, month, day) + 13 * DAY);
@@ -52,9 +52,11 @@ function isWorkingDay(t: number): boolean {
   return !set.has(isoDay(t));
 }
 
-/** Working days after `from` up to and including `to`; the day of `from` (report or reopening) is not counted. */
+/** Working days after `from` up to and including `to`; the day of `from` (report or reopening) is not counted.
+    `to` before `from` throws. */
 export function workingDaysBetween(from: string, to: string): number {
   const start = parse(from, 'workingDaysBetween'), end = parse(to, 'workingDaysBetween');
+  if (end < start) throw new RangeError('workingDaysBetween: data de sfârșit e înaintea celei de început');
   let n = 0;
   for (let t = start + DAY; t <= end; t += DAY) if (isWorkingDay(t)) n++;
   return n;
@@ -64,7 +66,7 @@ export function workingDaysBetween(from: string, to: string): number {
 export function addWorkingDays(from: string, n: number): string {
   let t = parse(from, 'addWorkingDays');
   if (!Number.isInteger(n) || n < SLA_MIN || n > SLA_MAX)
-    throw new RangeError(`addWorkingDays: SLA-ul trebuie să fie un număr întreg între ${SLA_MIN} și ${SLA_MAX} (${n})`);
+    throw new RangeError(`addWorkingDays: SLA-ul trebuie să fie un număr întreg între ${SLA_MIN} și ${SLA_MAX}`);
   for (let left = n; left > 0; ) if (isWorkingDay((t += DAY))) left--;
   return isoDay(t);
 }
