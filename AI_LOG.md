@@ -461,3 +461,62 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   Am verificat totul în browser, inclusiv antetul și meniul de pe telefon, ca Operator și ca Admin. Mock-urile DS-001, DS-002, DS-003, DS-005, DS-006, DS-009 și DS-013 sunt confirmate, așa că toate cele 14 ecrane sunt `approved` (`registry.yaml`, `SCREENS` din `shared.js` și titlurile mock-urilor).
   
   Verificări: `ledger-lint.py` trece; testele mock-urilor trec. Am făcut commit pe `chore/ds-006-013`, merge în `main` (`--no-ff`) și push.
+
+## Sesiunea 10 — 29 noiembrie 2026
+
+- **Data:** 2026-11-29
+- **Ce am cerut (What I asked):**  
+  Cu designul terminat (toate cele 14 ecrane `approved`), am cerut o analiză înainte de construcție, fără cod și fără modificări:
+  - ce cerințe din brief (inclusiv Definition of Done și întrebările de la susținere) nu sunt încă acoperite;
+  - ce întrebări deschise blochează construcția;
+  - ce contradicții există între decizii, mock-uri și documente;
+  - ce mai trebuie decis înainte de `/plan`;
+  - cum se împarte construcția în bucăți, fiecare cu `/plan`, `/build` și PR;
+  - ce înseamnă cele 84 de avertismente „h1 count”.
+
+- **Ce am primit (What I received):**  
+  - 26 de puncte numerotate, fiecare cu o propunere (PROPOSAL) sau o întrebare.
+  - Contradicțiile găsite:
+    - README spunea că jobul de email rulează la fiecare 5 minute, ceea ce contrazice D-020;
+    - „rezolvate în termen” din D-016 nu ținea cont de termenul repornit la redeschidere (D-015);
+    - „exact 50 m” era formulat diferit în CONTEXT.md, D-005 și PostGIS;
+    - Q-010 nu mai corespundea cu D-022;
+    - existau trimiteri la decizii înlocuite;
+    - README pomenea Tailwind.
+  - O împărțire a construcției în 17 bucăți.
+  - Despre „h1 count”: scriptul cu Node care a produs avertismentele nu e în repo, iar asistentul nu a putut rula un browser, deci nu a putut reproduce numărul 84. Din sursă a arătat că stările „Încărcare” și „Eroare” din DS-002 nu au `<h1>` (40 de combinații). Restul vin probabil din mock-urile cu hartă, care nu se randează în Node. Concluzia: nu trebuie rezolvate în mock-uri înainte de construcție.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  Am răspuns la fiecare punct, iar asistentul a aplicat totul pe branch-ul `chore/pre-build-decisions`:
+  - **Decizii noi (aprobate):**
+    - D-023: teste pe un PostGIS real, cu măsurătoarea pentru 10.000 de sesizări;
+    - D-024: numărarea zilelor lucrătoare;
+    - D-025: exportul, fără autor, cu `data_rezolvarii` adăugată de mine;
+    - D-026: emailurile de cont sunt text simplu, fără mock;
+    - D-027: seed-ul (22 de sesizări `nouă`, autor contul meu „Denisa N.”, cu votul meu și urmărire) și primul Admin, creat prin `npm run admin:create`;
+    - D-028: limitele câmpurilor și ale pozei (Q-022);
+    - D-029: schimbarea sau resetarea parolei închide celelalte sesiuni (Q-043);
+    - D-030: duplicate strict sub 50 m, doar sesizări deschise, perechile care se pot uni, urmăritorii unei perechi unite;
+    - D-031: stack-ul concret (Fastify, npm workspaces, `node-pg-migrate`, Vitest, React + Vite cu variabile CSS, sesiuni în Postgres, Mailpit);
+    - D-032: jobul de notificări rulează în fiecare minut, dintr-un tabel de schimbări;
+    - D-033: poza se încarcă întâi, apoi raportarea o folosește.
+  - **D-016 modificată:** „în termen” se compară cu termenul în vigoare la ultima rezolvare.
+  - **D-021:** trimiterea la D-012 a devenit D-022.
+  - **Întrebări:**
+    - Q-006 (Playwright, plus verificarea că fiecare ecran are un singur `<h1>`), Q-022 și Q-043 sunt acum `answered`;
+    - Q-003, Q-010 și Q-016 au primit note;
+    - Q-044 e nouă, deschisă: hosting-ul, cu propunerea Render + Neon + Cloudflare R2 + Brevo. Decizia o iau înainte de bucata de deploy.
+  - **Documente:**
+    - README: rolurile după D-022, stack-ul, jobul de email, trimiterile la D-017 și D-022;
+    - CONTEXT.md: „Duplicat” înseamnă strict sub 50 m;
+    - `registry.yaml`: DS-002 păstrează un `<h1>` „Sesizarea #N” în stările de încărcare și eroare din aplicație.
+  - **Mock-uri:** DS-008 și DS-010 au textul „Te-am deconectat de pe celelalte dispozitive.” și au trecut înapoi la `draft` până le reconfirm. Notele din DS-002 și DS-003 trimit acum la D-017, iar comentariile din `shared.js` la D-014.
+  - Docker merge pe mașina mea (server 29.9.2, Compose v5.6.1).
+
+  Verificări: `ledger-lint.py --fix` și `ledger-lint.py` trec; testele mock-urilor trec. Nimic nu e încă salvat într-un commit.
+
+- **Continuare (29 noiembrie 2026) — confirmări, corectura Paștelui, commit:**  
+  - Am păstrat D-029 și am verificat DS-008 și DS-010 cu textul „Te-am deconectat de pe celelalte dispozitive.”. Ambele sunt din nou `approved`, deci toate cele 14 ecrane sunt `approved`.
+  - Am aprobat corectura la D-004: algoritmul Meeus/Jones/Butcher calculează Paștele catolic, așa că Paștele ortodox se calculează cu algoritmul iulian al lui Meeus, convertit în calendarul gregorian (+13 zile, valabil 1900–2099). Rusaliile sunt Paștele + 49 de zile. Am corectat și README.
+
+  Verificări: `ledger-lint.py --fix` și `ledger-lint.py` trec; testele mock-urilor trec. Am făcut commit pe `chore/pre-build-decisions`, merge în `main` (`--no-ff`) și push.

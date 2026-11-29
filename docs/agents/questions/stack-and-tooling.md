@@ -18,6 +18,7 @@
 - **Proposed answer:** Local preview/log for dev, SMTP for prod
 - **Answer:** Local development uses an emulated transport (Mailpit / in-memory DB notification log / Nodemailer stream) to inspect the 5-minute / 10-change batching job without external dependencies; production uses standard SMTP configured via `.env`.
 - **Date:** 2026-11-19
+- **Note (2026-11-29):** Of the local options, Mailpit is the one used (D-031). The production SMTP provider is chosen with the hosting (Q-044).
 
 ## Q-005 · Which map tile provider should be used for Leaflet to ensure quota-free evaluation?
 - **Status:** answered
@@ -28,7 +29,16 @@
 - **Date:** 2026-11-25
 
 ## Q-006 · How do we take screenshots of the app for the design check?
-- **Status:** open
+- **Status:** answered
 - **Blocks:** the screenshot step of `/build` and DESIGN.md (AGENTS.md section 2 has no command)
 - **Who answers:** project owner, once the client is scaffolded
 - **Proposed answer:** A Playwright script against the Vite dev server, light and dark, saved to `docs/design/screens/<DS-id>.<light|dark>.png`. Not confirmed; no client exists yet.
+- **Answer:** The proposed answer, confirmed by the owner: Playwright against the Vite dev server, light and dark, at the smallest and largest size, saved to `docs/design/screens/<DS-id>.<light|dark>.png`. Set up in the first build part (the scaffold); the command goes in AGENTS.md section 2. The same Playwright run checks that every view has exactly one `<h1>` in every state (owner, 2026-11-29: the 84 "h1 count" warnings of the mock check came from a Node script that is not in the repo).
+- **Date:** 2026-11-29
+
+## Q-044 · Where does the app run live, and which free accounts does the owner need?
+- **Status:** open
+- **Blocks:** the deploy part (the last build part) and the Definition of Done item "pe hartă live"; not the parts before it
+- **Who answers:** project owner, before the deploy part
+- **Context:** No account exists yet (owner, 2026-11-29). The app needs a Node.js server, a PostgreSQL database with PostGIS, a place for the photos that survives a redeploy, and SMTP for the emails (D-031, D-032).
+- **Proposed answer:** The simplest free set, not confirmed: **Render** (one web service for server and built client; its free instance sleeps after idle time and wakes in about a minute), **Neon** (free PostgreSQL with PostGIS), **Cloudflare R2** (free S3-compatible storage for the photos, as the free Render disk is wiped at each deploy) and **Brevo** (free SMTP, about 300 emails a day). Accounts to create: GitHub (exists), Render, Neon, Cloudflare and Brevo. The free plans and their limits are checked again on the day of the decision.

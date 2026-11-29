@@ -23,8 +23,11 @@
 - **Note (2026-11-26):** Superseded by D-013 (the street chosen from a list of the area's streets and deduced from the pin; the reper a separate, optional free-text field), then by D-014 (a text field with suggestions instead of the list).
 
 ## Q-022 · What are the length limits of the text fields, and which photos does the upload accept?
-- **Status:** investigating
+- **Status:** answered
 - **Blocks:** validation messages and hints on DS-003, server validation
 - **Who answers:** project owner
 - **Context:** No decision gives a maximum length for the title, the description or the reper, nor the photo formats, maximum file size or number of photos. The old DS-003 draft showed "0 / 500" for the description and ".jpg, .png, .heic"; neither value was approved. D-002 includes heic-convert, so HEIC is expected; the brief says "poză" (one).
-- **Proposed answer:** _none yet_; DS-003 shows no limit until this is answered.
+- **Proposed answer:** Title 5–100, description 10–1,000, reper at most 100, comment 1–1,000, reason to reject or reopen 5–500; one photo, JPEG, PNG or HEIC, at most 10 MB.
+- **Answer:** The proposed values, accepted by the owner.
+- **Date:** 2026-11-29
+- **Recorded as:** D-028

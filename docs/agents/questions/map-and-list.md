@@ -9,6 +9,7 @@
 - **Proposed answer:** Map, list, filters and export are the same for every role. Vizitator: the report action reads "Intră în cont ca să raportezi" and opens DS-007 (D-006: reporting needs an account). Cetățean: "Raportează o problemă" (DS-003) and "Sesizările mele" (DS-009). Operator: everything a Cetățean sees (D-008) plus "Triere" (DS-004). On a phone, Statistici, Sesizările mele and the account sit in one menu; "Triere" stays in the bar. Drawn this way in `docs/design/mocks/DS-001.html`.
 - **Answer:** Map, list, filters and export are the same for every role. Vizitator: the report action reads "Intră în cont ca să raportezi" and opens DS-007 (D-006: reporting needs an account). Cetățean: "Raportează o problemă" (DS-003) and "Sesizările mele" (DS-009). Operator: everything a Cetățean sees (D-008) plus "Triere" (DS-004). On a phone, Statistici, Sesizările mele and the account sit in one menu; "Triere" stays in the bar. Drawn this way in `docs/design/mocks/DS-001.html`. Confirmed with the approved DS-001 mock.
 - **Date:** 2026-11-26
+- **Note (2026-11-29):** Changed by D-022: an Operator or Admin no longer sees "Raportează o problemă" or "Sesizările mele"; only a Cetățean does. The answer above stays as history.
 
 ## Q-011 · Which intervals does the age filter ("vârstă") on DS-001 offer?
 - **Status:** answered

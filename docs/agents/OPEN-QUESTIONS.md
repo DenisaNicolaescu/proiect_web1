@@ -23,7 +23,7 @@
 - Q-040 · Can an Admin block an account (e.g. spam)?
 - Q-041 · Can an unconfirmed account be made Operator or Admin? · _answered_
 - Q-042 · In what order is the user list of DS-013, and what does it show by default? · _answered_
-- Q-043 · Does changing or resetting the password sign the account out on its other devices?
+- Q-043 · Does changing or resetting the password sign the account out on its other devices? · _answered_
 
 ### [Data and seed](questions/data-and-seed.md)
 - Q-002 · How should seed data from Field.md and docs/field_photos be ingested? · _answered_
@@ -43,7 +43,7 @@
 ### [Reporting](questions/reporting.md)
 - Q-020 · Does a sesizare have a title, and who writes it? · _answered_
 - Q-021 · Where does the street of a new sesizare come from? · _answered_
-- Q-022 · What are the length limits of the text fields, and which photos does the upload accept? · _investigating_
+- Q-022 · What are the length limits of the text fields, and which photos does the upload accept? · _answered_
 
 ### [Sesizare detail](questions/sesizare-detail.md)
 - Q-004 · Should citizen comments support image attachments or remain text-only? · _answered_
@@ -54,7 +54,8 @@
 - Q-001 · What technology stack and web frameworks are required for this project? · _answered_
 - Q-003 · What email transport should be used for status notifications in dev vs prod? · _answered_
 - Q-005 · Which map tile provider should be used for Leaflet to ensure quota-free evaluation? · _answered_
-- Q-006 · How do we take screenshots of the app for the design check?
+- Q-006 · How do we take screenshots of the app for the design check? · _answered_
+- Q-044 · Where does the app run live, and which free accounts does the owner need?
 
 ### [Triage and workflow](questions/triage-and-workflow.md)
 - Q-023 · Which status changes are allowed from each status? · _answered_
