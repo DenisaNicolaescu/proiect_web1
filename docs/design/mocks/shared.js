@@ -172,7 +172,7 @@ const CATEGORY_TREE = [
   { name: 'Angajați în serviciul public', sla: 10, subs: ['Personal cu comportament abuziv', 'Personal cu comportament inadecvat'] },
   { name: 'Vandalism', sla: 15, subs: ['Bănci', 'Locuri de joacă', 'Stâlpi de iluminat', 'Semnalizare rutieră', 'Stâlpi delimitare'] },
   { name: 'Parcuri și spații verzi', sla: 15, subs: ['Spațiu verde neîngrijit', 'Lipsă iluminat', 'Alee în parc blocată', 'Loc de joacă deteriorat', 'Copac cu risc de prăbușire'] },
-  { name: 'Bicicliști', sla: 15, subs: ['Pista blocată', 'Pistă deteriorată', 'Semnalizare greșită', 'Semnalizare deteriorată'] },
+  { name: 'Bicicliști', sla: 15, subs: ['Pistă blocată', 'Pistă deteriorată', 'Semnalizare greșită', 'Semnalizare deteriorată'] },
   { name: 'Protecția Mediului', sla: 15, subs: ['Protecția Mediului'] },
   { name: 'Străzi și iluminat', sla: 30, subs: ['Groapă', 'Stradă inundată', 'Drum înzăpezit sau înghețat', 'Copac prăbușit sau cu risc', 'Stradă blocată',
     'Iluminat public defect / lipsă', 'Capac canalizare lipsă / defect', 'Trotuar deteriorat', 'Altele - Străzi și Iluminat'] },

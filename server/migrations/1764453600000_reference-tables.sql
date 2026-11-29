@@ -51,7 +51,7 @@ INSERT INTO categories (name, sla_days) VALUES
   ('Construcții', 30),
   ('Diverse', 30);
 
--- Their subcategories, in Primăria's order (the rows of one VALUES list get their ids in this order)
+-- Their subcategories, in Primăria's order; "Pistă blocată" corrects Primăria's "Pista blocată" (D-004) (the rows of one VALUES list get their ids in this order)
 INSERT INTO subcategories (category_id, name) VALUES
   ((SELECT id FROM categories WHERE name = 'Animale pe domeniu public'), 'Câine agresiv'),
   ((SELECT id FROM categories WHERE name = 'Animale pe domeniu public'), 'Animal fără lesă'),
@@ -87,7 +87,7 @@ INSERT INTO subcategories (category_id, name) VALUES
   ((SELECT id FROM categories WHERE name = 'Parcuri și spații verzi'), 'Alee în parc blocată'),
   ((SELECT id FROM categories WHERE name = 'Parcuri și spații verzi'), 'Loc de joacă deteriorat'),
   ((SELECT id FROM categories WHERE name = 'Parcuri și spații verzi'), 'Copac cu risc de prăbușire'),
-  ((SELECT id FROM categories WHERE name = 'Bicicliști'), 'Pista blocată'),
+  ((SELECT id FROM categories WHERE name = 'Bicicliști'), 'Pistă blocată'),
   ((SELECT id FROM categories WHERE name = 'Bicicliști'), 'Pistă deteriorată'),
   ((SELECT id FROM categories WHERE name = 'Bicicliști'), 'Semnalizare greșită'),
   ((SELECT id FROM categories WHERE name = 'Bicicliști'), 'Semnalizare deteriorată'),

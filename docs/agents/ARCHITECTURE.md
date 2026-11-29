@@ -34,7 +34,7 @@ shared package, on PostgreSQL + PostGIS. So far: the reference tables of the dat
 | View state | Client memory | Client | Component state |
 | Theme | `data-theme` on `<html>` | Client | Follows `prefers-color-scheme` (Q-045) |
 | Persistence | PostgreSQL + PostGIS, volume `db-data` | Server | `node-pg-migrate` (D-031), table `pgmigrations`. Tables: `neighbourhood_area` (one polygon, D-009), `streets` (22, D-014), `categories` (14, SLA 1–260, D-004, D-021), `subcategories` (53); their order is Q-046. Each build part adds its own migration |
-| Area and streets | `docs/design/cartier.geojson`, `docs/design/strazi.geojson` | Repo | The only source (D-009, D-014); `npm run db:migrate` reloads their rows |
+| Area and streets | `docs/design/cartier.geojson`, `docs/design/strazi.geojson` | Repo | The only source (D-009, D-014); `npm run db:migrate` reloads their rows. `streets.id` is not stable: every reload gives new ids, so no table refers to `streets.id`; a sesizare keeps its street as text (D-014) |
 | Tests' data | Database `sesizari_test`, same instance | Server tests | D-023; `server/test/global-setup.ts` undoes and reruns every migration at each run |
 
 ## Configuration
