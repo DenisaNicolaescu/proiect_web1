@@ -692,3 +692,14 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Q-047 are răspunsul (a): seed-ul, care importă originalele mele, nu aplică limita de 10 MB. Toate celelalte verificări rămân. Răspunsul e notat și la Bucata 5 în `BUILD-PLAN.md`.
   - La Bucata 9 din `BUILD-PLAN.md` am notat o limită în pixeli pentru HEIC la `POST /uploads`.
   - N-am făcut merge local; am cerut push și un PR spre `main`.
+
+- **Continuare (30 noiembrie 2026) — revizia PR #4 și corecturile ei:**  
+  - Am cerut trei revizii în paralel ale PR #4, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO.
+    - Securitate și SEO & GEO: nicio problemă. Agentul de securitate a verificat el însuși că nici XMP-ul, nici ICC-ul, nici textul din PNG nu rămân în poze.
+    - Performanță: conversia HEIC trecea printr-un JPEG intermediar la calitate maximă, codat în JavaScript, care costa timp și memorie.
+  - Am aprobat schimbarea lui D-002 și am confirmat-o după editare: `heic-decode` dă pixelii direct lui `sharp`, iar `heic-convert` dispare.
+  - Condiția mea: am rulat din nou modulul pe toate cele 24 de originale, fiecare într-un proces separat, înainte și după schimbare.
+    - Dimensiunile, GPS-ul și lipsa EXIF-ului ies identic.
+    - Pe cele 23 de poze sub 10 MB, timpul mediu a scăzut de la 6,1 la 2,8 s (de la 140 la 63 s în total), iar memoria maximă a procesului de la 936 la 647 MB în medie și de la 1.143 la 693 MB la vârf.
+  - În `BUILD-PLAN.md`, la Bucata 9: `processPhoto` trebuie să întoarcă lățimea și înălțimea pozei mari, pentru `<img>`.
+  - Testele au rămas neschimbate și trec. Am corectat și README-ul: acolo scria `heic-convert` și „JPEG/WebP”, dar codul face doar JPEG.

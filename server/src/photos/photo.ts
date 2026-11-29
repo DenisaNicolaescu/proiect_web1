@@ -1,11 +1,11 @@
 // The image module of D-011 and D-033: the seed and POST /uploads both call processPhoto.
-// Order (brief): the limits of D-028 → GPS read from the original's EXIF → HEIC converted → rotated by its EXIF orientation →
+// Order (brief): the limits of D-028 → GPS read from the original's EXIF → HEIC decoded to pixels → rotated by its EXIF orientation →
 // a large photo (1280 px on the long side, never enlarged) and a 320 × 240 thumbnail (centre crop, DESIGN.md → Photos),
 // both progressive JPEG at quality 80 on white (answer A2 of the Bucata 4 plan), without any EXIF: sharp writes no metadata
 // unless asked. Nothing is saved here: the caller decides where (Q-044).
 import { PHOTO_MAX_BYTES, type PhotoType } from '@proiect/shared';
 import exifr from 'exifr';
-import convertHeic from 'heic-convert';
+import decodeHeic from 'heic-decode';
 import sharp, { type Sharp } from 'sharp';
 
 export type Gps = { lat: number; lon: number };
@@ -38,6 +38,11 @@ async function readGps(buf: Buffer): Promise<Gps | null> {
   return { lat, lon };
 }
 
+async function heicPixels(input: Buffer): Promise<Sharp> {
+  const { width, height, data } = await decodeHeic({ buffer: input });
+  return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 } });
+}
+
 const jpeg = (img: Sharp) => img.flatten({ background: '#ffffff' }).jpeg({ quality: 80, progressive: true }).toBuffer();
 
 export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
@@ -47,9 +52,9 @@ export async function processPhoto(input: Buffer): Promise<ProcessedPhoto> {
 
   const gps = await readGps(input);
   try {
-    // heic-convert already applies the rotation stored in the HEIC (irot), and its JPEG has no EXIF, so rotate() does nothing more
-    const decoded = type === 'heic' ? Buffer.from(await convertHeic({ buffer: input, format: 'JPEG', quality: 1 })) : input;
-    const image = sharp(decoded).rotate();
+    // D-002: heic-decode gives the RGBA pixels with the rotation stored in the HEIC (irot) already applied, straight to sharp;
+    // raw pixels carry no EXIF orientation, so rotate() does nothing more for them
+    const image = (type === 'heic' ? await heicPixels(input) : sharp(input)).rotate();
     const [large, thumb] = await Promise.all([
       jpeg(image.clone().resize(1280, 1280, { fit: 'inside', withoutEnlargement: true })),
       jpeg(image.clone().resize(320, 240, { fit: 'cover', position: 'centre' })),

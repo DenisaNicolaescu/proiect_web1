@@ -15,7 +15,7 @@
 | 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2) | |
 | 7 | Export CSV / GeoJSON (D-025) | |
 | 8 | Autentificare: DS-007, DS-008, sesiuni, Mailpit | |
-| 9 | Raportare DS-003: `POST /uploads` (D-033) cu locul pozelor, duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări; limită în pixeli pentru HEIC la `POST /uploads` (`heic-convert` nu are una, observația din Bucata 4) — twist | |
+| 9 | Raportare DS-003: `POST /uploads` (D-033) cu locul pozelor, duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări; limită în pixeli pentru HEIC la `POST /uploads` (`heic-decode` nu are una, observația din Bucata 4); `processPhoto` întoarce lățimea și înălțimea pozei mari, pentru `<img>` (revizia PR #4) — twist | |
 | 10 | Vot, comentarii, urmărire pe DS-002 | |
 | 11 | Triaj: DS-004, DS-011, redeschidere; validarea limitează intervalul de date (vezi review PR #2) | |
 | 12 | Unire și desfacere DS-012, cu teste pe voturi — twist | |

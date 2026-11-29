@@ -119,8 +119,8 @@ Originalul nu se păstrează (D-033).
    primii octeți ai fișierului, nu după nume.
 2. Se citește GPS-ul din EXIF-ul originalului. Dacă lipsește sau nu se poate citi, rezultatul e `null`: sugestia lipsește,
    dar poza nu e refuzată.
-3. HEIC: `heic-convert` îl transformă în JPEG, pentru că `sharp`, instalat din npm, nu citește HEIC. Rotația telefonului
-   e deja aplicată la conversie.
+3. HEIC: `heic-decode` dă pixelii pozei direct lui `sharp`, pentru că `sharp`, instalat din npm, nu citește HEIC. Nu există
+   un JPEG intermediar, iar rotația telefonului e deja aplicată la decodare (D-002).
 4. `rotate()` întoarce poza după orientarea din EXIF (la JPEG-urile de pe telefon), înainte ca EXIF-ul să dispară.
 5. Ies două JPEG-uri progresive, la calitatea 80, pe fundal alb: poza mare, cu cel mult 1280 px pe latura lungă (o poză
    mică nu se mărește), și miniatura de 320 × 240, tăiată din centru.
