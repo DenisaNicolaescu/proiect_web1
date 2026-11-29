@@ -1,6 +1,6 @@
 // docs/design/mocks/tests/workdays.test.js — checks the working-days function of the mocks (shared.js) and the DS-005
 // figures on the two resolved seed sesizări, #18 and #20. Run: node --test docs/design/mocks/tests/
-// Mock-only: the app gets its own tested "add N working days" function on the server (brief → Twist).
+// Mock-only: the app uses its own tested copy, shared/src/workdays.ts (D-024, tests in shared/test/workdays.test.ts).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
