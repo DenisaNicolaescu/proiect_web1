@@ -561,3 +561,54 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - parserul testului de tokeni lua și variabilele insignelor (`--sc`, `--sbg`), acum citește doar secțiunea de tokeni.
 
   Verificări: `npm test` (6 teste), `npm run typecheck`, `npm run build`, `npm run screens` (0 ecrane), testele mock-urilor (8) și `ledger-lint.py` trec. Lanțul de capturi și schimbarea temei au fost verificate de mână, cu o intrare temporară, ștearsă apoi. Commit pe `feat/scaffold`.
+
+## Sesiunea 12 — 29 noiembrie 2026
+
+- **Data:** 2026-11-29
+- **Ce am cerut (What I asked):**  
+  Împărțirea construcției în 17 bucăți scrisă în `docs/agents/BUILD-PLAN.md`, cu link din `ARCHITECTURE.md`. Apoi Bucata 2 cu `/plan` și `/build`: funcția de zile lucrătoare în `shared/`, după D-004, D-024 și D-021, pornind de la `docs/design/mocks/tests/workdays.test.js`. Testele trebuie să verifice Paștele din 2026 (12 aprilie) și 2027 (2 mai) și un termen care trece peste Paște, 1 Decembrie și Crăciun.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu o întrebare (A1): ce valori acceptă `addWorkingDays`.
+  - După aprobare, `shared/src/workdays.ts`, copiat din funcțiile mock-urilor:
+    - `orthodoxEaster`;
+    - `holidayList`;
+    - `workingDaysBetween`;
+    - `addWorkingDays`;
+    - `bucharestDay`, care dă ziua în `Europe/Bucharest`;
+    - `SLA_MIN` și `SLA_MAX`.
+  - 10 teste în `shared/test/workdays.test.ts`:
+    - Paștele în mai mulți ani;
+    - lista sărbătorilor;
+    - cazurile din mock-uri;
+    - termene peste Paște, 30 nov – 1 dec, Crăciun și Anul Nou (cu Boboteaza și Sfântul Ioan);
+    - raportarea de sâmbătă;
+    - inversa pe toate zilele din 2026;
+    - ora României, iarna și vara;
+    - erorile.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul.
+  - La A1 am ales ca `addWorkingDays` să accepte doar numere întregi de la 1 la 260 (D-021); orice altă valoare aruncă eroare.
+  - Am confirmat D-004, D-021 și D-024.
+
+  Verificări: `npm test` (16 teste), `npm run typecheck` (verificat și cu un import temporar din `@proiect/shared` în `client/` și în `server/`, șters apoi), `npm run build`, testele mock-urilor (8) și `ledger-lint.py` trec. Commit pe `feat/workdays`.
+
+- **Continuare (29 noiembrie 2026) — anii 1900–2099, pregătirea pentru susținere, PR:**  
+  - `orthodoxEaster` aruncă acum `RangeError` pentru anii din afara intervalului 1900–2099, pentru că în 2100 diferența dintre calendare devine 14 zile. Testul (1899, 2100) a picat întâi, apoi a trecut.
+  - `docs/sustinere.md` e nou, cu răspunsul la „Cum calculezi Paștele ortodox și unde ai testul?”:
+    - algoritmul iulian al lui Meeus, calculat de mână pentru 2026;
+    - de ce +13 zile și de ce doar 1900–2099;
+    - Vinerea Mare, Lunea Paștelui și Rusaliile;
+    - termenul 27 nov + 3 = 4 dec;
+    - testul care dovedește fiecare lucru și comanda pentru acest test.
+  - AGENTS.md trimite la `docs/sustinere.md`.
+
+- **Continuare (29 noiembrie 2026) — revizia PR #2 și corecturile ei:**  
+  - Am cerut trei revizii în paralel ale PR #2, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO. Nu au găsit probleme importante, doar puncte mici.
+  - Corecturi în același PR:
+    - mesajele de eroare din `workdays.ts` nu mai repetă textul primit;
+    - `workingDaysBetween` aruncă eroare când `to` e înaintea lui `from`;
+    - ambele au teste, care au picat întâi și apoi au trecut;
+    - în `docs/sustinere.md`, numele sărbătorilor sunt cele din cod, iar lista are și duminica Paștelui;
+    - `BUILD-PLAN.md` notează că `docs/sustinere.md` există din Bucata 2 și cere ca validarea Bucăților 6 și 11 să limiteze intervalul de date.

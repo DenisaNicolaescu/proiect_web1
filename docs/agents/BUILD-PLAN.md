@@ -1,0 +1,26 @@
+# Build plan — proiect_web1
+
+> Împărțirea construcției în 17 bucăți, aprobată în Sesiunea 10 (2026-11-29). Fiecare bucată are
+> `/plan`, `/build` și PR. „Twist” = cerință din brief → Twist.
+>
+> `docs/sustinere.md` există deja din Bucata 2 și se completează pe parcurs, la fiecare bucată; Bucata 17 îl încheie.
+
+| # | Bucata | Status |
+|---|---|---|
+| 1 | Scheletul: workspaces, TypeScript, Vitest, Docker cu PostGIS și Mailpit, variabile CSS, capturi Playwright | gata (PR #1) |
+| 2 | Funcția pentru zile lucrătoare (Paște ortodox, Rusalii, 1 Decembrie, sărbătorile din Codul muncii art. 139) — twist | gata (branch `feat/workdays`) |
+| 3 | Schema bazei de date (migrări node-pg-migrate): poligonul, străzile, 14 categorii cu SLA | |
+| 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | |
+| 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`) | |
+| 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2) | |
+| 7 | Export CSV / GeoJSON (D-025) | |
+| 8 | Autentificare: DS-007, DS-008, sesiuni, Mailpit | |
+| 9 | Raportare DS-003: duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări — twist | |
+| 10 | Vot, comentarii, urmărire pe DS-002 | |
+| 11 | Triaj: DS-004, DS-011, redeschidere; validarea limitează intervalul de date (vezi review PR #2) | |
+| 12 | Unire și desfacere DS-012, cu teste pe voturi — twist | |
+| 13 | Jobul de notificări (D-032), DS-014, dezabonare | |
+| 14 | DS-009 și DS-010 | |
+| 15 | Admin: DS-006 și DS-013 | |
+| 16 | Statistici DS-005, calculate din date | |
+| 17 | Deploy live (Q-044, `/health`), o săptămână de triaj, `docs/sustinere.md` | |

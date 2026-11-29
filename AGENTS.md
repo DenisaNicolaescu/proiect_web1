@@ -117,6 +117,7 @@ node --test docs/design/mocks/tests/
 - `shared/` — code for client and server (D-031); `server/` — Fastify server; `client/` — React client
   (tokens in `client/src/styles/tokens.css`, a tested copy of the mocks' tokens; views to capture in `client/screens.config.ts`)
 - `scripts/` — the screenshot script and its `<h1>` check; `docker-compose.yml`, `docker/initdb/` — PostGIS and Mailpit
+- `docs/sustinere.md` — short answers for the project defence, with files and test commands
 - `docs/brief.md` — project requirements; `docs/field_photos/` — 24 field photos (.heic originals local only, D-010)
 - `Field.md` — 24 field reports; `Interview.md` — neighbour interviews and the Primăria reply
 - `AI_LOG.md` — AI session log (academic transparency); `README.md` — project overview
