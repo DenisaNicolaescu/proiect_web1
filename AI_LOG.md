@@ -646,7 +646,7 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am cerut trei revizii în paralel ale PR #3, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO. Nu au găsit probleme importante.
   - Corecturi în același PR:
     - `global-setup.ts` refuză să ruleze dacă baza din `TEST_DATABASE_URL` nu se termină în `_test`, pentru că anulează toate migrările din ea. Mesajul nu repetă URL-ul și nici parola. Testul a picat întâi, apoi a trecut. Am verificat de mână că un `TEST_DATABASE_URL` spre `sesizari`, setat din shell, e refuzat și baza de dezvoltare rămâne neatinsă;
-    - „Pista blocată” devine „Pistă blocată” în migrare, în `CATEGORY_TREE` din mock-uri și în testul schemei (am cerut eu schimbarea testului). Interview.md rămâne neschimbat. Corectura e notată în D-004, care trebuie confirmată din nou;
+    - „Pista blocată” devine „Pistă blocată” în migrare, în `CATEGORY_TREE` din mock-uri și în testul schemei (am cerut eu schimbarea testului). Interview.md rămâne neschimbat. Corectura e notată în D-004, pe care am confirmat-o din nou;
     - am notat în ARCHITECTURE.md și în PATTERN-008 că `streets.id` nu e stabil, pentru că `loadGeo` reinserează străzile. Niciun tabel nu se leagă de `streets.id`, iar sesizările păstrează strada ca text (D-014);
     - migrarea a fost refăcută pe baza de dezvoltare (anulată și rulată din nou), ca să aibă noul nume. Migrarea nu era încă pe `main`.
 
