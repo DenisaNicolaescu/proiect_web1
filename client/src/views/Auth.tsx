@@ -129,6 +129,8 @@ export function Auth({ pathname, search }: { pathname: string; search: string })
     setBusy(false);
     if (r.ok) { setUser(r.data.user); setChanged(true); setResent(false); setErr({}); setTop(null); setCard('verify'); return; }
     if (r.code === 'email_used') return setErr({ newEmail: 'Există deja un cont cu adresa asta: o adresă poate avea un singur cont.' });
+    // D-041 (6): 60 seconds since the last link, or 5 changes in one hour from this connection; the server's message says which
+    if (r.status === 429) return setErr({ newEmail: r.message ?? 'Poți trimite un link nou peste 60 de secunde.' });
     if (r.status === 400) return setErr({ newEmail: 'Scrie o adresă de email validă.' });
     setTop('error');
   }

@@ -16,6 +16,8 @@ const MIN = 60_000, HOUR = 60 * MIN;
 const SESSION_MS = 30 * 24 * HOUR; // D-041 (2)
 const CONFIRM_MS = 24 * HOUR, RESET_MS = HOUR, RESEND_GAP_MS = MIN; // D-016
 
+const TOO_SOON = new Error('too soon'); // thrown inside a transaction to roll it back
+
 const EMAIL = { type: 'string', minLength: 1, maxLength: 254 } as const;
 // The cap keeps scrypt from hashing megabytes; no rule of D-016 is near it
 const PASSWORD = { type: 'string', minLength: 1, maxLength: 1024 } as const;
@@ -46,7 +48,7 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
   const resetLink = (token: string) => `${appUrl}/auth/reset-password?token=${token}`;
 
   const signIn = signInLimit(now);
-  const registrations = hourlyLimit(now, 5), resetRequests = hourlyLimit(now, 5);
+  const registrations = hourlyLimit(now, 5), resetRequests = hourlyLimit(now, 5), addressChanges = hourlyLimit(now, 5);
   // D-041 (5): an unknown email still runs scrypt, on this hash of a random password, so the time says nothing
   const dummyHash = hashPassword(randomBytes(16).toString('hex'));
 
@@ -123,19 +125,24 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
     return reply.code(204).send();
   });
 
-  // D-017: an unconfirmed account changes its address; the old link stops working and the old address is free again
+  // D-017: an unconfirmed account changes its address; the old link stops working and the old address is free again.
+  // D-041 (6): like registration, 60 seconds between links and 5 changes per hour per IP (each one sends an email).
   app.post<{ Body: { email: string } }>('/api/auth/email', { schema: body({ email: EMAIL }) }, async (req, reply) => {
     const user = await unconfirmed(req, reply);
     if (!user) return reply;
     const email = normalEmail(req.body.email);
-    let token: string;
+    let token: string | null;
     try {
       checkEmail(email);
+      if (!addressChanges.hit(req.ip)) return fail(reply, 429, 'too_many_requests', 'Prea multe schimbări de adresă de pe această conexiune. Încearcă din nou peste o oră.');
       token = await q.inTransaction(db, async (c) => {
         await q.changeEmail(c, user.id, email);
-        return (await q.issueToken(c, user.id, 'confirm', now(), CONFIRM_MS))!;
+        const t = await q.issueToken(c, user.id, 'confirm', now(), CONFIRM_MS, RESEND_GAP_MS);
+        if (!t) throw TOO_SOON; // rolls the address change back
+        return t;
       });
     } catch (err) {
+      if (err === TOO_SOON) return fail(reply, 429, 'too_soon', 'Poți trimite un link nou peste 60 de secunde.');
       if (isUniqueViolation(err)) return fail(reply, 409, 'email_used', 'Există deja un cont cu adresa asta.');
       return accountFail(reply, err);
     }

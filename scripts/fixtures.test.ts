@@ -80,5 +80,6 @@ test('the links: a token that starts with "expirat" has expired; the others work
   expect(auth('/api/auth/reset', { body: { token: 'bun', password: 'parola-noua' } })).toEqual({ status: 204 });
   expect(auth('/api/auth/reset/request', { body: { email: 'ana.popescu@exemplu.ro' } })).toEqual({ status: 204 });
   expect(auth('/api/auth/confirm/resend')).toEqual({ status: 204 });
+  expect(auth('/api/auth/email', { body: { email: 'curand@exemplu.ro' } })).toMatchObject({ status: 429, json: { code: 'too_soon' } });
   expect(auth('/api/auth/email', { body: { email: 'ana.p@exemplu.ro' } })).toMatchObject({ status: 200, json: { user: { email: 'ana.p@exemplu.ro' } } });
 });

@@ -287,7 +287,8 @@ npm test -w server -- test/export-format.test.ts test/export.test.ts
   închide toate sesiunile contului (D-029).
 - **Limitele** (în memoria serverului, D-031 (7)): după 5 încercări greșite în 10 minute pe un email sau un IP, intrarea
   în cont așteaptă 10 minute (D-016); cel mult 5 conturi noi și 5 cereri de resetare pe oră de pe un IP (D-041 (4)),
-  ca formularul să nu poată trimite emailuri în masă.
+  ca formularul să nu poată trimite emailuri în masă; aceleași limite la schimbarea adresei unui cont neconfirmat: 60 de
+  secunde între linkuri și cel mult 5 schimbări pe oră de pe un IP (D-041 (6)).
 - **Ce nu se află:** cererea de resetare răspunde la fel, fie că adresa are cont, fie că nu. La intrarea în cont, „email
   greșit” și „parolă greșită” au același mesaj, iar pentru un email fără cont serverul rulează totuși scrypt pe un hash
   fals, ca timpul de răspuns să nu arate dacă adresa are cont (D-041 (5)). Excepția aprobată: înregistrarea spune
@@ -309,6 +310,7 @@ npm test -w server -- test/export-format.test.ts test/export.test.ts
 | 5 încercări greșite → 10 minute de așteptare, pe email și pe IP | `after 5 wrong attempts…`, `5 wrong attempts from one IP…` |
 | Un email inexistent durează cam cât o parolă greșită (scrypt pe hash fals) | `an unknown email takes about as long…` |
 | 5 conturi noi / 5 cereri de resetare pe oră de pe un IP | `at most 5 in one hour from one IP…`, `at most 5 requests in one hour…` |
+| Schimbarea adresei: 60 s între linkuri, 5 pe oră de pe un IP; o schimbare refuzată nu schimbă nimic | `within 60 seconds of the last link…`, `at most 5 changes in one hour…` |
 | Linkul de 24 h / 1 h, un link nou îl anulează pe cel vechi, retrimiterea la 60 s | `email confirmation…`, `password reset…` |
 | Resetarea închide toate sesiunile | `the new password works, the old one not; every session…` |
 | Un formular `text/plain` de pe alt site e refuzat | `a cross-site form post (text/plain) is refused (CSRF)` |

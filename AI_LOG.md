@@ -861,3 +861,7 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am adăugat două cerințe de securitate: cel mult 5 conturi noi și 5 cereri de resetare pe oră de pe un IP, ca formularul să nu trimită emailuri în masă; și scrypt pe un hash fals la intrarea cu un email inexistent, ca timpul de răspuns să nu arate dacă adresa are cont. Totul e D-041; am confirmat că D-038 („read-only”) privește API-ul sesizărilor, cu o notă despre `/api/auth`.
   - Pentru test: exemplul de 8 caractere devine „sibiu-26”, iar un test nou verifică faptul că „12345678” e refuzată.
   - Rezultatul: endpoint-urile `/api/auth` (înregistrare, intrare, ieșire, confirmare, schimbarea adresei, resetare), sesiunile și linkurile păstrate doar ca hash, emailurile prin SMTP (Mailpit), DS-007 și DS-008 copiate din mock-uri, antetul cu „Intră în cont” și „Ieși din cont”, mesajele „Bine ai revenit” și „Ai ieșit din cont.”, și capturi pentru fiecare stare. Q-056 (cât de des se poate schimba adresa unui cont neconfirmat) rămâne deschisă.
+- **Continuare (30 noiembrie 2026):**  
+  - Q-056: am cerut pentru schimbarea adresei aceleași limite ca la înregistrare (60 de secunde între linkuri, cel mult 5 pe oră de pe un IP), cu teste; e D-041 (6), iar Q-056 e închisă.
+  - Am cerut să verifice dacă mock-ul DS-007 dă „12345678” ca exemplu de parolă bună: nu o dă, apare doar ca exemplu de parolă de evitat, deci mock-ul a rămas neschimbat.
+  - Am cerut push și un PR spre `main`, fără merge local.

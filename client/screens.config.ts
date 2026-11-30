@@ -60,6 +60,8 @@ export const screens: Screen[] = [
     { name: 'schimbă adresa', path: '/auth/login', session: 'neconfirmat', steps: [{ click: 'text=Schimbă adresa' }, { wait: '#email-new' }] },
     { name: 'adresă schimbată', path: '/auth/login', session: 'neconfirmat',
       steps: [{ click: 'text=Schimbă adresa' }, { fill: '#email-new', value: 'ana.p@exemplu.ro' }, { click: 'button[type=submit]' }, { wait: 'text=Am schimbat adresa' }] },
+    { name: 'schimbă adresa prea curând', path: '/auth/login', session: 'neconfirmat',
+      steps: [{ click: 'text=Schimbă adresa' }, { fill: '#email-new', value: 'curand@exemplu.ro' }, { click: 'button[type=submit]' }, { wait: '.field-error' }] },
     { name: 'link expirat', path: '/auth/login?confirmare=expirat' },
     { name: 'email confirmat', path: '/auth/login?confirmare=bun' },
     { name: 'succes, înapoi cu mesaj', path: '/auth/login?din=DS-002&id=9', steps: [...login('ana.popescu@exemplu.ro'), { wait: '.toast' }] },

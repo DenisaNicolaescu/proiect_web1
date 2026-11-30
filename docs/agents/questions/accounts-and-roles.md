@@ -141,8 +141,11 @@
 - **Recorded as:** D-041
 
 ## Q-056 · How often can an unconfirmed account change its address?
-- **Status:** open
+- **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** a limit on `POST /api/auth/email` (DS-007 "Schimbă adresa")
 - **Who answers:** project owner
-- **Context:** Bucata 8. Each change sends a confirmation email to the new address (D-017). D-016 limits a resend to once every 60 seconds, and D-041 (4) limits registrations and reset requests per IP, but no rule limits the address change, so a signed-in, unconfirmed account can send one email per request to any address. Applying the 60-second resend would block someone who fixes a typo right after registering, and the mock has no state for it. Built without a limit, as nothing approved names one.
-- **Proposed answer:** _none yet_.
+- **Context:** Bucata 8. Each change sends a confirmation email to the new address (D-017). D-016 limits a resend to once every 60 seconds, and D-041 (4) limits registrations and reset requests per IP, but no rule limits the address change, so a signed-in, unconfirmed account can send one email per request to any address. Applying the 60-second resend would block someone who fixes a typo right after registering, and the mock has no state for it.
+- **Answer:** The limits of registration: at least 60 seconds between the links of the account and at most 5 changes in one hour per IP (owner, 2026-11-30).
+- **Date:** 2026-11-30
+- **Recorded as:** D-041

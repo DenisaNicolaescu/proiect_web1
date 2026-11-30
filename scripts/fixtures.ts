@@ -66,6 +66,7 @@ function authAnswer(path: string, { method, body, session }: ApiRequest): Answer
   if (path.startsWith('/api/auth/reset/') && method === 'GET')
     return path.slice('/api/auth/reset/'.length).startsWith('expirat') ? refuse(410, 'link_expired') : { status: 200, json: { email: ANA.email } };
   if (path === '/api/auth/reset') return password === '12345678' ? refuse(400, 'password_common') : { status: 204 };
+  if (path === '/api/auth/email' && email.startsWith('curand@')) return refuse(429, 'too_soon', 'Poți trimite un link nou peste 60 de secunde.');
   if (path === '/api/auth/email') return { status: 200, json: { user: { ...ANA, email, confirmed: false } } };
   if (['/api/auth/reset/request', '/api/auth/confirm/resend', '/api/auth/logout'].includes(path)) return { status: 204 };
   return { status: 404, json: { statusCode: 404, error: 'Not Found' } };
