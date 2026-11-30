@@ -70,6 +70,7 @@
 
 ## Q-054 · What does the app show at a path no view has?
 - **Status:** open
+- **Confirmed:** 2026-11-30
 - **Blocks:** unknown paths in the client (e.g. `/ceva`)
 - **Who answers:** project owner
 - **Context:** The registry names a route for each screen, but no screen for a path that is not one of them. Since Bucata 6 the client replaces such a path with the map (DS-001), without a message; DS-002 has its own "Negăsită" state for an id with no sesizare (Q-052). The real HTTP 404 comes with Bucata 17.

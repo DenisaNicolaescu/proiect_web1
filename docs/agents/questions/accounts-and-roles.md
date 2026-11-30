@@ -30,6 +30,7 @@
 
 ## Q-027 · What are the password rule, the sign-in attempt limit and the link lifetimes?
 - **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** DS-007, DS-008, the authentication endpoints
 - **Who answers:** project owner
 - **Context:** DS-007 needs the "parolă prea slabă" and "prea multe încercări" errors and DS-007 / DS-008 the expired-link states. D-006 limits reports, votes and comments, not sign-in; D-007 does not say how long a confirmation link is valid.
@@ -40,6 +41,7 @@
 
 ## Q-028 · How long does the "Bine ai revenit" message stay after signing in?
 - **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** the message after signing in (DS-007), and any other message that closes by itself
 - **Who answers:** project owner
 - **Context:** The owner asked (2026-11-27) that after signing in the person goes straight back where they were, with a short "Bine ai revenit, [prenume]!" that disappears by itself. DESIGN.md has no duration token.
@@ -78,6 +80,7 @@
 
 ## Q-036 · Where does "Ieși din cont" lead, and does it ask for confirmation?
 - **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** "Ieși din cont" on DS-010 and in the header's account menu, the end of the session on the server
 - **Who answers:** project owner
 - **Context:** The owner asked (2026-11-29) for "Ieși din cont" on DS-010 and in the header's account menu (desktop and phone), for every signed-in role. Nothing says where the person lands.
@@ -129,7 +132,10 @@
 - **Recorded as:** D-029
 
 ## Q-048 · Which list of very common passwords does the password rule use?
-- **Status:** open
+- **Status:** answered
 - **Blocks:** the "not one of the very common passwords" part of D-016 at registration, reset and password change (Bucata 8), and in `npm run admin:create` and the seed account; not the 8-character minimum
 - **Who answers:** project owner, before Bucata 8
 - **Context:** D-016 asks that a password is not one of the very common passwords, and Q-027 gives "12345678" as an example, but no list is chosen (its source, its size, whether it is shared by client and server). Bucata 5 checks only the 8-character minimum (answer A5 of the Bucata 5 plan, 2026-11-30).
+- **Answer:** The entries of at least 8 characters of SecLists `10k-most-common` (MIT), compared without case, in a text file that only the server checks; the client checks the 8-character minimum (answer A1 of the Bucata 8 plan).
+- **Date:** 2026-11-30
+- **Recorded as:** D-041

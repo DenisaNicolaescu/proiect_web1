@@ -80,3 +80,13 @@
 - **Rejected:** An argon2 or bcrypt package; emails compared with their case.
 - **Evidence:** Answer A5 of the Bucata 5 plan and the confirmed assumptions (2026-11-30); D-016; D-017.
 - **Source:** interview · confidence high
+
+## D-041 · The common-password list, the session lifetime, the honeypot and the limits on registration and reset
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** (1) A password is refused when it is one of the entries of at least 8 characters of SecLists `10k-most-common` (MIT), compared without case; the list is a text file on the server (`server/src/accounts/common-passwords.txt`), which alone checks it; the client checks only the 8-character minimum (D-016). Registration, reset, `npm run admin:create` and the seed use the same rule. (2) A session lasts 30 days from sign-in, not extended by use; signing out deletes it; sessions and email-link tokens are stored only as SHA-256 hashes. (3) A filled honeypot field (D-006) gets a 400 with the generic error: no account, no email, nothing logged. (4) `POST /api/auth/register` and `POST /api/auth/reset/request` are limited per IP to 5 in one hour, kept in server memory like the sign-in limit (D-031 (7)), on top of the 60-second resend of D-016. (5) Sign-in with an email that has no account still runs scrypt on a dummy hash, so the answer time does not tell whether the address has an account. Extends D-006, D-016, D-031.
+- **Why:** The owner's answers to the Bucata 8 plan: a public list instead of an external call; a simple fixed session; without (4) the form could send mass email to strangers' addresses and use up the SMTP quota of the deploy (Q-044); (5) keeps the single error message of DS-007 from leaking through timing.
+- **Rejected:** A hand-written list; the HIBP API; sending the list to the browser; a session extended on every use, or one that ends when the browser closes; a fake success for the honeypot; no limit on registration and reset requests.
+- **Evidence:** User approval of the Bucata 8 plan, answers A1, A3, A4 and the two security additions (2026-11-30); Q-048; D-016.
+- **Source:** interview · confidence high

@@ -106,6 +106,7 @@
 
 ## PATTERN-010 · A command is a tested function plus a thin *-cli.ts
 - **Status:** candidate
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part adds an `npm run` command that works on the database (migrate, seed, admin:create, later the 10,000-sesizări measurement of D-023)
 - **How:** The work is an exported function that takes a `pg.ClientBase` and its inputs (`seedDatabase`, `createAdmin`, `migrate`) and throws an `Error` with a Romanian message for the person; the tests call it on `sesizari_test`. A `<name>-cli.ts` next to it only reads `.env` (`tsx --env-file-if-exists=../.env` in `server/package.json`, a root script with `-w server`), connects, calls the function, prints the message and sets the exit code. Credentials come from the environment or a prompt, never from the repo; a hidden password needs a terminal (`admin-cli.ts`).
 - **Example:** `server/src/seed/seed.ts` + `seed-cli.ts`, `server/src/accounts/admin.ts` + `admin-cli.ts`, `server/src/db/migrate.ts` + `migrate-cli.ts`
