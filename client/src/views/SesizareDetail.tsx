@@ -1,11 +1,16 @@
-// DS-002 · Detaliul sesizării, read-only, as a Vizitator (Bucata 6), built from docs/design/mocks/DS-002.html. Not here
-// yet: the vote, follow and sign-in buttons (Q-050), the comments (Bucata 10, Q-051), the status history beyond
-// "Sesizare trimisă" (Bucata 11), the operator panel. An id with no sesizare shows "Negăsită" (Q-052).
+// DS-002 · Detaliul sesizării (Bucata 6), built from docs/design/mocks/DS-002.html, with the vote, the follow and the comments
+// of Bucata 10b: a Vizitator gets "Intră în cont ca să votezi și să comentezi", an unconfirmed account sees them locked (D-017),
+// an Operator or Admin sees only the number of people affected and comments (D-022), the author has no vote (Q-016). The
+// refusals and failures: Q-065, Q-069 (client/src/engagement.ts). Not here yet: the status history beyond "Sesizare trimisă"
+// (Bucata 11), the operator panel and the link to the triage queue (Q-050), the merged banner (Bucata 12). An id with no
+// sesizare shows "Negăsită" (Q-052).
 import './SesizareDetail.css';
 import L from 'leaflet';
-import { STATUS_NAMES, de, subName, type SesizareDetail as Detail } from '@proiect/shared';
-import { useEffect, useRef } from 'react';
+import { STATUS_NAMES, de, subName, type Comment, type FollowResult, type SesizareDetail as Detail, type VoteResult } from '@proiect/shared';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { largeUrl, useApi } from '../api';
+import { authCall, loginHref, refreshSession, useSession } from '../auth';
+import { COMMENT_MSG, NOT_SAVED, commentProblem, engage, refusal } from '../engagement';
 import { AppBar } from '../components/AppBar';
 import { Toast } from '../components/Toast';
 import { Icon } from '../components/Icon';
@@ -21,7 +26,7 @@ const ID = /^[1-9][0-9]{0,8}$/; // the ids the server accepts (D-038); anything 
 export function SesizareDetail({ rawId }: { rawId: string }) {
   const desktop = useDesktop();
   const valid = ID.test(rawId);
-  const { load, retry } = useApi<Detail>(valid ? `/api/sesizari/${rawId}` : null);
+  const { load, retry, refresh } = useApi<Detail>(valid ? `/api/sesizari/${rawId}` : null);
   const status = valid ? load.status : 'notfound';
   useTitle(status === 'notfound' ? 'Sesizare negăsită' : detailTitle(rawId, load.status === 'ok' ? load.data.title : undefined),
     status === 'notfound');
@@ -59,14 +64,7 @@ export function SesizareDetail({ rawId }: { rawId: string }) {
         <div className="idrow"><button type="button" className="btn btn-secondary" onClick={retry}><Icon id="i-refresh" />Încearcă din nou</button>
           <Link className="btn btn-ghost" href={back}>Înapoi la hartă</Link></div></div></div></div>
   );
-  else if (load.status === 'ok') {
-    const i = load.data;
-    const top = <div className="top">{backLink}</div>;
-    content = desktop
-      ? <div className="wrap">{top}<div className="col"><Gallery i={i} /><Head i={i} /><Facts i={i} /><Timeline i={i} /></div>
-          <div className="col"><StatusPanel i={i} /><Affected i={i} /></div></div>
-      : <div className="wrap">{top}<Gallery i={i} /><Head i={i} /><StatusPanel i={i} /><Affected i={i} /><Facts i={i} /><Timeline i={i} /></div>;
-  }
+  else if (load.status === 'ok') content = <Loaded data={load.data} desktop={desktop} backLink={backLink} refresh={refresh} />;
 
   return (
     <div className={`app ds-002 ${desktop ? 'is-desktop' : 'is-phone'}`}>
@@ -74,6 +72,37 @@ export function SesizareDetail({ rawId }: { rawId: string }) {
       <main className="page"><Toast />{content}</main>
     </div>
   );
+}
+
+/** Who looks at the sesizare, for the panels of the mock's roles; 'loading' while the session is asked. */
+type Who = 'loading' | 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator';
+type Fail = null | 'vote' | 'follow' | 'comment';
+
+/** The sesizare, with its votes, follow and comments kept here between saves; a new answer of the server replaces them. */
+function Loaded({ data, desktop, backLink, refresh }: { data: Detail; desktop: boolean; backLink: ReactNode; refresh: () => void }) {
+  const session = useSession();
+  const user = session.status === 'ready' ? session.user : undefined;
+  const who: Who = user === undefined ? 'loading' : user === null ? 'vizitator' : user.role !== 'cetatean' ? 'operator'
+    : user.confirmed ? 'cetatean' : 'neconfirmat';
+  const [state, setState] = useState({ votes: data.votes, viewer: data.viewer, comments: data.comments });
+  useEffect(() => setState({ votes: data.votes, viewer: data.viewer, comments: data.comments }), [data]);
+  const [fail, setFail] = useState<Fail>(null);
+  // A refusal the mock has no text for: the sesizare and the session are asked again, so the page shows what is true now (Q-069)
+  const reload = () => { refresh(); void refreshSession(); };
+  const i: Detail = { ...data, ...state };
+  const engaged: Engaged = { i, who, fail, setFail, reload, update: patch => setState(s => ({ ...s, ...patch(s) })) };
+
+  const top = <div className="top">{backLink}</div>;
+  return desktop
+    ? <div className="wrap">{top}<div className="col"><Gallery i={i} /><Head i={i} /><Facts i={i} /><Timeline i={i} /><Comments e={engaged} /></div>
+        <div className="col"><StatusPanel i={i} /><Actions e={engaged} /></div></div>
+    : <div className="wrap">{top}<Gallery i={i} /><Head i={i} /><StatusPanel i={i} /><Actions e={engaged} /><Facts i={i} /><Timeline i={i} /><Comments e={engaged} /></div>;
+}
+
+type Kept = Pick<Detail, 'votes' | 'viewer' | 'comments'>;
+interface Engaged {
+  i: Detail; who: Who; fail: Fail; setFail: (f: Fail) => void; reload: () => void;
+  update: (patch: (s: Kept) => Partial<Kept>) => void;
 }
 
 // The report time as text, and in <time datetime> for machines (review of PR #6)
@@ -98,7 +127,7 @@ function Head({ i }: { i: Detail }) {
       <div className="idrow"><span className="card-id">#{i.id}</span><StatusBadge status={i.status} /></div>
       <h1 className="title">{i.title}</h1>
       <p className="meta">{i.author
-        ? <><Icon id="i-user" /><span>Raportată de <strong>{i.author}</strong> · <When i={i} /></span></>
+        ? <><Icon id="i-user" /><span>Raportată de <strong>{i.author}</strong>{i.viewer?.author ? ' (tu)' : ''} · <When i={i} /></span></>
         : <span><Icon id="i-user-off" /><span>Raportată anonim</span> · <When i={i} /></span>}</p>
     </div>
   );
@@ -115,14 +144,146 @@ function StatusPanel({ i }: { i: Detail }) {
   );
 }
 
-// The Vizitator's panel without "Intră în cont ca să votezi și să comentezi" until sign-in exists (Q-050)
-function Affected({ i }: { i: Detail }) {
-  const n = i.votes;
+const NotSaved = () => (
+  <div className="msg msg-error" role="alert"><div className="msg-title"><Icon id="i-alert" />{NOT_SAVED.title}</div><p>{NOT_SAVED.text}</p></div>
+);
+
+function Count({ n, operator = false }: { n: number; operator?: boolean }) {
+  if (n === 0) return <div className="count"><span className="muted">{operator ? 'Niciun vot încă.' : 'Niciun vot încă. Spune dacă te afectează și pe tine.'}</span></div>;
+  return <div className="count"><strong>{n.toLocaleString('ro-RO')}</strong><span className="muted">{n === 1 ? 'persoană afectată' : `${de(n)}persoane afectate`}</span></div>;
+}
+
+/** The vote and the follow (the mock's actions panel, Q-016, D-022); a fuzionată sesizare has no actions of its own (Q-017). */
+function Actions({ e }: { e: Engaged }) {
+  const { i, who, fail, setFail, reload, update } = e;
+  const [busy, setBusy] = useState(false);
+  const [limited, setLimited] = useState(false);
+  const [unvoted, setUnvoted] = useState(false);
+  const [resent, setResent] = useState(false);
+  const heading = <h2 className="sec" id="act-h">Te afectează și pe tine?</h2>;
+
+  if (who === 'loading' || i.status === 'fuzionata')
+    return <section className="panel" aria-labelledby="act-h">{heading}<Count n={i.votes} /></section>;
+  if (who === 'vizitator') return (
+    <section className="panel" aria-labelledby="act-h">{heading}<Count n={i.votes} />
+      <Link className="btn btn-primary btn-block" href={loginHref('DS-002', i.id)}><Icon id="i-login" />Intră în cont ca să votezi și să comentezi</Link></section>
+  );
+  // D-022: Operators and Admins neither vote nor follow; the triage queue is linked from its build part (Q-050)
+  if (who === 'operator') return (
+    <section className="panel" aria-labelledby="act-h"><h2 className="sec" id="act-h">Persoane afectate</h2><Count n={i.votes} operator />
+      <p className="hint"><Icon id="i-votes" /> Operatorii și adminii nu votează, ca triajul să nu influențeze prioritatea. Dacă locuiești în cartier, raportează, votează și urmărește din contul tău de cetățean.</p>
+      <hr className="divider" />
+      <p className="hint"><Icon id="i-triage" /> Urmărești sesizările din coada de triaj, nu prin email.</p></section>
+  );
+
+  const blocked = who === 'neconfirmat';
+  const own = !!i.viewer?.author, voted = !!i.viewer?.voted, following = !!i.viewer?.following;
+
+  async function save(kind: 'vote' | 'follow', on: boolean) {
+    setBusy(true);
+    const r = kind === 'vote' ? await engage<VoteResult>(`/api/sesizari/${i.id}/vote`, on ? 'PUT' : 'DELETE')
+      : await engage<FollowResult>(`/api/sesizari/${i.id}/follow`, on ? 'PUT' : 'DELETE');
+    setBusy(false);
+    if (r.ok) {
+      setFail(null);
+      if (kind === 'vote') { const v = r.data as VoteResult; setUnvoted(!v.voted); update(s => ({ votes: v.votes, viewer: s.viewer && { ...s.viewer, voted: v.voted } })); }
+      else { const f = r.data as FollowResult; update(s => ({ viewer: s.viewer && { ...s.viewer, following: f.following } })); }
+      return;
+    }
+    const x = refusal(r);
+    if (x.show === 'limit') { setLimited(true); setFail(null); } else setFail(kind); // the vote or the follow stays as it was (Q-065)
+    if (x.reload) reload();
+  }
+
+  async function resend() {
+    const r = await authCall('/confirm/resend');
+    if (r.ok || r.status === 429) setResent(true);
+    else if (r.status === 403) void refreshSession(); // confirmed meanwhile: the actions open
+  }
+
+  // Q-016: a vote can be withdrawn; the author has no vote button (the report counts as their vote)
+  const vote = own ? null : voted
+    ? <><button type="button" className="btn btn-secondary btn-toggle btn-block" aria-pressed="true" aria-describedby="vote-h"><Icon id="i-rezolvata" />Ai votat</button>
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy || limited} onClick={() => void save('vote', false)}><Icon id="i-undo" />Retrage votul</button></>
+    : <button type="button" className="btn btn-secondary btn-toggle btn-block" aria-pressed="false" disabled={blocked || limited || busy}
+        onClick={() => void save('vote', true)}><Icon id={blocked ? 'i-lock' : 'i-votes'} />Mă afectează și pe mine</button>;
+  const verify = !blocked ? null : resent
+    ? <div className="msg msg-success" role="status"><div className="msg-title"><Icon id="i-rezolvata" />Ți-am trimis din nou emailul</div><p>Deschide linkul din email, apoi revino aici.</p></div>
+    : <div className="msg msg-note"><div className="msg-title"><Icon id="i-mail" />Verifică-ți emailul ca să poți vota</div>
+        <p>Ți-am trimis un link de confirmare când ți-ai făcut contul. Până îl deschizi, nu poți vota, comenta sau urmări sesizări.</p>
+        <button type="button" className="btn btn-secondary btn-sm" onClick={() => void resend()}><Icon id="i-refresh" />Retrimite emailul</button></div>;
+  const rate = limited && !own ? <div className="msg msg-error" role="alert"><div className="msg-title"><Icon id="i-alert" />Prea multe voturi într-un timp scurt</div>
+    <p>Ai votat sau ți-ai retras votul de prea multe ori în ultimele minute. Votul tău nu s-a schimbat; încearcă din nou peste câteva minute.</p></div> : null;
+  const thanks = own ? <p className="hint"><Icon id="i-user" /> Ai raportat-o tu, așa că votul tău e deja inclus în număr.</p>
+    : voted ? <p className="hint" id="vote-h" role="status">Mulțumim! Ai un singur vot la fiecare sesizare; îl poți retrage oricând.</p>
+    : unvoted ? <p className="hint" role="status">Ți-ai retras votul.</p> : <p className="hint">Un singur vot pe cont.</p>;
   return (
-    <section className="panel" aria-labelledby="act-h"><h2 className="sec" id="act-h">Te afectează și pe tine?</h2>
-      {n === 0
-        ? <div className="count"><span className="muted">Niciun vot încă. Spune dacă te afectează și pe tine.</span></div>
-        : <div className="count"><strong>{n.toLocaleString('ro-RO')}</strong><span className="muted">{n === 1 ? 'persoană afectată' : `${de(n)}persoane afectate`}</span></div>}
+    <section className="panel" aria-labelledby="act-h">{heading}{verify}<Count n={i.votes} />
+      <div className="act">{vote}{rate}{fail === 'vote' && !own && <NotSaved />}{!blocked && thanks}</div><hr className="divider" />
+      <div className="act">
+        <button type="button" className="btn btn-secondary btn-toggle btn-block" aria-pressed={following} disabled={blocked || busy}
+          onClick={() => void save('follow', !following)}><Icon id={blocked ? 'i-lock' : following ? 'i-rezolvata' : 'i-bell'} />{following ? 'Urmărești' : 'Urmărește'}</button>
+        {fail === 'follow' && <NotSaved />}
+        <p className="hint">{following ? 'Primești un email când se schimbă statusul.' : 'Urmărește ca să primești un email când se schimbă statusul.'}</p></div>
+    </section>
+  );
+}
+
+/** Text only (Q-004), every comment oldest first (Q-066); a URL stays plain text (Q-068). */
+function Comments({ e }: { e: Engaged }) {
+  const { i, who, fail, setFail, reload, update } = e;
+  const [text, setText] = useState('');
+  const [error, setError] = useState<null | keyof typeof COMMENT_MSG>(null);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const honeypot = useRef<HTMLInputElement>(null);
+  if (i.status === 'fuzionata') return null; // its comments are shown on the sesizare it was merged into (D-005, Q-017)
+  const canWrite = who === 'cetatean' || who === 'operator';
+
+  async function send(ev: FormEvent) {
+    ev.preventDefault();
+    if (sending) return;
+    setSent(false);
+    const problem = commentProblem(text);
+    if (problem) { setError(problem); field.current?.focus(); return; }
+    setSending(true);
+    const r = await engage<Comment>(`/api/sesizari/${i.id}/comments`, 'POST', { text: text.trim(), website: honeypot.current?.value ?? '' });
+    setSending(false);
+    if (r.ok) { update(s => ({ comments: [...s.comments, r.data] })); setText(''); setError(null); setFail(null); setSent(true); return; }
+    const x = refusal(r); // the text stays in the field (Q-065)
+    if (x.show === 'limit') { setError('limit'); setFail(null); } else { setError(null); setFail('comment'); }
+    if (x.reload) reload();
+  }
+
+  const invalid = error === 'empty' || error === 'long';
+  let form;
+  if (who === 'loading') form = null;
+  else if (who === 'vizitator') form = <p className="hint"><Link href={loginHref('DS-002', i.id)}>Intră în cont</Link> ca să votezi și să comentezi.</p>;
+  else if (who === 'neconfirmat') form = <p className="hint"><Icon id="i-lock" /> Confirmă-ți emailul ca să poți comenta.</p>;
+  else form = (
+    <form className="form" onSubmit={ev => void send(ev)} noValidate>
+      <label htmlFor="c-text">Comentariul tău</label>
+      <textarea ref={field} className="textarea" id="c-text" name="text" placeholder="Scrie ce ai observat" value={text} onChange={ev => setText(ev.target.value)}
+        aria-invalid={invalid || undefined} aria-describedby={error ? 'c-err' : undefined} />
+      {error ? <p className="field-error" id="c-err"><Icon id="i-alert" />{COMMENT_MSG[error]}</p> : <p className="hint">Doar text.</p>}
+      {fail === 'comment' && <NotSaved />}
+      {sent && <p className="hint" role="status">Comentariul tău a fost publicat.</p>}
+      <button type="submit" className="btn btn-primary" disabled={sending} aria-busy={sending || undefined}><Icon id="i-send" />Trimite comentariul</button>
+      {/* Honeypot (D-006, Q-066): out of sight and out of the accessibility tree; a person never fills it */}
+      <div className="hp" aria-hidden="true"><label>Nu completa acest câmp<input ref={honeypot} name="website" tabIndex={-1} autoComplete="off" /></label></div>
+    </form>
+  );
+  return (
+    <section className="panel" aria-labelledby="c-h"><h2 className="sec" id="c-h">Comentarii <span className="muted num">({i.comments.length})</span></h2>
+      {i.comments.length
+        ? <ol className="comments">{i.comments.map(c => (
+            <li key={c.id} className="comment"><span className="avatar" aria-hidden="true"><Icon id={c.author === 'Operator' ? 'i-triage' : 'i-user'} /></span><div>
+              <div className="comment-head"><strong>{c.author}</strong><span className="hint"><time dateTime={c.createdAt}>{dayText(new Date(c.createdAt))}</time></span></div>
+              <p>{c.text}</p></div></li>))}</ol>
+        : <div className="msg msg-empty"><span className="ico"><Icon id="i-comment" size="lg" /></span><div className="msg-title">Niciun comentariu încă</div>
+            <p className="muted">{canWrite ? 'Aici apar comentariile vecinilor și ale operatorului. Scrie primul comentariu.' : 'Aici apar comentariile vecinilor și ale operatorului.'}</p></div>}
+      {form}
     </section>
   );
 }

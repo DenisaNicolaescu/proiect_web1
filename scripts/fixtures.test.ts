@@ -130,3 +130,45 @@ test('a report: the new sesizare #25; a title starting with "eroare", "limita" o
 test('an operator session, for the views a work account sees differently (D-022)', () => {
   expect(auth('/api/auth/me', { method: 'GET', session: 'operator' })).toMatchObject({ json: { user: { role: 'operator', confirmed: true } } });
 });
+
+// Bucata 10b: the vote, follow and comments of DS-002 in the screenshots. The viewer follows the session; the answers follow
+// the sesizare (#10 fails, #12 is over the vote limit) or the comment's text ("eroare", "limita", "unita"), as DS-003 follows its title.
+const engage = (path: string, method: string, session: SessionMode = 'cetatean', body: object = {}) =>
+  apiAnswer(new URL(path, 'http://x'), 'date', { method, body: body as Record<string, unknown>, session }) as { status: number; json: unknown };
+
+test('the detail carries the viewer of the session: none for a vizitator; #4 is the Cetățean\'s own sesizare (Q-016)', () => {
+  expect(engage('/api/sesizari/9', 'GET', 'vizitator').json).toMatchObject({ viewer: null, comments: [] });
+  expect(engage('/api/sesizari/9', 'GET').json).toMatchObject({ viewer: { voted: false, following: false, author: false } });
+  expect(engage('/api/sesizari/9', 'GET', 'neconfirmat').json).toMatchObject({ viewer: { voted: false, following: false, author: false } });
+  expect(engage('/api/sesizari/9', 'GET', 'operator').json).toMatchObject({ viewer: { voted: false, following: false, author: false } });
+  expect(engage('/api/sesizari/4', 'GET').json).toMatchObject({ author: 'Ana P.', viewer: { voted: true, following: true, author: true } });
+  expect(engage('/api/sesizari/4', 'GET', 'vizitator').json).toMatchObject({ author: 'Ana P.', viewer: null });
+  expect(engage('/api/sesizari/4', 'GET', 'operator').json).toMatchObject({ viewer: { author: false } });
+});
+
+test('a vote and a follow: the state after it; #10 fails with a 500, a vote on #12 is over the D-006 limit', () => {
+  expect(engage('/api/sesizari/9/vote', 'PUT')).toEqual({ status: 200, json: { votes: 2, voted: true } });
+  expect(engage('/api/sesizari/9/vote', 'DELETE')).toEqual({ status: 200, json: { votes: 1, voted: false } });
+  expect(engage('/api/sesizari/9/follow', 'PUT')).toEqual({ status: 200, json: { following: true } });
+  expect(engage('/api/sesizari/9/follow', 'DELETE')).toEqual({ status: 200, json: { following: false } });
+  expect(engage('/api/sesizari/10/vote', 'PUT').status).toBe(500);
+  expect(engage('/api/sesizari/10/follow', 'PUT').status).toBe(500);
+  expect(engage('/api/sesizari/12/vote', 'PUT')).toMatchObject({ status: 429, json: { code: 'too_many_requests' } });
+});
+
+test('a comment: published with the name (or "Operator", Q-064); "eroare", "limita" and "unita" reach the failure, the limit and a refusal', () => {
+  expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'Și eu am observat.' })).toEqual({ status: 201,
+    json: { id: 1, author: 'Ana Popescu', text: 'Și eu am observat.', createdAt: FIXED_NOW.toISOString() } });
+  expect(engage('/api/sesizari/9/comments', 'POST', 'operator', { text: 'Am verificat.' })).toMatchObject({ json: { author: 'Operator' } });
+  expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'eroare de rețea' }).status).toBe(500);
+  expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'limita atinsă' })).toMatchObject({ status: 429, json: { code: 'too_many_requests' } });
+  expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'unita între timp' })).toMatchObject({ status: 409, json: { code: 'merged' } });
+});
+
+test('the long state has 15 comments on #17, oldest first, one of them long', () => {
+  const d = json('/api/sesizari/17', 'lung')!.json as { comments: { createdAt: string; text: string; author: string }[] };
+  expect(d.comments).toHaveLength(15);
+  expect(d.comments.map(c => c.createdAt)).toEqual([...d.comments.map(c => c.createdAt)].sort());
+  expect(Math.max(...d.comments.map(c => c.text.length))).toBeGreaterThan(150);
+  expect(d.comments.some(c => c.author === 'Operator')).toBe(true);
+});

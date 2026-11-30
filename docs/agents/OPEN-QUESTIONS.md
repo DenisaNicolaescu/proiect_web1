@@ -69,6 +69,7 @@
 - Q-065 · What does DS-002 show for a refusal or a failure the mock has no text for? · _answered_
 - Q-066 · How are comments listed, and what does a repeated vote or a comment form need? · _answered_
 - Q-068 · Are links in comments clickable, and with which rel? · _answered_
+- Q-069 · What does DS-002 show when the server refuses a vote, follow or comment for a reason the mock has no text for? · _answered_
 
 ### [Stack and tooling](questions/stack-and-tooling.md)
 - Q-001 · What technology stack and web frameworks are required for this project? · _answered_

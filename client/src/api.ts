@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 export type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'notfound' } | { status: 'ok'; data: T; path?: string };
 
-export function useApi<T>(path: string | null): { load: Load<T>; retry: () => void } {
+export function useApi<T>(path: string | null): { load: Load<T>; retry: () => void; refresh: () => void } {
   const [load, setLoad] = useState<Load<T>>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -22,7 +22,9 @@ export function useApi<T>(path: string | null): { load: Load<T>; retry: () => vo
     return () => ctl.abort();
   }, [path, attempt]);
   const retry = useCallback(() => { setLoad({ status: 'loading' }); setAttempt(n => n + 1); }, []);
-  return { load, retry };
+  /** Asks again and keeps the data shown until the answer comes (DS-002 after a refused save, Q-069) */
+  const refresh = useCallback(() => setAttempt(n => n + 1), []);
+  return { load, retry, refresh };
 }
 
 export const thumbUrl = (id: number) => `/api/sesizari/${id}/photo/thumb`;
