@@ -14,6 +14,8 @@ export type AuthErrorCode = 'generic' | 'name' | 'email' | 'email_used' | 'passw
 
 /** Characters, not bytes or UTF-16 units, after trimming (D-028). */
 export const charLength = (s: string) => [...s].length;
+/** At most `max` characters (D-028), never cutting an emoji in two: a text field's limit, which HTML's maxlength would count in UTF-16 units. */
+export const clipChars = (s: string, max: number) => (s.length <= max ? s : [...s].slice(0, max).join(''));
 export const nameValid = (name: string) => { const n = charLength(name.trim()); return n >= NAME_MIN && n <= NAME_MAX; };
 /** The first word of the name, for "Bine ai revenit, <prenume>!" (plan assumption 5). */
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? '';

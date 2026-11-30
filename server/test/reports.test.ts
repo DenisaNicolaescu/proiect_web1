@@ -281,6 +281,23 @@ describe('POST /api/sesizari (DS-003, D-006, D-014, D-028, D-042)', () => {
     expect((await report(over)).json()).toMatchObject({ statusCode: 400, code: 'invalid_text' });
   });
 
+  // D-028 counts characters, not UTF-16 units: an emoji is one character, as PostgreSQL's char_length counts it
+  test('the limits count real characters: 100 emoji in the title and the reper, 1,000 in the description pass', async () => {
+    const res = await report({ title: '👍'.repeat(100), description: '🚧'.repeat(1000), reper: '📍'.repeat(100) });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ title: '👍'.repeat(100), reper: '📍'.repeat(100) });
+  });
+
+  test.each([
+    ['a title of 4 emoji (8 UTF-16 units)', { title: '👍'.repeat(4) }],
+    ['a title of 101 emoji', { title: '👍'.repeat(101) }],
+    ['a description of 9 emoji', { description: '🚧'.repeat(9) }],
+    ['a description of 1001 emoji', { description: '🚧'.repeat(1001) }],
+    ['a reper of 101 emoji', { reper: '📍'.repeat(101) }],
+  ])('%s is invalid_text (D-028, characters)', async (_, over) => {
+    expect((await report(over)).json()).toMatchObject({ statusCode: 400, code: 'invalid_text' });
+  });
+
   test('an empty reper is no reper', async () => {
     expect((await report({ reper: '   ' })).json()).toMatchObject({ reper: null });
   });

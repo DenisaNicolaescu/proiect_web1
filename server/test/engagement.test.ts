@@ -194,6 +194,13 @@ describe('comments: POST /api/sesizari/:id/comments (Q-004, D-028, D-006)', () =
     expect(await rows('comments', 201)).toBe(1);
   });
 
+  test('the limit counts real characters: 1,000 emoji pass, 1,001 are invalid_text (D-028)', async () => {
+    expect((await comment(201, { text: '👍'.repeat(1001) })).json()).toMatchObject({ statusCode: 400, code: 'invalid_text' });
+    const ok = await comment(201, { text: '👍'.repeat(1000) });
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json()).toMatchObject({ text: '👍'.repeat(1000) });
+  });
+
   test('a text with a NUL character is 400 invalid_text, not a 500 from the database (review of PR #11)', async () => {
     expect((await comment(201, { text: 'Groapa\u0000 e tot acolo.' })).json()).toMatchObject({ statusCode: 400, code: 'invalid_text' });
     expect(await rows('comments', 201)).toBe(0);

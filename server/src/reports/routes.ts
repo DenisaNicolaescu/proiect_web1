@@ -2,7 +2,7 @@
 // (D-017, D-022, D-038); GET /api/sesizari/duplicate is the read-only suggestion "Există deja, votează-o" (D-005, D-030).
 // The rules: D-042. A refused request carries a `code` (ReportErrorCode), from which the client picks the text of its mock.
 import { readFileSync } from 'node:fs';
-import { addWorkingDays, bucharestDay, PHOTO_MAX_BYTES, STREET_MAX, streetIndex, TEXT_LIMITS, type NewReport, type ReportErrorCode,
+import { addWorkingDays, bucharestDay, charLength, PHOTO_MAX_BYTES, STREET_MAX, streetIndex, TEXT_LIMITS, type NewReport, type ReportErrorCode,
   type SessionUser, type StreetCollection, type UploadResult } from '@proiect/shared';
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
@@ -33,7 +33,8 @@ const PHOTO_FAIL: Record<PhotoError['code'], [number, string]> = {
 const text = (value: string | null | undefined, [min, max]: readonly [number, number]) => {
   const t = (value ?? '').trim();
   if (!t && min === 0) return null;
-  return t.length >= min && t.length <= max && !t.includes('\0') ? t : undefined;
+  const n = charLength(t); // characters, not UTF-16 units: an emoji is one, as PostgreSQL's char_length counts it (D-028)
+  return n >= min && n <= max && !t.includes('\0') ? t : undefined;
 };
 
 export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; now: () => Date }) {

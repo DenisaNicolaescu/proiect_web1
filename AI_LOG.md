@@ -1000,3 +1000,34 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Întrebări noi, cu răspuns propus, de confirmat: Q-067 (blocarea sesizării la fuzionare, Bucata 12), Q-068 (`rel="ugc"` pentru linkurile din comentarii, Bucata 10b).
   - Am confirmat Q-067 și Q-068 cu răspunsurile propuse.
   - Am cerut commit și push, fără merge.
+
+---
+
+## Sesiunea 27 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Bucata 10b pe `feat/engagement-ui`, după planul aprobat: întâi stările noi din mock-ul DS-002 (Q-065), cu oprire pentru confirmare, apoi clientul, capturile și documentația.
+
+- **Ce am primit (What I received):**  
+  - Mock-ul DS-002 cu trei stări noi: „Comentariu prea lung”, „Prea multe comentarii”, „Nu s-a salvat” (mesajul în panoul acțiunii care n-a reușit; votul, urmărirea și textul rămân).
+  - O întrebare: ce arată ecranul la un refuz al serverului fără text în mock (sesizare unită între timp, sesiune expirată, cont schimbat).
+  - Clientul: votul („Ai votat”, „Retrage votul”), urmărirea, comentariile cu formularul și capcana `website`, variantele pentru vizitator, cont neconfirmat, operator și autor; logica în `client/src/engagement.ts`, cu teste întâi; fixtures și 17 stări noi DS-002 în `client/screens.config.ts`; PATTERN-019 (candidat).
+  - O abatere de la mock, explicată în CSS: la 320 px, butoanele late din DS-002 trec pe două rânduri, ca să nu fie tăiate (mock-ul e desenat la 375 px).
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am confirmat stările din mock și cele două alegeri de prezentare (titlu + rând pentru „Nu am putut salva”, un singur mesaj odată).
+  - Am răspuns Q-069 cu varianta propusă: „Nu am putut salva” și sesizarea reîncărcată.
+
+---
+
+## Sesiunea 28 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Reparația nepotrivirii cu D-028 găsite în Bucata 10b: lungimile (titlu, descriere, reper, comentariu, nume) numărate în caractere reale (`[...text].length`), la fel pe server și în client, cu teste cu emoji; apoi commit, push și PR spre `main`, fără merge.
+
+- **Ce am primit (What I received):**  
+  - Testele cu emoji întâi; au picat înainte de reparație: titlu de 4 emoji (8 unități UTF-16) acceptat, 100 de emoji în titlu și 1.000 în comentariu refuzate.
+  - Serverul numără cu `charLength` (`server/src/reports/routes.ts`, `server/src/engagement/routes.ts`); numele îl număra deja așa (`nameValid`). PostgreSQL (`char_length` în CHECK) și schema Fastify (Ajv) numărau deja în caractere.
+  - Clientul: `validate` și `commentProblem` cu `charLength`; în DS-003, `maxlength` din HTML (care numără unități UTF-16) e înlocuit cu `clipChars` (`shared/src/auth.ts`) la titlu, descriere și reper; la nume, `maxlength` e dublat, ca orice nume valid să încapă.

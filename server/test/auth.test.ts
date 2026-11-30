@@ -116,6 +116,11 @@ describe('POST /api/auth/register (DS-007)', () => {
     expect((await register({ name: 'ă'.repeat(50), email: 'lung@auth.test' })).statusCode).toBe(201);
   });
 
+  test('the name counts real characters, not UTF-16 units: 50 emoji pass, 51 do not (D-028)', async () => {
+    expect((await register({ name: '😀'.repeat(51), email: 'emoji51@auth.test' })).json().code).toBe('name');
+    expect((await register({ name: '😀'.repeat(50), email: 'emoji50@auth.test' })).statusCode).toBe(201);
+  });
+
   test('a short or very common password is refused, with the rule it broke (D-016, D-041 (1))', async () => {
     const short = await register({ password: '1234567' });
     expect(short.statusCode).toBe(400);
