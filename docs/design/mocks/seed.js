@@ -35,7 +35,7 @@ const SEED = [
     { id: 15, lat: 45.81424, lon: 24.13169, title: 'Trotuar crăpat cu o groapă interioară surpată și vegetație crescută', cat: 'Străzi și iluminat', sub: 'Trotuar deteriorat', street: 'Strada Picasso', st: 'noua', sla: { left: 22 }, votes: 2, time: '12:51',
       desc: 'Porțiune de trotuar cu asfaltul rupt și tasat de-a lungul bordurii, unde s-a format un șanț adânc cu pietriș desprins și vegetație crescută prin fisuri.' },
     { id: 14, lat: 45.81410, lon: 24.13214, title: 'Trotuar pietonal fisurat și tasat pe o porțiune extinsă', cat: 'Străzi și iluminat', sub: 'Trotuar deteriorat', street: 'Strada Picasso', st: 'confirmata', sla: { left: 22 }, votes: 4, time: '12:51',
-      desc: 'Asfaltul trotuarului prezintă fisuri multiple, tasări pronunțate și buruieni crescute prin crăpături pe o lungime de câțiva metri, îngreunând deplasarea pietonilor.' },
+      desc: 'Asfaltul trotuarului prezintă fisuri multiple, tasări pronunțate și buruieni crescute prin crăpături pe o lungime de câțiva metri, îngreunând deplasarea pietonilor. Pe porțiune crește și vegetație uscată.' },
     { id: 13, lat: 45.81434, lon: 24.13326, title: 'Groapă cu pietriș desprins', cat: 'Străzi și iluminat', sub: 'Groapă', street: 'Strada Oslo', st: 'in-lucru', sla: { left: 22 }, votes: 7, time: '12:49',
       desc: 'Groapă adâncă pe carosabil cu stratul de asfalt măcinat și pietre, însoțită de fisuri' },
     { id: 12, lat: 45.81460, lon: 24.13264, title: 'Canal astupat de noroi și adâncit în asfalt', cat: 'Străzi și iluminat', sub: 'Capac canalizare lipsă / defect', street: 'Strada Oslo / Strada Klagenfurt', st: 'noua', sla: { left: 22 }, votes: 6, time: '12:48',
