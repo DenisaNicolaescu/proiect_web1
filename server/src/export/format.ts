@@ -20,8 +20,8 @@ export function bucharestIso(instant: Date): string {
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}${offset}`;
 }
 
-// D-040 (7): Excel runs a cell starting with one of these as a formula (CSV injection, OWASP)
-const FORMULA = /^[=+\-@]/;
+// D-040 (7): a spreadsheet may run a cell starting with one of these as a formula (CSV injection, OWASP): = + - @ tab CR
+const FORMULA = /^[=+\-@\t\r]/;
 const csvField = (v: string | number | null) => {
   let s = v === null ? '' : String(v);
   if (FORMULA.test(s)) s = "'" + s;

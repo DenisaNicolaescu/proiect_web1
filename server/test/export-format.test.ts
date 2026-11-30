@@ -53,6 +53,11 @@ describe('toCsv (D-025, D-040 (7))', () => {
     expect(toCsv([{ ...ROW, titlu: '=HYPERLINK("http://x","y")' }])).toContain(',"\'=HYPERLINK(""http://x"",""y"")",');
   });
 
+  test('a field that starts with a tab or a CR gets a leading apostrophe too (OWASP)', () => {
+    expect(toCsv([{ ...ROW, titlu: '\t=1+1 groapă' }])).toContain(",'\t=1+1 groapă,");
+    expect(toCsv([{ ...ROW, reper: '\r=HYPERLINK("http://x")' }])).toContain(',"\'\r=HYPERLINK(""http://x"")",');
+  });
+
   test('an empty value is an empty field', () => {
     expect(toCsv([{ ...ROW, reper: null, data_rezolvarii: null, unita_cu: null }]).split('\r\n')[1])
       .toBe('9,Groapă în carosabil,Străzi și iluminat,Groapă,Strada Lisabona,,45.81628,24.13156,În lucru,2026-11-15T12:32:00+02:00,2026-11-20,,3,');

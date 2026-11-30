@@ -842,4 +842,6 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 - **Continuare (30 noiembrie 2026) — testul meu în Excel:**  
   - Diacriticele erau corecte, dar Excel-ul meu (Windows în engleză) desparte după virgulă: totul a ajuns într-o coloană, iar categoriile cu virgulă s-au tăiat.
   - Am cerut separatorul virgulă (RFC 4180, varianta recomandată inițial), cu ghilimele unde e nevoie. Motivul: separatorul depinde de setările Windows ale fiecăruia, deci alegem standardul. D-040 (7) e actualizat; în `sustinere.md` am scris cum se deschide fișierul pe un Excel în română (Date → Din text/CSV).
-
+- **Continuare (30 noiembrie 2026) — recenzia PR #7:**  
+  - Trei sub-agenți în paralel (performanță, securitate, SEO și GEO): nicio problemă importantă. O observație de securitate: verificarea anti-formulă nu prindea un tab sau un CR la început, pe care OWASP le listează.
+  - Am aprobat schimbarea lui D-040 (7) și am confirmat D-040. Rezultatul: tab și CR primesc și ele apostroful, cu un test întâi pentru fiecare.

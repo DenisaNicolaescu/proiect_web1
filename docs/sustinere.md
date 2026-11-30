@@ -246,7 +246,7 @@ nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un
 - `termen` e data termenului (`2026-12-02`), nu „Mai sunt N zile”, care s-ar învechi a doua zi.
 - Datele sunt ISO 8601 cu ora României și fusul ei: `2026-11-15T12:32:00+02:00` iarna, `+03:00` vara.
 - `status` e numele în română („Nouă”, „În lucru”).
-- Un câmp care începe cu `=`, `+`, `-` sau `@` primește un apostrof în față, ca Excel să nu-l ruleze ca formulă
+- Un câmp care începe cu `=`, `+`, `-`, `@`, un tab sau un CR primește un apostrof în față, ca Excel să nu-l ruleze ca formulă
   (CSV injection, recomandarea OWASP): titlurile sunt scrise de cetățeni. GeoJSON-ul păstrează textul exact.
 - `data_rezolvarii` și `unita_cu` sunt goale până apar istoricul statusurilor (Bucata 11) și unirile (Bucata 12).
 
@@ -256,7 +256,7 @@ nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un
 |---|---|
 | BOM, cele 14 coloane în ordine, `,` și CRLF (RFC 4180) | `server/test/export-format.test.ts` · `a BOM, the 14 columns…` |
 | Ora din București cu `+02:00` / `+03:00`, după miezul nopții și la trecerea la ora de vară | `bucharestIso (D-040 (4))` |
-| Ghilimele pentru `,`, `"` și rând nou (o categorie cu virgulă); apostrof înaintea unei formule | `a field with ","…`, `a field that starts with =…` |
+| Ghilimele pentru `,`, `"` și rând nou (o categorie cu virgulă); apostrof înaintea unei formule, și după un tab sau un CR | `a field with ","…`, `a field that starts with =…`, `…with a tab or a CR…` |
 | Toate statusurile, fuzionate incluse, în ordinea id-urilor, oricare ar fi filtrele | `server/test/export.test.ts` · `every sesizare of every status…` |
 | Voturile doar de la cetățeni; termenul ca dată; statusul în română | `a row: the due date as termen…` |
 | Nici numele, nici emailul autorului, anonim sau nu | `no author: neither the name nor the email…` |
