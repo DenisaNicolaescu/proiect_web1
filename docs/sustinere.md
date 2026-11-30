@@ -182,3 +182,44 @@ npm test -w server -- test/seed.test.ts test/field.test.ts   # testele seed-ului
 npm run db:seed                                               # cele 22 de sesizări (SEED_EMAIL, SEED_PASSWORD în .env)
 npm run admin:create                                          # primul admin (ADMIN_EMAIL în .env)
 ```
+
+## „Cum calculezi „Mai sunt N zile lucrătoare” și cum eviți să citești pozele mari în listă?”
+
+**Răspunsul pe scurt.** Termenul (`due_on`) se calculează o singură dată, la raportare (D-024). Ce vede omul se calculează
+la fiecare cerere, cu funcția `termen(status, dueOn, azi)` din `shared/src/sesizare.ts` (D-037): azi e ziua din
+București, iar ziua de azi se numără dacă e lucrătoare. Așa, în ziua termenului apare „Mai este 1 zi lucrătoare”, nu
+„0 zile”. După termen apare „Termen depășit cu N zile lucrătoare”, cu N cel puțin 1: un sfârșit de săptămână imediat
+după termen contează deja ca 1. Rezolvată, respinsă și fuzionată nu au termen.
+
+**Exemple** (2026): termenul vineri 27 noiembrie → joi 26 arată 2 („azi” și vineri); vineri 27 arată 1; sâmbătă 28 și
+luni 30 (Sfântul Andrei) arată „depășit cu 1”; joi 3 decembrie arată „depășit cu 2” (miercuri 2 și joi 3, pentru că
+1 Decembrie e sărbătoare).
+
+**Pozele.** Lista (`GET /api/sesizari`) nu face join pe tabelul `photos`: cardul cere miniatura separat, la
+`/api/sesizari/:id/photo/thumb`, care citește doar coloana `thumb`. Poza mare se citește doar pe detaliu. Pozele se
+servesc numai prin sesizarea lor, niciodată după id-ul pozei, ca o poză încărcată înainte de trimiterea sesizării să nu
+poată fi văzută (D-033, D-038). Stau în cache o zi, nu un an: o poză care trebuie scoasă (fețe, numere de mașină) dispare
+din cache-uri în cel mult o zi.
+
+**Datele de la client.** API-ul nu primește nicio dată calendaristică: filtrul „Raportată” e unul dintre cele 5 intervale
+(Q-011). Așa, funcțiile de zile lucrătoare primesc doar date din bază și nu pot primi un an din afara lui 1900–2099
+(revizia PR #2). Orice altă valoare dă 400.
+
+**Testele:**
+
+| Ce dovedește | Testul |
+|---|---|
+| Ziua termenului arată 1; duminica dinaintea unui termen de luni arată 1 | `shared/test/sesizare.test.ts` · `the due day itself…`, `a Sunday before…` |
+| Peste 30 noiembrie, 1 decembrie și Paștele din 2027 | `the days left skip…` |
+| Sâmbăta și 30 noiembrie după un termen de vineri: depășit cu 1 | `a Saturday right after…`, `30 November, a holiday…` |
+| Lista: fără fuzionate, cele mai noi întâi, filtrele, intervalul în zile din București | `server/test/sesizari.test.ts` · `GET /api/sesizari (DS-001)` |
+| O dată liberă sau o valoare necunoscută dă 400 | `no free date and no unknown value is accepted (D-038)` |
+| Autorul anonim nu apare; niciun răspuns nu conține un email | `an anonymous sesizare has no author…` |
+| Miniatura are 320 × 240, poza mare 1280 px, amândouă cu cache de o zi | `the thumbnail and the large photo…` |
+
+**Comenzile** (cu `npm run db:up`):
+
+```bash
+npm test -w shared -- test/sesizare.test.ts     # termenul și textele
+npm test -w server -- test/sesizari.test.ts     # API-ul public
+```

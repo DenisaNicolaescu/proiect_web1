@@ -758,3 +758,39 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - în `BUILD-PLAN.md` am notat:
       - Bucata 6 și Bucata 9: listele nu citesc poza mare;
       - Bucata 8 și Bucata 9: limite de lungime pentru `users.name` și `sesizari.street`, cu validare și escapare la afișare.
+
+## Sesiunea 16 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  Bucata 6 cu `/plan` și `/build`: API-ul public și DS-001 și DS-002 doar pentru citire, cu validarea care limitează intervalul de date (revizia PR #2) și listele care citesc doar miniatura (revizia PR #5).
+
+- **Ce am primit (What I received):**  
+  - Un plan cu patru întrebări:
+    - A1: ce fac linkurile spre view-uri încă neconstruite (autentificare, statistici, export);
+    - A2: ce arată DS-002 înainte să existe comentariile și istoricul statusurilor;
+    - A3: ce arată termenul în ultima zi și într-un weekend imediat după el;
+    - A4: ce arată DS-002 pentru un id fără sesizare.
+  - Două propuneri de decizii (D-037, D-038) și șapte presupuneri.
+  - După aprobare:
+    - starea „Negăsită” în mock-ul DS-002, desenată și confirmată înaintea codului;
+    - cinci endpoint-uri doar pentru citire, cu testele lor pe PostGIS;
+    - DS-001 (harta cu clustere și lista, filtrele în URL) și DS-002 (detaliul), ca vizitator;
+    - capturile de ecran, cu răspunsuri ale API-ului făcute din Field.md, fără server și fără bază.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Răspunsurile mele:
+    - A1: linkurile spre view-uri neconstruite sunt ascunse până la bucata lor (Q-050);
+    - A2: cronologia rămâne, cu „Sesizare trimisă”; comentariile vin în Bucata 10 (Q-051);
+    - A3: ziua de azi se numără dacă e lucrătoare, deci în ziua termenului apare „Mai este 1 zi lucrătoare”; după termen, depășirea e de cel puțin 1 zi (D-037);
+    - A4: starea „Negăsită” se desenează întâi în mock (Q-052). Am confirmat-o și varianta pentru un id care nu e număr („Sesizare negăsită”).
+  - Două ajustări la plan:
+    - pozele stau în cache o zi (`max-age=86400`), nu un an, ca o poză cu fețe sau numere de mașină să poată fi scoasă;
+    - fiecare view își pune titlul paginii, iar „Negăsită” are `noindex`. Răspunsul HTTP 404 real e notat la Bucata 17.
+  - Am aprobat D-037 și D-038 și am confirmat presupunerile 1–5 și 7 (textul vârstei, intervalele filtrului în zile din București, fuzionatele scoase și din listă, niciun pin ales la deschidere, filtrele aplicate imediat, antetul de telefon fără meniu până la Bucata 8).
+  - Pe parcurs:
+    - capturile foloseau la început un ceas oprit, iar Leaflet nu mai afișa hărțile (tile-urile apar treptat, după ceas). Ceasul pornește acum la 25 noiembrie și merge;
+    - pe telefon, previzualizarea pinului ieșea din ecran: la copierea CSS-ului din mock lipseau două reguli. Le-am pus înapoi;
+    - la 320 px, butonul „Arată 22 de sesizări” din foaia de filtre nu încăpea pe un rând. Acum textul trece pe al doilea rând (abatere mică de la mock, ca să nu apară scroll orizontal).
+  - Întrebări noi, deschise: Q-053 (ce arată DS-001 când aria nu are nicio sesizare) și Q-054 (ce arată aplicația la o adresă fără view; acum trimite la hartă).
+  - PATTERN-007 are acum răspunsurile din Field.md și ceasul fix pentru capturi; PATTERN-011 (un endpoint public) și PATTERN-012 (CSS-ul unui view, copiat din mock) sunt noi, `candidate`.

@@ -60,3 +60,15 @@
 - **Context:** The mocks order the categories by SLA, as in DS-001; ties keep the order of `CATEGORY_TREE` in `docs/design/mocks/shared.js` (e.g. Utilități, Trafic auto…, Fumat…, all at 5), and the subcategories keep Primăria's order (Interview.md). Asked in the Bucata 3 plan (A2).
 - **Answer:** Categories by SLA, then by `id`; subcategories by `id`. The migration inserts them in the order of `CATEGORY_TREE`, so the app shows the mocks' order; a category added later comes last among those with the same SLA. No position column (owner, 2026-11-29, option (a)).
 - **Date:** 2026-11-29
+
+## Q-053 · What does DS-001 show when the area has no sesizare at all?
+- **Status:** open
+- **Blocks:** the empty state of DS-001 without filters (a database without sesizări)
+- **Who answers:** project owner
+- **Context:** The approved DS-001 mock draws only the empty state for filters without results ("Nicio sesizare pentru filtrele alese", "Șterge filtrele"). With the seed (D-027) the area always has sesizări, so today the app shows that same state when there are none (Bucata 6).
+
+## Q-054 · What does the app show at a path no view has?
+- **Status:** open
+- **Blocks:** unknown paths in the client (e.g. `/ceva`)
+- **Who answers:** project owner
+- **Context:** The registry names a route for each screen, but no screen for a path that is not one of them. Since Bucata 6 the client replaces such a path with the map (DS-001), without a message; DS-002 has its own "Negăsită" state for an id with no sesizare (Q-052). The real HTTP 404 comes with Bucata 17.

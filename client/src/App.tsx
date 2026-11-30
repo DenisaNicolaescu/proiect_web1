@@ -9,7 +9,7 @@ export function App() {
   const { pathname, search } = useLocation();
   const issue = /^\/issues\/([^/]+)\/?$/.exec(pathname);
   const known = pathname === '/' || issue !== null;
-  // A path no view has goes to the map (Q-053 asks what it should show)
+  // A path no view has goes to the map (Q-054 asks what it should show)
   useEffect(() => { if (!known) navigate('/', { replace: true }); }, [known]);
   return (
     <>
