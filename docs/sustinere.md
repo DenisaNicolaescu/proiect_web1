@@ -241,6 +241,8 @@ nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un
 - **Pe un Excel în română**, dublu-clic pe fișier pune totul într-o coloană. Se deschide așa: foaie nouă → **Date →
   Din text/CSV** (Data → From Text/CSV) → fișierul → la „Delimitator” alegi **Virgulă** → Încărcare. `lat` și `lon` au
   punct zecimal, deci Excel le poate citi ca text, dar valoarea e exactă; pentru hărți există GeoJSON-ul.
+- **Verificat în Excel** (30 noiembrie 2026, Windows în engleză, dublu-clic pe fișier): 14 coloane separate, categoriile
+  cu virgulă întregi, diacritice corecte, `lat` și `lon` ca numere, `termen` recunoscut ca dată.
 - `termen` e data termenului (`2026-12-02`), nu „Mai sunt N zile”, care s-ar învechi a doua zi.
 - Datele sunt ISO 8601 cu ora României și fusul ei: `2026-11-15T12:32:00+02:00` iarna, `+03:00` vara.
 - `status` e numele în română („Nouă”, „În lucru”).
