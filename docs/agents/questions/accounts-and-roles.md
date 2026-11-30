@@ -139,3 +139,10 @@
 - **Answer:** The entries of at least 8 characters of SecLists `10k-most-common` (MIT), compared without case, in a text file that only the server checks; the client checks the 8-character minimum (answer A1 of the Bucata 8 plan).
 - **Date:** 2026-11-30
 - **Recorded as:** D-041
+
+## Q-056 · How often can an unconfirmed account change its address?
+- **Status:** open
+- **Blocks:** a limit on `POST /api/auth/email` (DS-007 "Schimbă adresa")
+- **Who answers:** project owner
+- **Context:** Bucata 8. Each change sends a confirmation email to the new address (D-017). D-016 limits a resend to once every 60 seconds, and D-041 (4) limits registrations and reset requests per IP, but no rule limits the address change, so a signed-in, unconfirmed account can send one email per request to any address. Applying the 60-second resend would block someone who fixes a typo right after registering, and the mock has no state for it. Built without a limit, as nothing approved names one.
+- **Proposed answer:** _none yet_.

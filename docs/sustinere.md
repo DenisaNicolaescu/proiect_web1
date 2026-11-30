@@ -268,3 +268,52 @@ nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un
 npm test -w server -- test/export-format.test.ts test/export.test.ts
 ```
 
+## „Cum funcționează contul: parola, sesiunea, emailurile și limitele?”
+
+**Unde e codul:** `server/src/accounts/` (`routes.ts` — endpoint-urile `/api/auth`, `queries.ts` — SQL, `password.ts` — scrypt
+și lista de parole, `limits.ts` — limitele în memorie, `mail.ts` — emailurile), migrarea
+`server/migrations/1764626400000_sessions-and-tokens.sql`; în client `client/src/auth.ts`, `views/Auth.tsx` (DS-007),
+`views/PasswordReset.tsx` (DS-008).
+
+**Pe scurt:**
+- **Parola** se păstrează doar ca hash scrypt cu sare (D-035). Are cel puțin 8 caractere și nu e una dintre parolele
+  foarte des folosite (D-016, D-041 (1)): cele 2.087 de intrări de cel puțin 8 caractere din SecLists `10k-most-common`
+  (licență MIT), comparate fără majuscule. Lista e doar pe server; clientul verifică doar cele 8 caractere.
+- **Sesiunea** e un cookie `httpOnly`, `SameSite=Lax` (`Secure` pe https), cu un rând în tabelul `sessions` (D-031 (6)).
+  Durează 30 de zile de la intrare (D-041 (2)). În bază stă doar hash-ul SHA-256 al tokenului, nu tokenul: cine citește
+  baza nu poate intra în conturi. La fel pentru linkurile din emailuri.
+- **Linkurile:** confirmarea e valabilă 24 de ore, resetarea o oră; un link nou îl anulează pe cel vechi (un singur rând
+  pe cont și tip în `account_tokens`), iar un email se retrimite cel mult o dată la 60 de secunde (D-016). Resetarea
+  închide toate sesiunile contului (D-029).
+- **Limitele** (în memoria serverului, D-031 (7)): după 5 încercări greșite în 10 minute pe un email sau un IP, intrarea
+  în cont așteaptă 10 minute (D-016); cel mult 5 conturi noi și 5 cereri de resetare pe oră de pe un IP (D-041 (4)),
+  ca formularul să nu poată trimite emailuri în masă.
+- **Ce nu se află:** cererea de resetare răspunde la fel, fie că adresa are cont, fie că nu. La intrarea în cont, „email
+  greșit” și „parolă greșită” au același mesaj, iar pentru un email fără cont serverul rulează totuși scrypt pe un hash
+  fals, ca timpul de răspuns să nu arate dacă adresa are cont (D-041 (5)). Excepția aprobată: înregistrarea spune
+  „Există deja un cont cu adresa asta” (DS-007).
+- **Honeypot:** un câmp ascuns pe care un om nu-l vede; dacă e completat, răspunsul e o eroare generică și nu se creează
+  nimic (D-006, D-041 (3)).
+- **CSRF:** serverul primește doar JSON (`text/plain` e refuzat cu 415), iar cookie-ul e `SameSite=Lax`, deci un formular
+  de pe alt site nu poate trimite cereri cu sesiunea cuiva.
+- **Emailurile** sunt text simplu (D-026), trimise prin SMTP: local la Mailpit (http://127.0.0.1:8025), la deploy la
+  furnizorul ales (Q-044).
+
+**Testele** (`npm run db:up`, apoi `npm test`):
+
+| Ce dovedește | Testul |
+|---|---|
+| Parolele des folosite sunt refuzate, oricum ar fi scrise | `server/test/password.test.ts` · `the very common passwords…` |
+| Contul nou e cetățean neconfirmat, în cont, cu link de 24 de ore; cookie-ul are `HttpOnly`, `SameSite=Lax`, 30 de zile | `server/test/auth.test.ts` · `POST /api/auth/register…` |
+| Sesiunea și linkul sunt păstrate doar ca hash | `the session and the link are stored only as hashes` |
+| 5 încercări greșite → 10 minute de așteptare, pe email și pe IP | `after 5 wrong attempts…`, `5 wrong attempts from one IP…` |
+| Un email inexistent durează cam cât o parolă greșită (scrypt pe hash fals) | `an unknown email takes about as long…` |
+| 5 conturi noi / 5 cereri de resetare pe oră de pe un IP | `at most 5 in one hour from one IP…`, `at most 5 requests in one hour…` |
+| Linkul de 24 h / 1 h, un link nou îl anulează pe cel vechi, retrimiterea la 60 s | `email confirmation…`, `password reset…` |
+| Resetarea închide toate sesiunile | `the new password works, the old one not; every session…` |
+| Un formular `text/plain` de pe alt site e refuzat | `a cross-site form post (text/plain) is refused (CSRF)` |
+| Emailul ajunge în Mailpit, ca text simplu | `server/test/mail.test.ts` |
+
+**Verificat de mână** (30 noiembrie 2026): un cont nou pe serverul real, emailul citit din Mailpit, linkul deschis,
+contul confirmat.
+

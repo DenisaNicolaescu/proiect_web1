@@ -845,3 +845,19 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 - **Continuare (30 noiembrie 2026) — recenzia PR #7:**  
   - Trei sub-agenți în paralel (performanță, securitate, SEO și GEO): nicio problemă importantă. O observație de securitate: verificarea anti-formulă nu prindea un tab sau un CR la început, pe care OWASP le listează.
   - Am aprobat schimbarea lui D-040 (7) și am confirmat D-040. Rezultatul: tab și CR primesc și ele apostroful, cu un test întâi pentru fiecare.
+
+## Sesiunea 19 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  `/plan` și `/build` pentru Bucata 8: autentificarea (DS-007, DS-008, sesiuni, Mailpit) și limita de lungime pentru numele contului.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu șase întrebări pe care deciziile nu le lămureau: lista de parole foarte des folosite (Q-048), lungimea numelui, cât durează o sesiune, ce face serverul cu honeypot-ul, cum se capturează stările la care se ajunge doar tastând sau apăsând, și butonul „Intră în cont ca să raportezi” cât timp DS-003 nu există.
+  - O întrebare în timpul build-ului: un test din Bucata 5 verifica că „12345678” e o parolă bună, iar acum e una foarte des folosită.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am ales variantele recomandate: lista SecLists `10k-most-common` (intrările de cel puțin 8 caractere, doar pe server), numele între 2 și 50 de caractere (D-028), sesiunea de 30 de zile de la intrare, eroare generică pentru honeypot, pași (tastare, click) pentru capturi, și butonul ca în mock, care duce la hartă până la Bucata 9.
+  - Am adăugat două cerințe de securitate: cel mult 5 conturi noi și 5 cereri de resetare pe oră de pe un IP, ca formularul să nu trimită emailuri în masă; și scrypt pe un hash fals la intrarea cu un email inexistent, ca timpul de răspuns să nu arate dacă adresa are cont. Totul e D-041; am confirmat că D-038 („read-only”) privește API-ul sesizărilor, cu o notă despre `/api/auth`.
+  - Pentru test: exemplul de 8 caractere devine „sibiu-26”, iar un test nou verifică faptul că „12345678” e refuzată.
+  - Rezultatul: endpoint-urile `/api/auth` (înregistrare, intrare, ieșire, confirmare, schimbarea adresei, resetare), sesiunile și linkurile păstrate doar ca hash, emailurile prin SMTP (Mailpit), DS-007 și DS-008 copiate din mock-uri, antetul cu „Intră în cont” și „Ieși din cont”, mesajele „Bine ai revenit” și „Ai ieșit din cont.”, și capturi pentru fiecare stare. Q-056 (cât de des se poate schimba adresa unui cont neconfirmat) rămâne deschisă.
