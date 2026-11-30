@@ -939,3 +939,8 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am ales variantele recomandate: Q-060 (sub minimul D-028: „Titlul are cel puțin 5 caractere.”, „Descrierea are cel puțin 10 caractere.”, plus `maxLength`), Q-061 („Nu am putut afla locația ta. Atinge harta în locul problemei.”), Q-062 (refuzurile serverului cu mesajul lui, lângă câmpul lor).
   - Am aprobat două schimbări de aserțiuni: după intrarea în cont din DS-003, întoarcerea la `/report` (testul spunea „până la Bucata 9”), și `lat`, `lon` în răspunsul `GET /api/sesizari/duplicate`, pentru pinii duplicatelor de pe hartă.
   - Rezultatul: DS-001 arată „Nicio sesizare încă” și butonul „Raportează” pe telefon; antetul are „Raportează o problemă” pentru cetățean; DS-003 la `/report` (poza cu progres, GPS-ul din poză, pinul și strada după D-014, duplicatele, „Raportează anonim”, trimiterea, succesul, vizitatorul, contul neconfirmat, operatorul); 20 de stări DS-003 în `screens.config.ts`. Pe drum: textarea-ul avea fontul monospace și caseta „Verifică-ți emailul” strica grila pe desktop, în mock și în client; ambele reparate.
+- **Continuare (30 noiembrie 2026):**  
+  - Am păstrat textul pentru o încărcare de poză eșuată fără mesaj de la server (notă la Q-062).
+  - Am testat de mână raportarea, duplicatul și pinul în afara ariei.
+  - În BUILD-PLAN, la Bucata 17: bundle-ul a trecut de 500 kB (518 kB); de verificat împărțirea codului (lazy load pentru `/report`).
+  - Am cerut push și un PR spre `main`, fără merge.

@@ -55,3 +55,4 @@
 - **Context:** The server refuses a photo over 10 MB or of another type, too many uploads, an expired upload (D-042); the mock draws only the missing photo, the area, the street, a network error and the D-006 limit.
 - **Answer:** As for the accounts (PATTERN-015): the server's `message`; a photo error under the photo, as a field error; the others in the error box at the top. The client checks the 10 MB first, with the same text: „Poza are peste 10 MB.”
 - **Date:** 2026-11-30
+- **Note (2026-11-30):** An upload that fails without a message of the server (network, 500) shows „Nu am putut încărca poza. Verifică-ți conexiunea la internet și încearcă din nou.” under the photo, kept by the owner after the build.
