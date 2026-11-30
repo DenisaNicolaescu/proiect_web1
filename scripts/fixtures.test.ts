@@ -39,6 +39,10 @@ test('the states: empty, error, loading (no answer), long text', () => {
   expect(Math.max(...long.items.map(i => i.title.length))).toBeGreaterThan(100);
 });
 
+test('the area without any sesizare: the list and its total are empty (Q-053)', () => {
+  expect(json('/api/sesizari', 'nimic')!.json).toEqual({ total: 0, items: [] });
+});
+
 test('photos come from the mocks\' EXIF-free JPEGs', () => {
   const a = apiAnswer(new URL('/api/sesizari/9/photo/thumb', 'http://x'), 'date');
   expect(a && 'file' in a && a.file).toMatch(/mocks\/photos\/sesizare_09\.jpg$/);
