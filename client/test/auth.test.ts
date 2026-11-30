@@ -1,7 +1,9 @@
 // Bucata 8: where sign-in goes back to (PATTERN-004, A6 of the plan) and the checks the client makes before sending
 // (D-016, D-028: the same values as the server; the list of very common passwords stays on the server, D-041 (1)).
 import { expect, test } from 'vitest';
-import { loginHref, nameProblem, passwordProblem, returnTo, signedInToast } from '../src/auth.js';
+import { authHref, loginHref, nameProblem, passwordProblem, returnTo, signedInToast } from '../src/auth.js';
+import { showPwLabel } from '../src/components/AuthField.js';
+import { withoutParam } from '../src/router.js';
 
 test('back to the sesizare it was opened from, with its label', () => {
   expect(returnTo('?din=DS-002&id=9')).toEqual({ href: '/issues/9', label: 'Înapoi la sesizarea #9', query: '?din=DS-002&id=9' });
@@ -42,4 +44,21 @@ test('"Bine ai revenit" with the first name; an unconfirmed account also reads w
   expect(signedInToast({ name: 'Ana Popescu', confirmed: true })).toEqual({ title: 'Bine ai revenit, Ana!' });
   expect(signedInToast({ name: 'Ana Popescu', confirmed: false }))
     .toEqual({ title: 'Bine ai revenit, Ana!', text: 'Confirmă-ți emailul ca să poți raporta, vota și comenta.' });
+});
+
+test('"Creează cont" and "Intră în cont" are links that keep where sign-in goes back to (Q-059)', () => {
+  expect(authHref('register', '?din=DS-002&id=9')).toBe('/auth/register?din=DS-002&id=9');
+  expect(authHref('login', '?din=DS-001')).toBe('/auth/login?din=DS-001');
+});
+
+test('a used link is taken out of the address, and the rest of it stays (Q-057)', () => {
+  expect(withoutParam('?confirmare=abc', 'confirmare')).toBe('');
+  expect(withoutParam('?token=abc&din=DS-002&id=9', 'token')).toBe('?din=DS-002&id=9');
+  expect(withoutParam('?din=DS-001', 'token')).toBe('?din=DS-001');
+  expect(withoutParam('', 'token')).toBe('');
+});
+
+test('the password button is named after what it does now (Q-059)', () => {
+  expect(showPwLabel(false)).toBe('Arată parola');
+  expect(showPwLabel(true)).toBe('Ascunde parola');
 });
