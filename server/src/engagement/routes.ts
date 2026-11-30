@@ -78,6 +78,8 @@ export function engagementRoutes(app: FastifyInstance, { db, now }: { db: pg.Poo
       const [min, max] = TEXT_LIMITS.comment;
       if (text.length < min || text.length > max)
         return fail(reply, 400, 'invalid_text', text ? 'Comentariul are peste 1.000 de caractere.' : 'Scrie comentariul înainte să-l trimiți.');
+      // PostgreSQL cannot store a NUL character in text: refused here, not a 500 from the insert (review of PR #11)
+      if (text.includes('\0')) return fail(reply, 400, 'invalid_text', 'Comentariul conține un caracter nepermis.');
       if (!(await open(req.params.id, reply))) return reply;
       const comment = await q.insertComment(db, { sesizareId: req.params.id, userId: user.id, byOperator: user.role !== 'cetatean', text }, now());
       accepted = true;

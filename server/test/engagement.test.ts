@@ -194,6 +194,11 @@ describe('comments: POST /api/sesizari/:id/comments (Q-004, D-028, D-006)', () =
     expect(await rows('comments', 201)).toBe(1);
   });
 
+  test('a text with a NUL character is 400 invalid_text, not a 500 from the database (review of PR #11)', async () => {
+    expect((await comment(201, { text: 'Groapa\u0000 e tot acolo.' })).json()).toMatchObject({ statusCode: 400, code: 'invalid_text' });
+    expect(await rows('comments', 201)).toBe(0);
+  });
+
   test('a filled honeypot is 400 generic, and nothing is written (D-006)', async () => {
     expect((await comment(201, { text: 'Spam', website: 'http://x' })).json()).toMatchObject({ statusCode: 400, code: 'generic' });
     expect(await rows('comments', 201)).toBe(0);

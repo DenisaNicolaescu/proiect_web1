@@ -79,3 +79,10 @@
 - **Context:** Assumptions 1–3 of the Bucata 10 plan.
 - **Answer:** (1) Every comment, oldest first, without pagination; its day shown as in the mock ("16 nov 2026"), in `<time>`. (2) A vote that changes nothing (voting again, withdrawing again) answers 200 and does not count toward the 30 votes of D-006. (3) The comment form has the `website` honeypot of D-006, like the report form (owner, 2026-12-01).
 - **Date:** 2026-12-01
+
+## Q-068 · Are links in comments clickable, and with which rel?
+- **Status:** investigating
+- **Blocks:** the comment list of DS-002 (Bucata 10b)
+- **Who answers:** project owner
+- **Context:** Raised by the SEO review of PR #11 (2026-12-01). Comments are plain text in the JSON of `GET /api/sesizari/:id` (Q-066); nothing renders them yet. If the client turns a URL in a comment into a link, search engines read it as a link the site vouches for unless it carries `rel="ugc"`.
+- **Proposed answer:** A URL in a comment stays plain text, as in the DS-002 mock. If links are wanted, they get `rel="ugc nofollow noopener"` and open only `http:`/`https:` addresses.

@@ -23,7 +23,8 @@ export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool;
   app.get<{ Params: { id: number } }>('/api/sesizari/:id', {
     schema: { params: { type: 'object', properties: { id: ID }, required: ['id'] } },
   }, async (req, reply) => {
-    // The viewer's vote and follow depend on the session (Bucata 10): the answer is never cached publicly
+    // The viewer's vote and follow depend on the session (Bucata 10): no shared cache may keep the answer (review of PR #11)
+    reply.header('cache-control', 'private, no-store');
     const at = now(), user = await currentUser(db, req, at);
     return (await getSesizare(db, req.params.id, at, user?.id ?? null)) ?? reply.callNotFound();
   });

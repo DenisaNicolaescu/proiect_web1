@@ -28,11 +28,12 @@ const PHOTO_FAIL: Record<PhotoError['code'], [number, string]> = {
   unreadable: [400, 'Nu am putut citi poza.'],
 };
 
-/** The trimmed text, if its length is within D-028; null for an optional text left empty; undefined when it is wrong. */
+/** The trimmed text, if its length is within D-028; null for an optional text left empty; undefined when it is wrong.
+ * A NUL character is wrong too: PostgreSQL cannot store it in text, and it would end in a 500 (review of PR #11). */
 const text = (value: string | null | undefined, [min, max]: readonly [number, number]) => {
   const t = (value ?? '').trim();
   if (!t && min === 0) return null;
-  return t.length >= min && t.length <= max ? t : undefined;
+  return t.length >= min && t.length <= max && !t.includes('\0') ? t : undefined;
 };
 
 export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; now: () => Date }) {

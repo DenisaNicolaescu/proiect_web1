@@ -136,6 +136,10 @@ describe('GET /api/sesizari/:id (DS-002)', () => {
     for (const path of ['/api/sesizari', '/api/sesizari/101', '/api/sesizari/106']) expect((await get(path)).body).not.toContain('@');
   });
 
+  test('the detail depends on the session, so it is never stored by a shared cache (review of PR #11)', async () => {
+    expect((await get('/api/sesizari/101')).headers['cache-control']).toBe('private, no-store');
+  });
+
   test('a fuzionată sesizare still opens', async () => {
     expect((await get('/api/sesizari/105')).json()).toMatchObject({ id: 105, status: 'fuzionata', termen: null });
   });

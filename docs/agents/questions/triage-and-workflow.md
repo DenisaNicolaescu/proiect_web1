@@ -86,3 +86,10 @@
 - **Context:** D-024 counts the working days after a day. On the due day 0 working days are left after today, and on a Saturday after a Friday due day the sesizare is late by 0 working days; the mocks never show either case. Asked in the Bucata 6 plan (A3).
 - **Answer:** Today counts while it is a working day, so the due day shows "Mai este 1 zi lucrătoare"; from the day after the termen, "Termen depășit cu N zile lucrătoare" with N at least 1 (owner, 2026-11-30). Recorded as D-037.
 - **Date:** 2026-11-30
+
+## Q-067 · How does a merge keep out a vote, comment or follow that arrives while it runs?
+- **Status:** investigating
+- **Blocks:** the merge of DS-011 (Bucata 12), `server/src/engagement/routes.ts`
+- **Who answers:** project owner
+- **Context:** Raised by the security review of PR #11 (2026-12-01). The engagement routes check that a sesizare is not fuzionată (`open()`), then write in a separate statement, without a lock. No code merges sesizări yet, so it cannot happen today. Once Bucata 12 merges (D-005), a vote, comment or follow written between the check and the write could land on the secondary sesizare after its votes and comments were moved to the primary.
+- **Proposed answer:** The merge locks the secondary sesizare's row (`SELECT … FOR UPDATE`) in its transaction, and each engagement write re-checks the status under the same lock in its own transaction; a write that finds it fuzionată gets the 409 `merged` it gets today.
