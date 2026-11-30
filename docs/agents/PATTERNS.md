@@ -23,6 +23,7 @@
 - PATTERN-015 · A refused /api/auth request carries a `code`; the client picks the mock's text from it · candidate
 - PATTERN-016 · A one-time email link keeps its address, is checked before costly work, and leaves the URL once used · candidate
 - PATTERN-017 · An endpoint that takes a file checks who and how often before it reads the body · candidate
+- PATTERN-018 · A toggle is PUT to turn on and DELETE to turn off, idempotent, and a change that does nothing is not counted · candidate
 
 ---
 
@@ -176,3 +177,12 @@
 - **Example:** `server/src/reports/routes.ts` (`/api/uploads`, `/api/sesizari`), `server/src/accounts/limits.ts` (`allowed`, `reserve`)
 - **Why:** Bucata 9: a Vizitator or a spammer must not make the server buffer 10 MB before being refused; the CSRF rule of Bucata 8 stays true without a new dependency.
 - **Source:** session · confidence medium
+
+## PATTERN-018 · A toggle is PUT to turn on and DELETE to turn off, idempotent, and a change that does nothing is not counted
+- **Status:** candidate
+- **Use when:** A build part adds an action a person turns on and off (the vote and the follow of DS-002, Bucata 10)
+- **How:** `PUT /api/<thing>/:id/<action>` turns it on and `DELETE` turns it off, without a body (a cross-site `<form>` cannot send either, D-038). Who may do it is checked with `writer()` (`server/src/accounts/guards.ts`), which sends the refusal with its `code` (PATTERN-015). The row is written with the primary key and `ON CONFLICT DO NOTHING` / a `DELETE`, so two requests at once leave one row; the answer is the state after the request, the same for a repeat. A limit counts only a real change: the request first asks whether the state already matches (then answers without counting), then takes its place with `hourlyLimit.reserve` and gives it back when the write changed nothing (another request was first).
+- **Example:** `server/src/engagement/routes.ts` (`vote`, `follow`), `server/src/engagement/queries.ts` (`setRow`, `hasRow`)
+- **Why:** Q-016 and Q-066: a vote can be withdrawn and a double click must not flip it back or use up the D-006 limit.
+- **Source:** session · confidence medium
+

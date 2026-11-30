@@ -30,7 +30,8 @@ const DETAILS: SesizareDetail[] = parseField(readFileSync(FIELD_FILE, 'utf8'))
     const status: Status = 'noua';
     return { id: r.id, title: r.title, status, category: r.category, subcategory: r.subcategory, street: r.street, lat: r.lat, lon: r.lon,
       reportedAt: r.reportedAt.toISOString(), termen: termen(status, addWorkingDays(bucharestDay(r.reportedAt), sla), TODAY), votes: 1,
-      description: r.description, reper: r.reper, author: 'Denisa N.', photoWidth: 960, photoHeight: 1280 }; // the committed photos are 960 × 1280
+      description: r.description, reper: r.reper, author: 'Denisa N.', photoWidth: 960, photoHeight: 1280, // the committed photos are 960 × 1280
+      comments: [], viewer: null }; // the comments and the viewer per session come with Bucata 10b
   });
 
 const LONG: Partial<SesizareDetail>[] = [
@@ -105,7 +106,8 @@ function reportAnswer(path: string, url: URL, mode: ApiMode, { body }: ApiReques
   const sub = SUBCATEGORIES.find(s => s.id === r.subcategoryId)!, cat = CATEGORIES.find(c => c.id === sub.categoryId)!;
   const json: SesizareDetail = { id: 25, title: r.title, status: 'noua', category: cat.name, subcategory: sub.name, street: r.street, lat: r.lat, lon: r.lon,
     reportedAt: FIXED_NOW.toISOString(), termen: termen('noua', addWorkingDays(TODAY, cat.slaDays), TODAY), votes: 1, description: r.description,
-    reper: r.reper ?? null, author: r.anonymous ? null : 'Ana P.', photoWidth: 960, photoHeight: 1280 };
+    reper: r.reper ?? null, author: r.anonymous ? null : 'Ana P.', photoWidth: 960, photoHeight: 1280,
+    comments: [], viewer: { voted: true, following: true, author: true } }; // as the server answers the author (Bucata 10)
   return { status: 201, json };
 }
 

@@ -964,3 +964,18 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - după trimitere, tab-ul are titlul „Sesizarea #N a fost trimisă · Harta sesizărilor” (`sentTitle`);
     - `/report` are `noindex`; am extins Q-058 (aprobat de mine).
   - Am cerut commit și push, fără merge.
+
+---
+
+## Sesiunea 25 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Planul Bucății 10 (vot, comentarii, urmărire pe DS-002), apoi Bucata 10a (server, shared, teste) pe `feat/engagement-api`.
+
+- **Ce am primit (What I received):**  
+  - Un plan în două părți (10a server, 10b mock și client), cu o propunere de extindere a D-038 și patru întrebări: cum apar comentariile autorului unei sesizări anonime, cum apar operatorii în comentarii, textele lipsă din mock, împărțirea în două PR-uri.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am ales variantele recomandate: Q-063 („Cetățean anonim” pentru autorul unei sesizări anonime), Q-064 („Operator”, păstrat de la scriere), Q-065 (textele noi, desenate întâi în mock, în 10b), două PR-uri; am confirmat presupunerile ca Q-066 și am aprobat extinderea D-038.
+  - Rezultatul 10a: tabela `comments`; `PUT`/`DELETE /api/sesizari/:id/vote` și `/follow`, `POST /api/sesizari/:id/comments`; detaliul aduce comentariile și `viewer`; verificarea contului mutată în `server/src/accounts/guards.ts`, folosită și de raportare; 26 de teste noi în `server/test/engagement.test.ts`; PATTERN-018 (candidat).

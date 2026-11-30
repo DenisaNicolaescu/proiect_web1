@@ -1,8 +1,8 @@
 // The SQL of the public API (D-038). The lists never join `photos`: a card's thumbnail comes from its own endpoint, which
 // reads only the `thumb` column (review of PR #5). Dates the client sends are never used: the age filter is an enum (Q-011).
 // Votes count Cetățean accounts only: a vote kept from before a promotion to Operator or Admin does not count (D-022).
-import { bucharestDay, termen, type AgeFilter, type Category, type FilterStatus, type SesizareDetail, type SesizareList,
-  type SesizareListItem, type Status, type Subcategory } from '@proiect/shared';
+import { bucharestDay, termen, type AgeFilter, type Category, type Comment, type FilterStatus, type SesizareDetail, type SesizareList,
+  type SesizareListItem, type Status, type Subcategory, type Viewer } from '@proiect/shared';
 import type pg from 'pg';
 
 export type ListFilters = { categorie?: number; status?: FilterStatus[]; raportata?: AgeFilter };
@@ -41,16 +41,42 @@ export async function listSesizari(db: pg.Pool | pg.ClientBase, f: ListFilters, 
   return { total: count!.total, items: rows.map(r => item(r, today)) };
 }
 
+/** The name a comment shows (Q-063, Q-064): "Operator" for one written by an Operator or Admin, "Cetățean anonim" for the
+    author of an anonymous sesizare, otherwise the account's name; never the email. Needs `c` (comments), `s`, `u` (its user). */
+export const COMMENT_AUTHOR = `CASE WHEN c.by_operator THEN 'Operator' WHEN s.anonymous AND c.user_id = s.author_id THEN 'Cetățean anonim'
+    ELSE u.name END`;
+export type CommentRow = { id: number; author: string; text: string; created_at: Date };
+export const toComment = (r: CommentRow): Comment => ({ id: r.id, author: r.author, text: r.text, createdAt: r.created_at.toISOString() });
+
+/** DS-002: every comment, oldest first (Q-066). */
+export async function listComments(db: pg.Pool | pg.ClientBase, id: number): Promise<Comment[]> {
+  const { rows } = await db.query<CommentRow>(
+    `SELECT c.id, ${COMMENT_AUTHOR} AS author, c.text, c.created_at
+     FROM comments c JOIN sesizari s ON s.id = c.sesizare_id JOIN users u ON u.id = c.user_id
+     WHERE c.sesizare_id = $1 ORDER BY c.created_at, c.id`, [id]);
+  return rows.map(toComment);
+}
+
+/** What the signed-in account has done on a sesizare (Bucata 10); null for a Vizitator. */
+async function viewerOf(db: pg.Pool, id: number, userId: number | null): Promise<Viewer | null> {
+  if (userId === null) return null;
+  const { rows: [r] } = await db.query<Viewer>(
+    `SELECT EXISTS (SELECT 1 FROM votes WHERE sesizare_id = $1 AND user_id = $2) AS voted,
+       EXISTS (SELECT 1 FROM follows WHERE sesizare_id = $1 AND user_id = $2) AS following,
+       EXISTS (SELECT 1 FROM sesizari WHERE id = $1 AND author_id = $2) AS author`, [id, userId]);
+  return r!;
+}
+
 /** DS-002: the author's name, never the email; null for an anonymous sesizare (D-006, Q-018). The size of the large photo,
-    for <img>, without reading it (D-042 (9)). */
-export async function getSesizare(db: pg.Pool, id: number, now: Date): Promise<SesizareDetail | null> {
+    for <img>, without reading it (D-042 (9)). The comments, and what `userId` (the signed-in account, or null) has done. */
+export async function getSesizare(db: pg.Pool, id: number, now: Date, userId: number | null = null): Promise<SesizareDetail | null> {
   const { rows: [r] } = await db.query<Row & { description: string; reper: string | null; author: string | null;
     width: number | null; height: number | null }>(
     `${SELECT}, s.description, s.reper, CASE WHEN s.anonymous THEN NULL ELSE u.name END AS author, p.width, p.height
      ${FROM} JOIN users u ON u.id = s.author_id JOIN photos p ON p.id = s.photo_id WHERE s.id = $1`, [id]);
   if (!r) return null;
   return { ...item(r, bucharestDay(now)), description: r.description, reper: r.reper, author: r.author,
-    photoWidth: r.width, photoHeight: r.height };
+    photoWidth: r.width, photoHeight: r.height, comments: await listComments(db, id), viewer: await viewerOf(db, id, userId) };
 }
 
 /** One JPEG of a sesizare's photo (D-034), read through the sesizare (D-038): only the column asked for. */

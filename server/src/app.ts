@@ -4,6 +4,7 @@ import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify';
 import type pg from 'pg';
 import type { Mail } from './accounts/mail.js';
 import { authRoutes } from './accounts/routes.js';
+import { engagementRoutes } from './engagement/routes.js';
 import { exportRoutes } from './export/routes.js';
 import { reportRoutes } from './reports/routes.js';
 import { sesizariRoutes } from './sesizari/routes.js';
@@ -27,5 +28,6 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   exportRoutes(app, { db, now });
   authRoutes(app, { db, now, mail, appUrl });
   reportRoutes(app, { db, now });
+  engagementRoutes(app, { db, now });
   return app;
 }

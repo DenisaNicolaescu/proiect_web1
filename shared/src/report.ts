@@ -7,7 +7,7 @@ export const DUP_METRES = 50;
 export const DUP_HOURS = 30 * 24;
 
 /** D-028, counted in characters after trimming. */
-export const TEXT_LIMITS = { title: [5, 100], description: [10, 1000], reper: [0, 100] } as const;
+export const TEXT_LIMITS = { title: [5, 100], description: [10, 1000], reper: [0, 100], comment: [1, 1000] } as const;
 /** D-042 (7): the street is one of the 16 official names, at most 100 characters. */
 export const STREET_MAX = 100;
 
@@ -15,6 +15,10 @@ export type ReportErrorCode =
   | 'not_signed_in' | 'not_confirmed' | 'not_citizen' | 'too_many_requests' | 'generic'
   | 'too_large' | 'too_many_pixels' | 'unsupported_type' | 'unreadable'
   | 'invalid_text' | 'subcategory_invalid' | 'outside_area' | 'street_invalid' | 'street_not_at_pin' | 'upload_invalid';
+
+/** The `code` of a refused vote, follow or comment on DS-002 (Bucata 10): the client picks the mock's text from it. */
+export type EngagementErrorCode = 'not_signed_in' | 'not_confirmed' | 'not_citizen' | 'own_sesizare' | 'merged' | 'too_many_requests'
+  | 'invalid_text' | 'generic';
 
 /** POST /api/uploads: the preview is the thumbnail as a data URL (D-042 (5)); gps only suggests a location (D-033). */
 export interface UploadResult { id: number; preview: string; gps: { lat: number; lon: number } | null }
