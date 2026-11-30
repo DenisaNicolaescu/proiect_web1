@@ -32,7 +32,8 @@ export function termen(status: Status, dueOn: string, today: string): Termen {
 }
 
 const fmt = (n: number) => n.toLocaleString('ro-RO');
-const de = (n: number) => (n % 100 >= 20 || (n > 0 && n % 100 === 0) ? 'de ' : '');
+/** "de " before a noun from 20 on, and for a round hundred ("20 de voturi") */
+export const de = (n: number) => (n % 100 >= 20 || (n > 0 && n % 100 === 0) ? 'de ' : '');
 /** "1 vot", "19 voturi", "20 de voturi", "1.248 de voturi" */
 export const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${fmt(n)} ${de(n)}${many}`);
 export const zile = (n: number) => plural(n, 'zi lucrătoare', 'zile lucrătoare');
