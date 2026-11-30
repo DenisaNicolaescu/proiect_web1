@@ -43,3 +43,42 @@ test('photos come from the mocks\' EXIF-free JPEGs', () => {
   const a = apiAnswer(new URL('/api/sesizari/9/photo/thumb', 'http://x'), 'date');
   expect(a && 'file' in a && a.file).toMatch(/mocks\/photos\/sesizare_09\.jpg$/);
 });
+
+// Bucata 8: /api/auth in the screenshots. The answer follows what the state types (the email, the password, the token),
+// so every state of DS-007 and DS-008 is reached by its steps without a server (PATTERN-007).
+const auth = (path: string, init: { method?: string; body?: object; session?: 'vizitator' | 'cetatean' | 'neconfirmat' } = {}) =>
+  apiAnswer(new URL(path, 'http://x'), 'date', { method: init.method ?? 'POST', body: init.body ?? {}, session: init.session ?? 'vizitator' });
+
+test('GET /api/auth/me answers the session of the state', () => {
+  expect(auth('/api/auth/me', { method: 'GET' })).toEqual({ status: 200, json: { user: null } });
+  expect(auth('/api/auth/me', { method: 'GET', session: 'cetatean' })).toMatchObject({ json: { user: { name: 'Ana Popescu', confirmed: true } } });
+  expect(auth('/api/auth/me', { method: 'GET', session: 'neconfirmat' })).toMatchObject({ json: { user: { confirmed: false } } });
+});
+
+test('sign-in: a wrong password, too many attempts, a connection error, a request that never answers, or the account', () => {
+  expect(auth('/api/auth/login', { body: { email: 'gresit@exemplu.ro' } })).toMatchObject({ status: 401, json: { code: 'wrong_credentials' } });
+  expect(auth('/api/auth/login', { body: { email: 'blocat@exemplu.ro' } })).toMatchObject({ status: 429, json: { code: 'too_many_attempts' } });
+  expect(auth('/api/auth/login', { body: { email: 'eroare@exemplu.ro' } })).toMatchObject({ status: 500 });
+  expect(auth('/api/auth/login', { body: { email: 'incarcare@exemplu.ro' } })).toBeNull();
+  expect(auth('/api/auth/login', { body: { email: 'ana.popescu@exemplu.ro' } })).toMatchObject({ status: 200, json: { user: { confirmed: true } } });
+  expect(auth('/api/auth/login', { body: { email: 'neconfirmat@exemplu.ro' } })).toMatchObject({ status: 200, json: { user: { confirmed: false } } });
+});
+
+test('registration: an address already used, a very common password, or a new unconfirmed account with the address typed', () => {
+  expect(auth('/api/auth/register', { body: { email: 'folosit@exemplu.ro', password: 'parola-exemplu' } })).toMatchObject({ status: 409, json: { code: 'email_used' } });
+  expect(auth('/api/auth/register', { body: { email: 'a@exemplu.ro', password: '12345678' } })).toMatchObject({ status: 400, json: { code: 'password_common' } });
+  expect(auth('/api/auth/register', { body: { name: 'Ana Popescu', email: 'lung@exemplu.ro', password: 'parola-exemplu' } }))
+    .toMatchObject({ status: 201, json: { user: { email: 'lung@exemplu.ro', confirmed: false } } });
+});
+
+test('the links: a token that starts with "expirat" has expired; the others work', () => {
+  expect(auth('/api/auth/confirm', { body: { token: 'expirat' } })).toMatchObject({ status: 410 });
+  expect(auth('/api/auth/confirm', { body: { token: 'bun' } })).toMatchObject({ status: 200 });
+  expect(auth('/api/auth/reset/expirat', { method: 'GET' })).toMatchObject({ status: 410 });
+  expect(auth('/api/auth/reset/bun', { method: 'GET' })).toMatchObject({ status: 200, json: { email: 'ana.popescu@exemplu.ro' } });
+  expect(auth('/api/auth/reset', { body: { token: 'bun', password: '12345678' } })).toMatchObject({ status: 400, json: { code: 'password_common' } });
+  expect(auth('/api/auth/reset', { body: { token: 'bun', password: 'parola-noua' } })).toEqual({ status: 204 });
+  expect(auth('/api/auth/reset/request', { body: { email: 'ana.popescu@exemplu.ro' } })).toEqual({ status: 204 });
+  expect(auth('/api/auth/confirm/resend')).toEqual({ status: 204 });
+  expect(auth('/api/auth/email', { body: { email: 'ana.p@exemplu.ro' } })).toMatchObject({ status: 200, json: { user: { email: 'ana.p@exemplu.ro' } } });
+});
