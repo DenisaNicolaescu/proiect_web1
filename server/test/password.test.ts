@@ -18,6 +18,23 @@ describe('scrypt hash (D-035)', () => {
   test('a stored value that is not a scrypt hash never verifies', async () => {
     expect(await verifyPassword('parola-exemplu', 'parola-exemplu')).toBe(false);
   });
+
+  // Review of PR #5: a malformed or tampered hash gives false, never an error or a costly scrypt
+  test.each([
+    ['N not a number', (h: string[]) => { h[1] = 'abc'; }],
+    ['N not a power of two', (h: string[]) => { h[1] = '16000'; }],
+    ['N above 2^17', (h: string[]) => { h[1] = String(2 ** 20); }],
+    ['N of 1', (h: string[]) => { h[1] = '1'; }],
+    ['r above 16', (h: string[]) => { h[2] = '64'; }],
+    ['r of 0', (h: string[]) => { h[2] = '0'; }],
+    ['p above 4', (h: string[]) => { h[3] = '1000'; }],
+    ['p with decimals', (h: string[]) => { h[3] = '1.5'; }],
+    ['a missing hash', (h: string[]) => { h.length = 5; }],
+  ])('a stored hash with %s gives false', async (_, spoil) => {
+    const parts = (await hashPassword('parola-exemplu')).split('$');
+    spoil(parts);
+    await expect(verifyPassword('parola-exemplu', parts.join('$'))).resolves.toBe(false);
+  });
 });
 
 describe('the password rule (D-016)', () => {

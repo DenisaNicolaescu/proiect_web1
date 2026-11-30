@@ -1,7 +1,7 @@
 // Bucata 5: the seed of the 22 field sesizări (D-011, D-027, D-036) on the real PostGIS of D-023.
 // The originals (.heic, local only, D-010) are replaced by a temporary folder: empty, so the seed takes the committed EXIF-free
 // JPEGs, or with one photo made here with sharp and its GPS (PATTERN-009). The real run on the 22 originals is checked by hand.
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import exifr from 'exifr';
@@ -9,6 +9,7 @@ import pg from 'pg';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { verifyPassword } from '../src/accounts/password.js';
+import { FIELD_FILE } from '../src/seed/field.js';
 import { seedCredentials, seedDatabase } from '../src/seed/seed.js';
 
 const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL ?? '' });
@@ -125,6 +126,33 @@ describe('seedDatabase', () => {
     await expect(seedDatabase(client, { email: EMAIL, password: PASSWORD, originalsDir: dir })).rejects.toThrow(/#01.*10 m/);
     expect(await count('sesizari')).toBe(0);
     expect(await count('photos')).toBe(0);
+    expect((await client.query('SELECT 1 FROM users WHERE email = $1', [EMAIL])).rows).toHaveLength(0);
+  });
+
+  // Review of PR #5: the names and the pins are checked before the photos (about 60 s with the originals). The original of #01
+  // here is not a photo, so processing it first would fail with unsupported_type instead of the expected message.
+  const brokenField = (from: string, to: string) => {
+    const file = join(emptyDir(), 'Field.md');
+    const text = readFileSync(FIELD_FILE, 'utf8');
+    expect(text).toContain(from);
+    writeFileSync(file, text.replace(from, to));
+    return file;
+  };
+  const notAPhoto = () => {
+    const dir = emptyDir();
+    writeFileSync(join(dir, 'sesizare_01.heic'), 'nu e o poză');
+    return dir;
+  };
+
+  test.each([
+    ['a subcategory that does not exist', 'Subcategorie: Capac canalizare lipsă / defect', 'Subcategorie: Capac canalizare lipsa',
+      /#01.*Capac canalizare lipsa/],
+    ['a pin outside the area', 'Coordonate GPS: 45,81419° N, 24,13381° E', 'Coordonate GPS: 45,80419° N, 24,13381° E',
+      /#01.*în afara ariei/],
+  ])('%s stops the seed before any photo is processed, and writes nothing', async (_, from, to, message) => {
+    await expect(seedDatabase(client, { email: EMAIL, password: PASSWORD, originalsDir: notAPhoto(), fieldFile: brokenField(from, to) }))
+      .rejects.toThrow(message);
+    expect(await count('sesizari')).toBe(0);
     expect((await client.query('SELECT 1 FROM users WHERE email = $1', [EMAIL])).rows).toHaveLength(0);
   });
 
