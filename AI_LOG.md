@@ -902,3 +902,20 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am adăugat o cerință: serverul verifică și el regula de 10 m din D-014; strada trimisă trebuie să fie cea dedusă din pin, altfel un 400 cu cod propriu. E D-042 (7).
   - Am aprobat D-042 și extinderea lui D-038, am confirmat D-031 și pattern-urile folosite, și am cerut două PR-uri: 9a (server) și apoi 9b (client).
   - Rezultatul 9a: migrarea `1764799200000_uploads.sql`; `POST /api/uploads`, `POST /api/sesizari`, `GET /api/sesizari/duplicate`, `GET /api/subcategories`; străzile mutate în `shared/src/streets.ts`; `processPhoto` dă mărimea pozei mari; testele pe punctele de 0, 49,9, 50 și 50,1 m; `npm run measure` și `docs/masuratori.md` (la 10.000 de sesizări: aproximativ 0,8 ms cu indexul GIST, aproximativ 10,6 ms fără). PATTERN-017 (candidate).
+
+---
+
+## Sesiunea 22 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  O revizie a PR #9 făcută de trei sub-agenți în paralel, care doar raportează (performanță, securitate, SEO și GEO), comparată cu planul aprobat, apoi repararea celor trei probleme găsite pe `feat/report-api`, cu testele scrise întâi.
+
+- **Ce am primit (What I received):**  
+  - SEO și GEO: nicio problemă; PR-ul e doar pe server, titlurile, meta și `<h1>` țin de 9b.
+  - Performanță și securitate, aceleași două probleme plus una mică: limita de 5 sesizări în 10 minute putea fi depășită cu cereri trimise deodată (verificarea și numărarea erau separate de mai multe `await`); parserul `application/octet-stream` cu 10 MB era pe toată aplicația, deci și `/api/auth/*` și `POST /api/sesizari` citeau până la 10 MB; ștergerea pozelor vechi putea da 500 unui upload când o sesizare revendica exact atunci o poză de aproape 24 de ore.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am cerut reparațiile, cu teste întâi (toate trei au picat înainte de reparație): `hourlyLimit.reserve` ia locul înainte de primul `await` și îl dă înapoi dacă sesizarea e refuzată (test cu 7 cereri deodată: 5 sesizări, două 429); parserul și ruta `/api/uploads` stau într-un plugin separat, iar celelalte rute răspund 415 la un corp octet-stream și 413 la un JSON de peste 1 MB; `deleteOldUploads` folosește `FOR UPDATE SKIP LOCKED` și lasă curățenia pe data viitoare la eroarea 23503.
+  - D-042 (1), (4) și (8) descriu acum aceste reguli (linia Confirmed a căzut, entry-ul fiind modificat); PATTERN-017 (candidate) a fost actualizat.
+  - Am cerut commit și push, fără merge.
