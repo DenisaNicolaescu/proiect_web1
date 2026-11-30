@@ -340,3 +340,34 @@ npm test -w server -- test/export-format.test.ts test/export.test.ts
 **Verificat de mână** (30 noiembrie 2026): un cont nou pe serverul real, emailul citit din Mailpit, linkul deschis,
 contul confirmat.
 
+
+## „Cum găsești sesizările pe o rază de 50 m și cât costă interogarea la 10.000 de sesizări?”
+
+**Unde e codul:** `server/src/reports/queries.ts` (`DUPLICATE_SQL`), endpoint-ul `GET /api/sesizari/duplicate` din
+`server/src/reports/routes.ts`, măsurătoarea din `server/src/measure/` și rezultatul ei în `docs/masuratori.md`.
+
+**Pe scurt:**
+- Locul unei sesizări e o coloană `geography(Point, 4326)` cu un index GIST (`sesizari_location_idx`), deci distanțele ies în metri.
+- Interogarea (D-005, D-030): aceeași categorie principală, doar sesizări deschise (nouă, confirmată, în lucru), raportate în
+  ultimele 30 × 24 de ore, `ST_DWithin(locatie, pin, 50)` **și** `ST_Distance(locatie, pin) < 50`. `ST_DWithin` folosește
+  indexul și include exact 50 m; a doua condiție scoate exact 50 m, fiindcă brieful spune „sub 50 m”. Cele mai apropiate apar primele.
+- 30 de zile înseamnă 720 de ore, nu `interval '30 days'`, care într-un fus orar cu oră de vară ar ieși cu o oră mai mult sau mai puțin.
+- **Cât costă** (măsurat de `npm run measure`: 10.000 de sesizări generate în poligon, `EXPLAIN ANALYZE`): cu indexul GIST
+  aproximativ 0,8 ms (Bitmap Index Scan), fără index aproximativ 10,6 ms (Seq Scan pe toate rândurile). Numerele exacte și
+  planurile complete sunt în `docs/masuratori.md`.
+- Tot acolo: lista `GET /api/sesizari` (DS-001, fără paginare) are 2.736 KB de JSON la 10.000 de sesizări (374 KB cu gzip).
+
+**Testele** (`server/test/reports.test.ts`, pe PostGIS-ul real, D-023). Punctele sunt puse cu `ST_Project` la distanțe exacte:
+
+| Ce dovedește | Testul |
+|---|---|
+| 0 m și 49,9 m sunt duplicate, 50 m și 50,1 m nu | `the known points: 0 m and 49.9 m are duplicates…` |
+| Doar deschise, aceeași categorie principală, ultimele 30 × 24 de ore | `only open sesizări…`, `the same main category…`, `the last 30 × 24 hours…` |
+| Măsurătoarea scrie ambele planuri și nu lasă nimic în bază | `server/test/measure.test.ts` |
+
+**Comenzile:**
+
+```bash
+npm test -w server -- test/reports.test.ts test/measure.test.ts
+npm run measure                                             # rescrie docs/masuratori.md
+```

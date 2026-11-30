@@ -22,6 +22,7 @@
 - PATTERN-014 · A short message travels in history.state.toast and is shown by <Toast> · candidate
 - PATTERN-015 · A refused /api/auth request carries a `code`; the client picks the mock's text from it · candidate
 - PATTERN-016 · A one-time email link keeps its address, is checked before costly work, and leaves the URL once used · candidate
+- PATTERN-017 · An endpoint that takes a file checks who and how often before it reads the body · candidate
 
 ---
 
@@ -167,4 +168,12 @@
 - **How:** `issueToken` stores the address the link goes to; `tokenEmail` and `consumeToken` accept the link only while the account still has that address, so a change of address makes every old link useless (D-017). A route checks the link with a cheap lookup before anything slow (scrypt), counts a wrong link toward a per-IP limit, and uses the link up in the transaction that does the work. An email is sent without the reply waiting for it when the wait would tell which addresses have an account (D-016). The view takes the used token out of the address (`navigate(pathname + withoutParam(search, key), { replace: true })`), so Reload or Back does not show "expirat"; a view keyed by its search is keyed without the token.
 - **Example:** `server/src/accounts/queries.ts` (`issueToken`, `consumeToken`), `server/src/accounts/routes.ts` (`/api/auth/reset`, `/api/auth/reset/request`), `client/src/views/PasswordReset.tsx` (`save`), `client/src/App.tsx`
 - **Why:** The review of PR #8: an address change raced a confirmation, a reset link outlived an address change, any well-formed token ran scrypt, the reset request's time leaked which addresses have an account, and a reload after success said the link had expired (D-041 (7), Q-057).
+- **Source:** session · confidence medium
+
+## PATTERN-017 · An endpoint that takes a file checks who and how often before it reads the body
+- **Status:** candidate
+- **Use when:** A build part adds an endpoint that receives a photo or another large body (`POST /api/uploads`, later the resolution photo of DS-011)
+- **How:** The body is raw `application/octet-stream` (one `addContentTypeParser` with `bodyLimit`), never multipart or a form type (D-038). The route's `onRequest` hook checks the session, the confirmation and the role, and counts the limit (`hourlyLimit.allowed` on every key, then `hit`), so a refused request answers before its body is read; the route's `errorHandler` turns `FST_ERR_CTP_BODY_TOO_LARGE` into the endpoint's own `code`, and passes every other error on to the app (D-039). A limit that counts only what was accepted (D-042 (8)) asks `allowed` first and calls `hit` after the commit.
+- **Example:** `server/src/reports/routes.ts` (`/api/uploads`, `/api/sesizari`), `server/src/accounts/limits.ts` (`allowed`)
+- **Why:** Bucata 9: a Vizitator or a spammer must not make the server buffer 10 MB before being refused; the CSRF rule of Bucata 8 stays true without a new dependency.
 - **Source:** session · confidence medium

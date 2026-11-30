@@ -113,6 +113,9 @@ npm run build
 # Screenshot (Q-006): the views of client/screens.config.ts, light and dark, telefon and desktop,
 # to docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png; fails on a view without exactly one <h1>
 npm run screens
+# Measure (D-023): the 50 m query at 10,000 sesizări with and without the GIST index, and the weight of GET /api/sesizari,
+# on sesizari_test in a rolled-back transaction, to docs/masuratori.md
+npm run measure
 # Lint the ledger (on Windows: py instead of python3)
 python3 docs/agents/tools/ledger-lint.py
 # Test the mocks' working-days function and the DS-005 figures (mock only, not the app)
