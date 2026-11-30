@@ -46,7 +46,9 @@ try {
         let session: SessionMode = 'vizitator';
         await page.route('**/api/**', route => {
           const req = route.request();
-          const answer = apiAnswer(new URL(req.url()), mode, { method: req.method(), body: (req.postDataJSON() ?? {}) as Record<string, unknown>, session });
+          // a photo upload is a raw body, not JSON (D-042 (1))
+          const json = req.headers()['content-type']?.startsWith('application/json') ? req.postDataJSON() as Record<string, unknown> | null : null;
+          const answer = apiAnswer(new URL(req.url()), mode, { method: req.method(), body: json ?? {}, session });
           if (!answer) return; // the loading state: this request never gets an answer
           return 'file' in answer ? route.fulfill({ path: answer.file, contentType: 'image/jpeg' })
             : route.fulfill(answer.json === undefined ? { status: answer.status } : { status: answer.status, json: answer.json });
@@ -57,11 +59,13 @@ try {
           // An unanswered request keeps the network busy: the loading state waits for its message instead
           const pending = mode === 'incarcare' || !!state.steps?.length;
           await page.goto(new URL(state.path, base).href, { waitUntil: pending ? 'load' : 'networkidle' });
-          if (mode === 'incarcare') await page.getByRole('status').first().waitFor();
+          if (mode === 'incarcare' && !state.steps?.length) await page.getByRole('status').first().waitFor(); // with steps, the steps wait
           // A state reached by typing or clicking (Bucata 8): its steps, in order
           for (const step of state.steps ?? []) {
             if ('fill' in step) await page.locator(step.fill).fill(step.value);
             else if ('click' in step) await page.locator(step.click).first().click();
+            else if ('select' in step) await page.locator(step.select).first().selectOption({ label: step.label });
+            else if ('upload' in step) await page.locator(step.upload).first().setInputFiles(step.file);
             else await page.locator(step.wait).first().waitFor();
           }
           const h1 = await checkOneH1(page);

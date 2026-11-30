@@ -10,18 +10,30 @@ export interface ScreenState {
   /** what /api/** answers (scripts/fixtures.ts): the field sesizări (default), none for the filters, none at all, an error, never (loading), long texts */
   api?: 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
   /** who GET /api/auth/me says is signed in (scripts/fixtures.ts); default: a vizitator */
-  session?: 'vizitator' | 'cetatean' | 'neconfirmat';
+  session?: 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator';
   /** what is done on the page after it loads, in order, to reach a state a URL alone does not show (typing, a click).
       Playwright selectors; `wait` waits for its selector to be visible. The /api/auth answers follow what is typed (fixtures.ts). */
   steps?: Step[];
 }
 
-export type Step = { fill: string; value: string } | { click: string } | { wait: string };
+/** `select` picks an <option> by its text; `upload` gives a file to an <input type=file> (a path from the repo root, e.g. a mock
+    photo without EXIF). Bucata 9b. */
+export type Step = { fill: string; value: string } | { click: string } | { wait: string } | { select: string; label: string }
+  | { upload: string; file: string };
 
 export interface Screen {
   /** the DS- ID of docs/design/registry.yaml */
   id: string;
   states: [ScreenState, ...ScreenState[]];
+}
+
+// The steps of the report form (DS-003): a mock photo without EXIF; its pin from the fixtures' GPS; the fields of the mock's #25
+const photo: Step = { upload: '#f-photo-gallery', file: 'docs/design/mocks/photos/sesizare_13.jpg' };
+const pinFromPhoto: Step[] = [photo, { click: 'text=Folosește locația din poză' }, { wait: '#street-auto' }];
+function report(title: string): Step[] {
+  return [...pinFromPhoto, { select: '#f-cat', label: 'Salubritate' }, { select: '#f-sub', label: 'Coș de gunoi lipsă sau deteriorat' },
+    { fill: '#f-title', value: title }, { fill: '#f-desc', value: 'Coșul de gunoi de pe trotuar e rupt de la prindere și stă aplecat.' },
+    { fill: '#f-reper', value: 'pe trotuarul dinspre locul de joacă' }, { click: 'button[type=submit]' }];
 }
 
 export const screens: Screen[] = [
@@ -44,6 +56,37 @@ export const screens: Screen[] = [
     { name: 'eroare', path: '/issues/9', api: 'eroare' },
     { name: 'text lung', path: '/issues/17', api: 'lung' },
     { name: 'cetățean în cont', path: '/issues/9', session: 'cetatean' },
+  ] },
+  // DS-003 (Bucata 9b): the upload answers the GPS of the mock's duplicate pin (Strada Oslo); the report follows its title (fixtures.ts)
+  { id: 'DS-003', states: [
+    { name: 'formular gol', path: '/report', session: 'cetatean' },
+    { name: 'câmpuri goale', path: '/report', session: 'cetatean', steps: [{ click: 'button[type=submit]' }, { wait: '.msg-error' }] },
+    { name: 'încărcare poză', path: '/report', session: 'cetatean', api: 'incarcare', steps: [photo, { wait: '.progress' }] },
+    { name: 'GPS din poză', path: '/report', session: 'cetatean', steps: [photo, { wait: 'text=Am găsit locația din poză' }] },
+    { name: 'duplicat găsit', path: '/report', session: 'cetatean',
+      steps: [...pinFromPhoto, { select: '#f-cat', label: 'Străzi și iluminat' }, { wait: '.dup' }] },
+    { name: 'stradă scrisă de mână', path: '/report', session: 'cetatean',
+      steps: [...pinFromPhoto, { fill: '#f-street', value: 'str picasso' }, { click: '#f-reper' }, { wait: 'text=Atinge pe Strada Picasso locul exact' }] },
+    { name: 'stradă în afara ariei', path: '/report', session: 'cetatean',
+      steps: [...pinFromPhoto, { fill: '#f-street', value: 'str londra' }, { click: '#f-reper' }, { wait: '#e-street' }] },
+    { name: 'stradă negăsită', path: '/report', session: 'cetatean',
+      steps: [...pinFromPhoto, { fill: '#f-street', value: 'Strada Florilor' }, { click: '#f-reper' }, { wait: '#e-street' }] },
+    { name: 'titlu scurt', path: '/report', session: 'cetatean', steps: [...report('Gro'), { wait: '#e-title' }] },
+    { name: 'se trimite', path: '/report', session: 'cetatean', steps: [...report('incarcare: coș de gunoi rupt'), { wait: 'button[aria-busy=true]' }] },
+    { name: 'eroare', path: '/report', session: 'cetatean', steps: [...report('eroare: coș de gunoi rupt'), { wait: 'text=Nu am putut trimite sesizarea' }] },
+    { name: 'prea multe raportări', path: '/report', session: 'cetatean', steps: [...report('limita: coș de gunoi rupt'), { wait: 'text=Ai trimis prea multe sesizări' }] },
+    { name: 'succes', path: '/report', session: 'cetatean', steps: [...report('Coș de gunoi rupt pe trotuar'), { wait: 'text=a fost trimisă' }] },
+    { name: 'text lung', path: '/report', session: 'cetatean', steps: [...pinFromPhoto,
+      { select: '#f-cat', label: 'Trafic auto, semne de circulație și parcări' }, { select: '#f-sub', label: 'Semn de circulație lipsă sau deteriorat' },
+      { fill: '#f-title', value: 'Indicatorul „Cedează trecerea” de la ieșirea din parcarea blocurilor e îndoit la pământ și nu se mai vede deloc' },
+      { fill: '#f-desc', value: 'Indicatorul a fost lovit, probabil de o mașină care a manevrat în parcare, și acum stă îndoit aproape paralel cu solul, ascuns de tufișuri. Șoferii care ies din parcare nu mai știu că trebuie să cedeze trecerea.' },
+      { fill: '#f-reper', value: 'La ieșirea din parcarea blocurilor dinspre Strada Michelangelo, pe trotuarul de lângă gardul viu, chiar înainte de trecere' },
+      { click: '#f-anon' }] },
+    { name: 'vizitator', path: '/report' },
+    { name: 'cont neconfirmat', path: '/report', session: 'neconfirmat' },
+    { name: 'retrimis', path: '/report', session: 'neconfirmat', steps: [{ click: 'text=Retrimite emailul' }, { wait: '.msg-success' }] },
+    { name: 'operator', path: '/report', session: 'operator' },
+    { name: 'renunți la sesizare', path: '/report', session: 'cetatean', steps: [{ fill: '#f-title', value: 'Groapă' }, { click: 'text=Anulează' }, { wait: '[role=alertdialog]' }] },
   ] },
   { id: 'DS-007', states: [
     { name: 'intră în cont', path: '/auth/login?din=DS-002&id=9' },

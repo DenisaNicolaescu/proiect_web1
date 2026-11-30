@@ -1,6 +1,6 @@
 // DS-001 · Hartă și listă, read-only (Bucata 6), built from docs/design/mocks/DS-001.html. The filters live in the URL
 // (filters.ts); the header signs in and out (Bucata 8), with the short message over the map (Toast float, Q-028, Q-036);
-// "Raportează" stays hidden until its build part (Q-050). The export (Bucata 7, D-025) downloads every sesizare whatever the filters, so it shows in every state. Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
+// on a phone, "Raportează" (a Cetățean) or "Intră în cont ca să raportezi" (a Vizitator) floats over the map and the list (Bucata 9b, D-022). The export (Bucata 7, D-025) downloads every sesizare whatever the filters, so it shows in every state. Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import './MapList.css';
 import L from 'leaflet';
@@ -106,7 +106,7 @@ export function MapList({ search }: { search: string }) {
           </section>
         )}
         {map}
-        {view === 'map' && popup && <div className="bottom-stack over-map">{popup}</div>}
+        <div className={`bottom-stack${view === 'map' ? ' over-map' : ''}`}><ReportFab />{view === 'map' && popup}</div>
       </main>
       {sheet && <FilterSheet filters={filters} categories={categories} count={state === 'ok' ? items.length : 0} onChange={setFilters}
         onClose={() => { setSheet(false); document.getElementById('filters-btn')?.focus(); }} />}
@@ -214,6 +214,15 @@ function ListContent({ state, items, selected, filters, categories, back, onChan
     </div>
   );
   return <ul className="cards">{items.map(i => <Card key={i.id} item={i} current={selected === i.id} back={back} />)}</ul>;
+}
+
+// The phone's report button (the mock's fab): a Cetățean reports, a Vizitator signs in to report; none for a work account (D-022)
+function ReportFab() {
+  const session = useSession();
+  if (session.status !== 'ready' || (session.user && session.user.role !== 'cetatean')) return null;
+  return session.user
+    ? <Link className="btn btn-primary fab" href="/report"><Icon id="i-plus" size="lg" />Raportează</Link>
+    : <Link className="btn btn-primary fab" href={loginHref('DS-003')}><Icon id="i-login" />Intră în cont ca să raportezi</Link>;
 }
 
 // Q-053: the area has no sesizare at all and no filter is set. A Cetățean reports, a Vizitator signs in to report (PATTERN-004),

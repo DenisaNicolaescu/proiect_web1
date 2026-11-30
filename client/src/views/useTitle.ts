@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 
 // The neighbourhood stays in the map's title, as in index.html (review of PR #6)
 export const MAP_TITLE = 'Harta sesizărilor · Cartierul Tineretului';
+/** DS-003 */
+export const REPORT_TITLE = 'Raportează o problemă · Harta sesizărilor';
 /** DS-002: the sesizare's own title once it is loaded, so its tabs and links tell apart */
 export const detailTitle = (id: string, title?: string) => `${title ? `${title} · ` : ''}Sesizarea #${id} · Harta sesizărilor`;
 

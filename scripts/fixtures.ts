@@ -4,7 +4,8 @@
 // The "lung" state takes the long texts of docs/design/mocks/DS-001.html: example data, for the screenshot only, never seeded.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { addWorkingDays, bucharestDay, termen, type Category, type SesizareDetail, type SesizareList, type Status } from '@proiect/shared';
+import { DUP_METRES, addWorkingDays, bucharestDay, termen, type Category, type Duplicate, type NewReport, type SesizareDetail, type SesizareList, type Status,
+  type Subcategory } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
 export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
@@ -17,6 +18,10 @@ const MIGRATION = fileURLToPath(new URL('../server/migrations/1764453600000_refe
 const insert = readFileSync(MIGRATION, 'utf8').split('INSERT INTO categories (name, sla_days) VALUES')[1]!.split(';')[0]!;
 const CATEGORIES: Category[] = [...insert.matchAll(/\('([^']+)', (\d+)\)/g)].map((m, k) => ({ id: k + 1, name: m[1]!, slaDays: Number(m[2]) }))
   .sort((a, b) => a.slaDays - b.slaDays || a.id - b.id);
+
+// The subcategories, as the migration inserts them: ids in that order, each with its category (Bucata 9b)
+const SUBCATEGORIES: Subcategory[] = [...readFileSync(MIGRATION, 'utf8').split('INSERT INTO subcategories (category_id, name) VALUES')[1]!.split(';')[0]!
+  .matchAll(/name = '([^']+)'\), '([^']+)'\)/g)].map((m, k) => ({ id: k + 1, categoryId: CATEGORIES.find(c => c.name === m[1])!.id, name: m[2]! }));
 
 const DETAILS: SesizareDetail[] = parseField(readFileSync(FIELD_FILE, 'utf8'))
   .sort((a, b) => b.reportedAt.getTime() - a.reportedAt.getTime() || b.id - a.id)
@@ -42,7 +47,7 @@ export type Answer = { status: number; json?: unknown } | { file: string };
 
 // Bucata 8: /api/auth. The session of a state (screens.config.ts `session`), and answers that follow what the state types,
 // so the steps of a state reach it without a server: these emails, passwords and tokens are example values of the mocks.
-export type SessionMode = 'vizitator' | 'cetatean' | 'neconfirmat';
+export type SessionMode = 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator';
 export type ApiRequest = { method: string; body: Record<string, unknown>; session: SessionMode };
 const ANA = { id: 101, name: 'Ana Popescu', email: 'ana.popescu@exemplu.ro', role: 'cetatean', confirmed: true };
 const refuse = (status: number, code: string, message = '') => ({ status, json: { statusCode: status, code, message } });
@@ -51,7 +56,8 @@ function authAnswer(path: string, { method, body, session }: ApiRequest): Answer
   const email = String(body.email ?? ''), password = String(body.password ?? ''), token = String(body.token ?? '');
   if (email.startsWith('incarcare@') || token.startsWith('incarcare') || path === '/api/auth/reset/incarcare') return null;
   if (email.startsWith('eroare@')) return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
-  if (path === '/api/auth/me') return { status: 200, json: { user: session === 'vizitator' ? null : { ...ANA, confirmed: session === 'cetatean' } } };
+  if (path === '/api/auth/me') return { status: 200, json: { user: session === 'vizitator' ? null
+    : session === 'operator' ? { ...ANA, role: 'operator' } : { ...ANA, confirmed: session === 'cetatean' } } };
   if (path === '/api/auth/login') {
     if (email.startsWith('gresit@')) return refuse(401, 'wrong_credentials', 'Emailul sau parola nu se potrivesc.');
     if (email.startsWith('blocat@')) return refuse(429, 'too_many_attempts', 'Prea multe încercări. Încearcă din nou peste 10 minute.');
@@ -72,10 +78,43 @@ function authAnswer(path: string, { method, body, session }: ApiRequest): Answer
   return { status: 404, json: { statusCode: 404, error: 'Not Found' } };
 }
 
+// Bucata 9b: reporting on DS-003. The upload answers the preview of a field photo and, as the example GPS of the mock, its duplicate
+// pin on Strada Oslo; the report follows its title ("eroare…", "limita…", "incarcare…"), as the account forms follow the email.
+const DUP_PIN = { lat: 45.81445, lon: 24.13315 };
+const PREVIEW = `data:image/jpeg;base64,${readFileSync(`${MOCK_PHOTOS}sesizare_13.jpg`).toString('base64')}`;
+const metres = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+  const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r;
+  return Math.hypot(x, y) * 6371000;
+};
+
+function reportAnswer(path: string, url: URL, mode: ApiMode, { body }: ApiRequest): Answer | null {
+  if (path === '/api/uploads' && mode === 'incarcare') return null;
+  if (path === '/api/uploads') return { status: 201, json: { id: 1, preview: PREVIEW, gps: DUP_PIN } };
+  if (path === '/api/sesizari/duplicate') {
+    const p = { lat: Number(url.searchParams.get('lat')), lon: Number(url.searchParams.get('lon')) };
+    const cat = CATEGORIES.find(c => c.id === Number(url.searchParams.get('categorie')))?.name;
+    const items: Duplicate[] = DETAILS.filter(d => d.category === cat).map(d => ({ d, m: metres(p, d) })).filter(x => x.m < DUP_METRES)
+      .sort((a, b) => a.m - b.m).map(({ d, m }) => ({ id: d.id, title: d.title, status: d.status, subcategory: d.subcategory, street: d.street, distance: Math.round(m),
+      lat: d.lat, lon: d.lon }));
+    return { status: 200, json: { items } };
+  }
+  const r = body as unknown as NewReport;
+  if (r.title.startsWith('incarcare')) return null;
+  if (r.title.startsWith('eroare')) return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+  if (r.title.startsWith('limita')) return refuse(429, 'too_many_requests', 'Poți trimite cel mult 5 sesizări în 10 minute. Încearcă din nou peste câteva minute.');
+  const sub = SUBCATEGORIES.find(s => s.id === r.subcategoryId)!, cat = CATEGORIES.find(c => c.id === sub.categoryId)!;
+  const json: SesizareDetail = { id: 25, title: r.title, status: 'noua', category: cat.name, subcategory: sub.name, street: r.street, lat: r.lat, lon: r.lon,
+    reportedAt: FIXED_NOW.toISOString(), termen: termen('noua', addWorkingDays(TODAY, cat.slaDays), TODAY), votes: 1, description: r.description,
+    reper: r.reper ?? null, author: r.anonymous ? null : 'Ana P.', photoWidth: 960, photoHeight: 1280 };
+  return { status: 201, json };
+}
+
 /** The answer to one /api request, or null for "never answers" (the loading state). */
 export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: 'GET', body: {}, session: 'vizitator' }): Answer | null {
   const path = url.pathname;
   if (path === '/api/categories') return { status: 200, json: CATEGORIES };
+  if (path === '/api/subcategories') return { status: 200, json: SUBCATEGORIES };
+  if (path === '/api/uploads' || path === '/api/sesizari/duplicate' || (path === '/api/sesizari' && req.method === 'POST')) return reportAnswer(path, url, mode, req);
   // The session and the account forms do not follow the mode, so a view can load (or fail) while its header knows who is signed in
   if (path.startsWith('/api/auth/')) return authAnswer(path, req);
   if (mode === 'incarcare') return null;

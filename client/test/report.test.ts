@@ -80,7 +80,7 @@ test('a photo over 10 MB is refused before it is sent, with the server\'s text (
 });
 
 test('where a refusal shows: the photo\'s under the photo, the limit and the area in their own box, the rest at the top (Q-062)', () => {
-  expect(['too_large', 'too_many_pixels', 'unsupported_type', 'unreadable', 'upload_invalid'].map(refusalPlace)).toEqual(Array(5).fill('photo'));
+  expect((['too_large', 'too_many_pixels', 'unsupported_type', 'unreadable', 'upload_invalid'] as const).map(c => refusalPlace(c))).toEqual(Array(5).fill('photo'));
   expect(refusalPlace('too_many_requests')).toBe('limit');
   expect(refusalPlace('outside_area')).toBe('area');
   expect(refusalPlace('street_invalid')).toBe('street');

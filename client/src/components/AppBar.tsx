@@ -1,14 +1,14 @@
 // The app header of the mocks (shared.js → appbar), for a Vizitator or a signed-in account (Bucata 8). Links to views not
-// built yet stay hidden until their build part (Q-050): "Statistici" (Bucata 16), "Raportează o problemă" and "Sesizările
-// mele" (Buckets 9, 14), "Contul meu" (Bucata 14), "Triere" (Bucata 11), "Administrare" (Bucata 15). So a signed-in account
-// has "Hartă" and "Ieși din cont" (Q-036). While the session is being asked, the actions stay empty, so the header does not
+// built yet stay hidden until their build part (Q-050): "Statistici" (Bucata 16), "Sesizările mele" and "Contul meu"
+// (Bucata 14), "Triere" (Bucata 11), "Administrare" (Bucata 15). So a signed-in account has "Hartă" and "Ieși din cont" (Q-036);
+// on a desktop a Cetățean also has "Raportează o problemă" (Bucata 9b; D-022: not a work account). While the session is being asked, the actions stay empty, so the header does not
 // show "Intră în cont" to someone already signed in.
 import type { MouseEvent } from 'react';
 import { SIGNED_OUT, authCall, loginHref, setUser, useSession } from '../auth';
 import { Link, navigate } from '../router';
 import { Icon } from './Icon';
 
-type Current = 'DS-001' | 'DS-002' | 'DS-007' | 'DS-008';
+type Current = 'DS-001' | 'DS-002' | 'DS-003' | 'DS-007' | 'DS-008';
 
 /** `current`: the view, for aria-current and for where sign-in goes back to; `id`: the sesizare of DS-002. */
 export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; brandH1: boolean; current?: Current; id?: number }) {
@@ -64,13 +64,14 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
         <Link href="/" aria-current={cur('DS-001')}><Icon id="i-map" />Hartă</Link>
       </nav>
       <div className="actions">
-        {user ? (
+        {user ? (<>
+          {user.role === 'cetatean' && <Link className="btn btn-primary" href="/report"><Icon id="i-plus" />Raportează o problemă</Link>}
           <details className="menu-wrap">
             <summary className="avatar" aria-label="Contul meu"><Icon id="i-user" /></summary>
             <nav className="menu" aria-label="Contul meu" onClick={closeMenu}>{signOutItem}</nav>
           </details>
-        ) : user === null && !onAuth ? (
-          // A6 of the plan: as in the mock, back to reporting, which lands on the map until Bucata 9
+        </>) : user === null && !onAuth ? (
+          // As in the mock: after sign-in, back to reporting (PATTERN-004)
           <Link className="btn btn-primary" href={loginHref('DS-003')}><Icon id="i-login" />Intră în cont ca să raportezi</Link>
         ) : null}
       </div>

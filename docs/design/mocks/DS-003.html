@@ -230,7 +230,7 @@
         : 'Spune-ne ce ai găsit în Cartierul Tineretului. Toate câmpurile sunt obligatorii, în afară de „Raportează anonim”.';
       return `<div class="top">${backLink()}<h1 class="title">Raportează o problemă</h1><p class="hint">${sub}</p>
         ${F.prefilled && S.state !== 'success' && !blocked() && S.role !== 'vizitator' ? `<p class="hint">Câmpurile sunt completate cu date de exemplu ${EX}</p>` : ''}
-        ${leaveConfirm()}${banners()}</div>`;
+        ${leaveConfirm()}${banners()}${blocked() ? verifyBanner() : ''}</div>`;
     }
 
     /** Leaving a form with data asks first (DESIGN.md: destructive actions ask for confirmation). */
@@ -415,7 +415,7 @@
       const form = phone()
         ? `${photoPanel()}${locationPanel()}${detailsPanel()}${anonPanel()}${submitPanel()}`
         : `<div class="col">${photoPanel()}${detailsPanel()}${anonPanel()}${submitPanel()}</div><div class="col side">${locationPanel()}</div>`;
-      return `<div class="wrap">${heading()}${lock ? verifyBanner() : ''}
+      return `<div class="wrap">${heading()}
         <form class="${phone() ? 'col' : ''}" novalidate style="${phone() ? '' : 'display: contents'}" onsubmit="return false">
           ${lock ? `<fieldset disabled style="border: 0; display: contents">${form}</fieldset>` : form}</form></div>`;
     }

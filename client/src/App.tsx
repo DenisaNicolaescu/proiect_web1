@@ -1,21 +1,23 @@
 // The views built so far, by route (registry.yaml): DS-001 at /, DS-002 at /issues/:id, DS-007 at /auth/login and
-// /auth/register, DS-008 at /auth/reset-password. Each later build part adds its own.
+// /auth/register, DS-008 at /auth/reset-password, DS-003 at /report (Bucata 9b). Each later build part adds its own.
 import { useEffect } from 'react';
 import { IconSprite } from './components/Icon';
 import { issueParam, navigate, useLocation, withoutParam } from './router';
 import { Auth } from './views/Auth';
 import { MapList } from './views/MapList';
 import { PasswordReset } from './views/PasswordReset';
+import { Report } from './views/Report';
 import { SesizareDetail } from './views/SesizareDetail';
 
 const AUTH = /^\/auth\/(login|register)\/?$/;
 const RESET = /^\/auth\/reset-password\/?$/;
+const REPORT = /^\/report\/?$/;
 
 export function App() {
   const { pathname, search } = useLocation();
   const issue = issueParam(pathname);
-  const auth = AUTH.test(pathname), reset = RESET.test(pathname);
-  const known = pathname === '/' || issue !== null || auth || reset;
+  const auth = AUTH.test(pathname), reset = RESET.test(pathname), report = REPORT.test(pathname);
+  const known = pathname === '/' || issue !== null || auth || reset || report;
   // A path no view has goes to the map (Q-054 asks what it should show)
   useEffect(() => { if (!known) navigate('/', { replace: true }); }, [known]);
   return (
@@ -25,6 +27,7 @@ export function App() {
       {issue !== null ? <SesizareDetail key={issue} rawId={issue} />
         : auth ? <Auth pathname={pathname} search={search} />
         // keyed without ?token: taking the used link out of the address (Q-057) keeps "Parola ta e schimbată" on screen
+        : report ? <Report />
         : reset ? <PasswordReset key={withoutParam(search, 'token')} search={search} />
         : known ? <MapList search={search} /> : null}
     </>

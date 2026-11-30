@@ -97,7 +97,7 @@ body {
   font-family: var(--font-sans); font-size: var(--text-base); line-height: var(--lh-base);
   background: var(--color-bg); color: var(--color-text);
 }
-button, select, input { font: inherit; color: inherit; }
+button, select, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--color-primary); }
 :focus-visible { outline: calc(var(--space-1) / 2) solid var(--color-focus); outline-offset: calc(var(--space-1) / 2); }

@@ -1,0 +1,127 @@
+/* DS-003 only, from docs/design/mocks/DS-003.html (.is-phone / .is-desktop stand for the mock's frame sizes).
+   Scoped to the view's root (.ds-003), which also carries .is-phone or .is-desktop. */
+.ds-003 {
+    .page { flex: 1; min-height: 0; overflow-y: auto; }
+    .wrap { display: grid; gap: var(--space-6); padding: var(--space-4); }
+    &.is-desktop .wrap { grid-template-columns: minmax(0, 1fr) calc(var(--space-8) * 14); gap: var(--space-8);
+      align-items: start; padding: var(--space-6); max-width: calc(var(--space-8) * 36); margin: 0 auto; }
+    .col { display: grid; gap: var(--space-6); min-width: 0; align-content: start; }
+    .top { display: grid; gap: var(--space-3); }
+    &.is-desktop .top { grid-column: 1 / -1; }
+    &.is-desktop .side { position: sticky; top: 0; }
+    .back { justify-self: start; margin-left: calc(var(--space-3) * -1); }
+    h1.title { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+    .hint { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .hint .i { vertical-align: text-bottom; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+    /* Sections of the form: one panel per step */
+    .panel { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface);
+      border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); min-width: 0; }
+    .panel > legend { float: left; width: 100%; padding: 0; }
+    fieldset.panel { margin: 0; }
+    fieldset.panel > legend + * { clear: both; }
+    .step { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; }
+    .step-n { width: var(--space-8); height: var(--space-8); flex: none; border-radius: var(--radius-full); display: grid; place-items: center;
+      background: var(--color-primary-subtle); color: var(--color-primary); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 700; }
+
+    /* Fields: 44 px high at least, 16 px text (no zoom on focus on a phone) */
+    .field { display: grid; gap: var(--space-1); }
+    .field label, .label { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+    .input, .select, .textarea { width: 100%; min-height: var(--size-touch); padding: var(--space-2) var(--space-3);
+      border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text);
+      font-size: var(--text-base); line-height: var(--lh-base); }
+    .textarea { min-height: calc(var(--space-8) * 4); resize: vertical; }
+    [aria-invalid="true"] { border-color: var(--color-danger); }
+    .field-error { display: flex; gap: var(--space-1); align-items: flex-start; color: var(--color-danger); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
+    .field-error .i { margin-top: calc(var(--space-1) / 2); }
+    .two { display: grid; gap: var(--space-4); }
+    &.is-desktop .two { grid-template-columns: 1fr 1fr; }
+    .termen { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text); }
+    .termen .i { color: var(--color-text-muted); margin-top: calc(var(--space-1) / 2); }
+
+    /* Photo */
+    .photo-btns { display: grid; gap: var(--space-2); }
+    &.is-desktop .photo-btns { grid-template-columns: 1fr 1fr; }
+    .drop { display: grid; gap: var(--space-3); justify-items: center; text-align: center; padding: var(--space-6) var(--space-4);
+      border: 1px dashed var(--color-border-input); border-radius: var(--radius-lg); background: var(--color-surface-elevated); }
+    .drop .ico { width: calc(var(--space-8) + var(--space-4)); height: calc(var(--space-8) + var(--space-4)); border-radius: var(--radius-full);
+      background: var(--color-surface); color: var(--color-primary); display: grid; place-items: center; }
+    .drop[aria-invalid="true"] { border-color: var(--color-danger); }
+    .preview { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: center; }
+    .preview .thumb { width: calc(var(--space-8) * 3); height: calc(var(--space-8) * 3); }
+    .preview-body { display: grid; gap: var(--space-2); justify-items: start; min-width: 0; }
+    .progress { width: 100%; height: var(--space-2); border-radius: var(--radius-full); background: var(--color-surface-elevated); overflow: hidden;
+      border: 1px solid var(--color-border-input); }
+    .progress > span { display: block; height: 100%; background: var(--color-primary); }
+    .exif { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .exif .i { color: var(--color-success); margin-top: calc(var(--space-1) / 2); }
+
+    /* Location */
+    .map { position: relative; height: calc(var(--space-8) * 7); border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--color-border-input); }
+    &.is-desktop .map { height: calc(var(--space-8) * 13); }
+    .map-slot { position: absolute; inset: 0; }
+    .map-hint { position: absolute; left: var(--space-2); right: var(--space-2); bottom: var(--space-2); z-index: 1; pointer-events: none;
+      padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-text);
+      box-shadow: var(--shadow-md); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; text-align: center; }
+    .chip { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); min-height: calc(var(--lh-xs) + var(--space-2));
+      border-radius: var(--radius-sm); border: 1px solid currentColor; font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; }
+    .chip .i { width: var(--space-3); height: var(--space-3); stroke-width: 2.5; }
+    .chip-ok { color: var(--color-success); background: var(--color-success-bg); }
+    .chip-bad { color: var(--color-danger); background: var(--color-danger-bg); }
+    .coords { font-family: var(--font-mono); font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .pin-new { --sc: var(--color-primary); }
+    /* Zoom buttons: as in DS-001 (Leaflet's own are under 44 px) */
+    .mapctl { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; }
+    .ctl-stack { display: grid; background: var(--color-surface-elevated); border: 1px solid var(--color-border-input); border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md); overflow: hidden; }
+    .ctl-stack button { width: var(--size-touch); height: var(--size-touch); border: 0; background: transparent; display: grid; place-items: center; color: var(--color-text); }
+    .ctl-stack button + button { border-top: 1px solid var(--color-border-input); }
+    .ctl-stack button:hover { background: var(--color-surface); }
+    .msg-note .btns, .msg-error .btns, .msg-success .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+    /* Street suggestions (D-014): in the flow, under the field; every row is a 44 px target */
+    .sugs { list-style: none; border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--color-surface);
+      box-shadow: var(--shadow-md); overflow: hidden; }
+    .sugs li { min-height: var(--size-touch); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); cursor: pointer; }
+    .sugs li + li { border-top: 1px solid var(--color-border-subtle); }
+    .sugs li .i { color: var(--color-text-muted); }
+    .sugs li:hover, .sugs li[aria-selected="true"] { background: var(--color-primary-subtle); color: var(--color-primary); }
+
+    /* Duplicates */
+    .dups { list-style: none; display: grid; gap: var(--space-3); width: 100%; }
+    .dup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg);
+      background: var(--color-surface); border: 1px solid var(--color-border); }
+    .dup .thumb { width: calc(var(--space-8) + var(--space-6)); height: calc(var(--space-8) + var(--space-6)); }
+    .dup-body { display: grid; gap: var(--space-1); min-width: 0; }
+    .dup-title { font-weight: 600; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+    .dup .btn { grid-column: 1 / -1; }
+
+    /* Anonymous */
+    .check { display: grid; grid-template-columns: var(--size-touch) minmax(0, 1fr); gap: var(--space-2); align-items: start; cursor: pointer; }
+    .check input { width: var(--size-touch); height: var(--size-touch); margin: 0; accent-color: var(--color-primary); }
+    .check strong { display: block; padding-top: var(--space-2); }
+
+    /* Submit */
+    .submit { display: grid; gap: var(--space-3); }
+    .btn-block { width: 100%; }
+    &.is-desktop .submit .btns { display: flex; gap: var(--space-2); }
+    &.is-phone .submit .btns { display: grid; gap: var(--space-2); }
+    .err-list { padding-left: var(--space-4); display: grid; gap: var(--space-1); font-size: var(--text-sm); line-height: var(--lh-sm); }
+    /* Honeypot (D-006): out of sight and out of the accessibility tree; a person never fills it */
+    .hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+    /* Success */
+    .done { display: grid; gap: var(--space-6); padding: var(--space-4); max-width: calc(var(--space-8) * 20); margin: 0 auto; }
+    &.is-desktop .done { padding: var(--space-8) var(--space-6); }
+    .summary { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); }
+    .summary .thumb { width: calc(var(--space-8) * 2); height: calc(var(--space-8) * 2); }
+    .summary-body { display: grid; gap: var(--space-1); min-width: 0; justify-items: start; }
+    .summary-title { font-weight: 600; overflow-wrap: anywhere; }
+    .done .btns { display: grid; gap: var(--space-2); }
+    &.is-desktop .done .btns { display: flex; flex-wrap: wrap; }
+  
+
+    /* The file inputs behind "Fă o poză" and "Alege din galerie": the buttons open them (not in the mock, which has no file) */
+    .file-input { display: none; }
+}

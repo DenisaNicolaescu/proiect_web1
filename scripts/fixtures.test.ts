@@ -113,6 +113,10 @@ test('the duplicates near a pin: same category, strictly under 50 m, the nearest
   expect((json(`/api/sesizari/duplicate?lat=45.81445&lon=24.13315&categorie=${strazi === 1 ? 2 : 1}`)!.json as { items: unknown[] }).items).toEqual([]);
 });
 
+test('the upload never answers in the loading mode (the progress of the photo on DS-003)', () => {
+  expect(apiAnswer(new URL('/api/uploads', 'http://x'), 'incarcare', { method: 'POST', body: {}, session: 'cetatean' })).toBeNull();
+});
+
 test('a report: the new sesizare #25; a title starting with "eroare", "limita" or "incarcare" reaches the error, the D-006 limit or the sending state', () => {
   const body = { uploadId: 1, lat: 45.81445, lon: 24.13315, subcategoryId: 40, title: 'Groapă pe carosabil', description: 'Groapă adâncă pe carosabil.',
     street: 'Strada Oslo', reper: null, anonymous: false };
