@@ -25,7 +25,7 @@ const OSLO = { lat: 45.81445, lon: 24.13315 };
 const OUT = { lat: 45.818, lon: 24.129 };
 
 const reset = async () => {
-  await client.query('TRUNCATE votes, follows, sesizari, photos');
+  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
   await client.query("DELETE FROM users WHERE email LIKE '%@report.test'"); // sessions go with them (CASCADE)
 };
 let ana = '', ion = '', neconfirmat = '', operator = '', admin = '';
@@ -51,7 +51,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   now = START;
   app = buildServer({ db, now: () => new Date(now) });
-  await client.query('TRUNCATE votes, follows, sesizari, photos');
+  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
 });
 afterEach(async () => { await app.close(); });
 afterAll(async () => { await reset(); await client.end(); await db.end(); });
@@ -274,6 +274,9 @@ describe('POST /api/sesizari (DS-003, D-006, D-014, D-028, D-042)', () => {
     ['a description of 9 characters', { description: '123456789' }],
     ['a description of 1001 characters', { description: 'a'.repeat(1001) }],
     ['a reper of 101 characters', { reper: 'a'.repeat(101) }],
+    ['a title with a NUL character', { title: 'Groapă\u0000 mare' }],
+    ['a description with a NUL character', { description: 'Groapă mare\u0000 în asfalt.' }],
+    ['a reper with a NUL character', { reper: 'în fața\u0000 nr. 12' }],
   ])('%s is invalid_text (D-028)', async (_, over) => {
     expect((await report(over)).json()).toMatchObject({ statusCode: 400, code: 'invalid_text' });
   });

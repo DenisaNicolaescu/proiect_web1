@@ -15,7 +15,7 @@ const NOW = new Date('2026-11-25T10:00:00Z');
 const app = buildServer({ db, now: () => NOW });
 
 const reset = async () => {
-  await client.query('TRUNCATE votes, follows, sesizari, photos');
+  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
   await client.query("DELETE FROM users WHERE email LIKE '%@api.test'");
 };
 
@@ -134,6 +134,10 @@ describe('GET /api/sesizari/:id (DS-002)', () => {
   test('an anonymous sesizare has no author (D-006, Q-018); no response holds an email', async () => {
     expect((await get('/api/sesizari/106')).json()).toMatchObject({ author: null, reper: null });
     for (const path of ['/api/sesizari', '/api/sesizari/101', '/api/sesizari/106']) expect((await get(path)).body).not.toContain('@');
+  });
+
+  test('the detail depends on the session, so it is never stored by a shared cache (review of PR #11)', async () => {
+    expect((await get('/api/sesizari/101')).headers['cache-control']).toBe('private, no-store');
   });
 
   test('a fuzionată sesizare still opens', async () => {

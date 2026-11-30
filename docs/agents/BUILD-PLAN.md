@@ -16,7 +16,7 @@
 | 7 | Export CSV / GeoJSON (D-025, D-040) | gata (branch `feat/export`) |
 | 8 | Autentificare: DS-007, DS-008, sesiuni, Mailpit; limită de lungime pentru `users.name`, validată pe server și escapată la afișare (revizia PR #5) | gata (branch `feat/auth`) |
 | 9 | Raportare DS-003: `POST /uploads` (D-033) cu locul pozelor, duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări; limită în pixeli pentru HEIC la `POST /uploads` (`heic-decode` nu are una, observația din Bucata 4); `processPhoto` întoarce lățimea și înălțimea pozei mari, pentru `<img>` (revizia PR #4); listele nu citesc poza mare din `photos`; limită de lungime pentru `sesizari.street`, validare și escapare la afișare (revizia PR #5); măsurătoarea arată și cât cântărește `GET /api/sesizari` fără paginare la 10.000 de sesizări (riscul din planul Bucății 6); DS-001 fără nicio sesizare și fără filtre arată „Nicio sesizare încă” (Q-053, de desenat întâi în mock) — twist | 9a gata (PR #9: migrare, shared, server, măsurătoare); 9b gata (branch `feat/report-ui`: mock DS-001, DS-003 în client, capturi) |
-| 10 | Vot, comentarii, urmărire pe DS-002 | |
+| 10 | Vot, comentarii, urmărire pe DS-002 | 10a gata (branch `feat/engagement-api`: migrarea `comments`, endpointurile, teste); 10b: stările noi din mock-ul DS-002 (Q-065), apoi clientul |
 | 11 | Triaj: DS-004, DS-011, redeschidere; validarea limitează intervalul de date (vezi review PR #2); exportul completează `data_rezolvarii` din istoricul statusurilor (D-040 (8)) | |
 | 12 | Unire și desfacere DS-012, cu teste pe voturi; exportul completează `unita_cu` (D-040 (8)) — twist | |
 | 13 | Jobul de notificări (D-032), DS-014, dezabonare; jobul șterge și sesiunile și linkurile expirate (revizia PR #8: azi rândurile rămân după ce expiră) | |

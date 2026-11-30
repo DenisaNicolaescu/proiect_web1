@@ -62,10 +62,20 @@ export interface SesizareListItem {
   lat: number; lon: number; reportedAt: string; termen: Termen; votes: number;
 }
 export interface SesizareList { total: number; items: SesizareListItem[] }
+/** A comment on DS-002, text only (Q-004). author: the name, "Operator" (Q-064) or "Cetățean anonim" (Q-063); never an email. */
+export interface Comment { id: number; author: string; text: string; createdAt: string }
+/** What the signed-in account has done on a sesizare; null for a Vizitator. author: it reported it (Q-016). */
+export interface Viewer { voted: boolean; following: boolean; author: boolean }
 /** DS-002 (GET /api/sesizari/:id): author is null when the sesizare was reported anonymously (Q-018). */
 export interface SesizareDetail extends SesizareListItem {
   description: string; reper: string | null; author: string | null;
   /** the size of the large photo, for <img>; null for a photo stored before Bucata 9 (D-042 (9)) */
   photoWidth: number | null; photoHeight: number | null;
+  /** every comment, oldest first (Q-066) */
+  comments: Comment[];
+  viewer: Viewer | null;
 }
+/** The answers of PUT / DELETE /api/sesizari/:id/vote and /follow (Bucata 10) */
+export interface VoteResult { votes: number; voted: boolean }
+export interface FollowResult { following: boolean }
 export interface Category { id: number; name: string; slaDays: number }

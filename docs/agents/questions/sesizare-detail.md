@@ -47,3 +47,43 @@
 - **Context:** The approved DS-002 mock has loading and error states, but none for a sesizare that does not exist. Asked in the Bucata 6 plan (A4).
 - **Answer:** A "Negăsită" state is drawn in `docs/design/mocks/DS-002.html` first, confirmed, then built: h1 "Sesizarea #N", "Nu am găsit sesizarea #N", "Înapoi la hartă". The view sets the title "Sesizare negăsită" and `<meta name="robots" content="noindex">`; the real HTTP 404 comes when the server serves the client (Bucata 17) (owner, 2026-11-30).
 - **Date:** 2026-11-30
+
+## Q-063 · How are the author's comments shown on an anonymous sesizare?
+- **Status:** answered
+- **Blocks:** the comment author on DS-002, `GET /api/sesizari/:id`
+- **Who answers:** project owner
+- **Context:** Q-018: nobody sees the real author of an anonymous sesizare in the app; a comment under the author's name would show it. Asked in the Bucata 10 plan (A1).
+- **Answer:** On an anonymous sesizare, the comments of its author show "Cetățean anonim"; every other commenter shows their name (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-064 · How are Operators and Admins named in comments?
+- **Status:** answered
+- **Blocks:** the comment author on DS-002, the `comments` table
+- **Who answers:** project owner
+- **Context:** The DS-002 mock writes "Operator", without a name; a later change of role could rename old comments. Asked in the Bucata 10 plan (A2).
+- **Answer:** Both appear as "Operator". The label is stored when the comment is written, so the comments a Cetățean wrote before a promotion keep their name, and the other way round (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-065 · What does DS-002 show for a refusal or a failure the mock has no text for?
+- **Status:** answered
+- **Blocks:** the comment form and the actions panel of DS-002 (Bucata 10b)
+- **Who answers:** project owner
+- **Context:** The mock draws the empty comment and the vote limit only. Asked in the Bucata 10 plan (A3).
+- **Answer:** Drawn in `docs/design/mocks/DS-002.html` first and confirmed, then built: under the comment field „Comentariul are peste 1.000 de caractere.” and „Poți trimite cel mult 10 comentarii în 10 minute. Încearcă din nou peste câteva minute.”; a network or server failure, in the panel concerned: „Nu am putut salva. Verifică-ți conexiunea la internet și încearcă din nou.”, and the vote or follow stays as it was (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-066 · How are comments listed, and what does a repeated vote or a comment form need?
+- **Status:** answered
+- **Blocks:** `GET /api/sesizari/:id`, the vote limit, the comment form
+- **Who answers:** project owner
+- **Context:** Assumptions 1–3 of the Bucata 10 plan.
+- **Answer:** (1) Every comment, oldest first, without pagination; its day shown as in the mock ("16 nov 2026"), in `<time>`. (2) A vote that changes nothing (voting again, withdrawing again) answers 200 and does not count toward the 30 votes of D-006. (3) The comment form has the `website` honeypot of D-006, like the report form (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-068 · Are links in comments clickable, and with which rel?
+- **Status:** answered
+- **Blocks:** the comment list of DS-002 (Bucata 10b)
+- **Who answers:** project owner
+- **Context:** Raised by the SEO review of PR #11 (2026-12-01). Comments are plain text in the JSON of `GET /api/sesizari/:id` (Q-066); nothing renders them yet. If the client turns a URL in a comment into a link, search engines read it as a link the site vouches for unless it carries `rel="ugc"`.
+- **Answer:** A URL in a comment stays plain text, as in the DS-002 mock. If links are wanted, they get `rel="ugc nofollow noopener"` and open only `http:`/`https:` addresses (owner, 2026-12-01).
+- **Date:** 2026-12-01

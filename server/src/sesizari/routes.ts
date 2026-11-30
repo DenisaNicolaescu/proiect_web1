@@ -1,8 +1,10 @@
-// The read-only public API of DS-001 and DS-002 (D-038). Fastify validates every input with its schema: ids are whole
-// numbers from 1, the filters are fixed values only (no free date, review of PR #2), anything else is a 400.
+// The read-only public API of DS-001 and DS-002 (D-038); the detail adds what the signed-in account has done (Bucata 10).
+// Fastify validates every input with its schema: ids are whole numbers from 1, the filters are fixed values only (no free
+// date, review of PR #2), anything else is a 400.
 import { AGE_FILTERS, FILTER_STATUSES } from '@proiect/shared';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { currentUser } from '../accounts/routes.js';
 import { getPhoto, getSesizare, listCategories, listSesizari, listSubcategories, type ListFilters } from './queries.js';
 
 const ID = { type: 'integer', minimum: 1, maximum: 2147483647 } as const;
@@ -20,7 +22,12 @@ export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool;
 
   app.get<{ Params: { id: number } }>('/api/sesizari/:id', {
     schema: { params: { type: 'object', properties: { id: ID }, required: ['id'] } },
-  }, async (req, reply) => (await getSesizare(db, req.params.id, now())) ?? reply.callNotFound());
+  }, async (req, reply) => {
+    // The viewer's vote and follow depend on the session (Bucata 10): no shared cache may keep the answer (review of PR #11)
+    reply.header('cache-control', 'private, no-store');
+    const at = now(), user = await currentUser(db, req, at);
+    return (await getSesizare(db, req.params.id, at, user?.id ?? null)) ?? reply.callNotFound();
+  });
 
   app.get<{ Params: { id: number; size: 'thumb' | 'large' } }>('/api/sesizari/:id/photo/:size', {
     schema: { params: { type: 'object', properties: { id: ID, size: { type: 'string', enum: ['thumb', 'large'] } }, required: ['id', 'size'] } },

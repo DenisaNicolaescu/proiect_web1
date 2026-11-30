@@ -406,3 +406,39 @@ formularului fără vedere în `client/src/report.ts`, străzile și aria în `s
 npm test -w client -- test/report.test.ts test/filters.test.ts
 npm run screens
 ```
+
+## „Cum votezi, comentezi și urmărești o sesizare, și cum oprești spamul?”
+
+**Unde e codul:** `server/src/engagement/routes.ts` și `queries.ts` (Bucata 10a), verificarea contului în
+`server/src/accounts/guards.ts` (aceeași pentru raportare), comentariile și ce a făcut contul în `server/src/sesizari/queries.ts`
+(`getSesizare`, `listComments`), tabela `comments` în `server/migrations/1764885600000_comments.sql`.
+
+**Pe scurt:**
+- Vot: `PUT /api/sesizari/:id/vote` votează, `DELETE` retrage votul (Q-016); răspunsul are numărul nou. Urmărire: `PUT`/`DELETE …/follow`.
+  Fără corp: un `<form>` de pe alt site nu poate trimite `PUT` sau `DELETE` (CSRF, D-038).
+- Un vot e un rând `(sesizare, cont)` cu cheie primară: două cereri deodată fac un singur rând (`ON CONFLICT DO NOTHING`).
+  Numărul e `COUNT(DISTINCT user_id)` doar peste conturile de cetățean (D-005, D-022).
+- Votează și urmăresc doar cetățenii confirmați (D-017, D-022); autorul nu are buton de vot: raportarea e votul lui (Q-016).
+  Comentează și operatorul, și adminul, ca „Operator” (Q-064); autorul unei sesizări anonime comentează ca „Cetățean anonim” (Q-063).
+- O sesizare fuzionată nu primește vot, comentariu sau urmărire (409, Q-017); una rezolvată sau respinsă, da.
+- Anti-spam (D-006): 30 de voturi și 10 comentarii în 10 minute, pe cont și pe IP deodată. Retragerea votului intră în limită;
+  un vot care nu schimbă nimic nu intră (Q-066). Formularul de comentariu are câmpul-capcană `website`.
+- `GET /api/sesizari/:id` aduce și comentariile (de la cel mai vechi) și `viewer`: dacă ai votat, dacă urmărești, dacă e sesizarea ta.
+
+**Testele:**
+
+| Ce dovedește | Testul |
+|---|---|
+| Vot, retragere, vot repetat fără efect, autorul fără vot | `server/test/engagement.test.ts` (`vote: …`) |
+| 30 de voturi în 10 minute pe cont și pe IP, retragerile incluse | `server/test/engagement.test.ts` (`30 vote changes …`) |
+| Două voturi deodată fac un rând | `server/test/engagement.test.ts` (`two votes sent at once …`) |
+| Comentariu: lungimi, capcană, 10 în 10 minute, „Operator”, „Cetățean anonim” | `server/test/engagement.test.ts` (`comments: …`) |
+| Vizitator, cont neconfirmat, operator: ce nu pot face | `server/test/engagement.test.ts` |
+| Detaliul: `viewer`, comentariile în ordine, fără email | `server/test/engagement.test.ts` (`GET /api/sesizari/:id: …`) |
+
+**Comenzile:**
+
+```bash
+npm run db:up
+npm test -w server -- test/engagement.test.ts
+```

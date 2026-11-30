@@ -7,8 +7,8 @@ import { addWorkingDays, bucharestDay, PHOTO_MAX_BYTES, STREET_MAX, streetIndex,
 import type { FastifyError, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { hourlyLimit } from '../accounts/limits.js';
+import { fail as sendFail, limitKeys, writer } from '../accounts/guards.js';
 import { inTransaction } from '../accounts/queries.js';
-import { currentUser } from '../accounts/routes.js';
 import { STREETS_FILE } from '../db/geo.js';
 import { PhotoError, processPhoto } from '../photos/photo.js';
 import { getSesizare } from '../sesizari/queries.js';
@@ -19,10 +19,7 @@ const ID = { type: 'integer', minimum: 1, maximum: 2147483647 } as const;
 // D-014 (9): the street lines come from strazi.geojson, the only source; read once
 const streets = streetIndex(JSON.parse(readFileSync(STREETS_FILE, 'utf8')) as StreetCollection);
 
-const STATUS_TEXT: Record<number, string> = { 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 413: 'Payload Too Large',
-  415: 'Unsupported Media Type', 429: 'Too Many Requests' };
-const fail = (reply: FastifyReply, status: number, code: ReportErrorCode, message: string) =>
-  reply.code(status).send({ statusCode: status, error: STATUS_TEXT[status], code, message });
+const fail = (reply: FastifyReply, status: number, code: ReportErrorCode, message: string) => sendFail(reply, status, code, message);
 
 const PHOTO_FAIL: Record<PhotoError['code'], [number, string]> = {
   too_large: [413, 'Poza are peste 10 MB.'],
@@ -31,26 +28,22 @@ const PHOTO_FAIL: Record<PhotoError['code'], [number, string]> = {
   unreadable: [400, 'Nu am putut citi poza.'],
 };
 
-/** The trimmed text, if its length is within D-028; null for an optional text left empty; undefined when it is wrong. */
+/** The trimmed text, if its length is within D-028; null for an optional text left empty; undefined when it is wrong.
+ * A NUL character is wrong too: PostgreSQL cannot store it in text, and it would end in a 500 (review of PR #11). */
 const text = (value: string | null | undefined, [min, max]: readonly [number, number]) => {
   const t = (value ?? '').trim();
   if (!t && min === 0) return null;
-  return t.length >= min && t.length <= max ? t : undefined;
+  return t.length >= min && t.length <= max && !t.includes('\0') ? t : undefined;
 };
 
 export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; now: () => Date }) {
   // D-042 (3): 20 uploads in 10 minutes; D-006: 5 sesizări in 10 minutes. Per account and per IP at once (D-031 (7)).
   const uploads = hourlyLimit(now, 20, 10 * MIN), reports = hourlyLimit(now, 5, 10 * MIN);
-  const keys = (user: SessionUser, req: FastifyRequest) => [`user:${user.id}`, `ip:${req.ip}`];
+  const keys = limitKeys;
 
   /** A signed-in, confirmed Cetățean, or the reply already sent (D-017, D-022). */
-  const citizen = async (req: FastifyRequest, reply: FastifyReply) => {
-    const user = await currentUser(db, req, now());
-    if (!user) { await fail(reply, 401, 'not_signed_in', 'Intră în cont ca să raportezi.'); return null; }
-    if (!user.confirmed) { await fail(reply, 403, 'not_confirmed', 'Verifică-ți emailul ca să poți raporta.'); return null; }
-    if (user.role !== 'cetatean') { await fail(reply, 403, 'not_citizen', 'Ca să raportezi, folosește contul tău de cetățean.'); return null; }
-    return user;
-  };
+  const citizen = (req: FastifyRequest, reply: FastifyReply) => writer(db, req, reply, now(), { notSignedIn: 'Intră în cont ca să raportezi.',
+    notConfirmed: 'Verifică-ți emailul ca să poți raporta.', notCitizen: 'Ca să raportezi, folosește contul tău de cetățean.' });
 
   // D-038: the photo is the raw body, never a form type, which a cross-site <form> could send without a CORS check. The parser
   // and its 10 MB live in a plugin of their own with only this route, so every other route keeps Fastify's 1 MB (D-042 (1)).
@@ -128,7 +121,7 @@ export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
       });
       if (id === null) return fail(reply, 400, 'upload_invalid', 'Poza nu mai e disponibilă. Încarc-o din nou.');
       accepted = true;
-      return reply.code(201).send(await getSesizare(db, id, at));
+      return reply.code(201).send(await getSesizare(db, id, at, user.id));
     } finally {
       if (!accepted) giveBack();
     }
