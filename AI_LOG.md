@@ -819,7 +819,7 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - markerii se construiesc doar când se schimbă lista, toți odată (`addLayers`); la o selecție se schimbă doar iconițele a doi pini;
     - voturile se numără doar de la conturile cu rol cetățean, cu test pentru un cont promovat la operator;
     - id-ul din `/issues/:id` se decodează fără să arunce (`issueParam`); un escape stricat arată „Sesizare negăsită”;
-    - serverul are un handler de erori: vizitatorul primește un 500 generic, eroarea reală se scrie în log (doar erorile, fără liniile cererilor, care ar conține IP-urile vizitatorilor); propunerea de decizie e în raportul sesiunii, de aprobat;
+    - serverul are un handler de erori: vizitatorul primește un 500 generic, eroarea reală se scrie în log (doar erorile, fără liniile cererilor, care ar conține IP-urile vizitatorilor); aprobat ca D-039;
     - detaliul nu mai poate arăta o clipă sesizarea anterioară: view-ul pornește de la zero pentru fiecare id;
     - titlul detaliului conține titlul sesizării, titlul hărții păstrează „Cartierul Tineretului”;
     - datele sunt în `<time datetime>`, conținutul fiecărui view în `<main>` (PATTERN-013, `candidate`).

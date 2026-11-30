@@ -13,7 +13,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-// Only errors: the request lines would log the visitors' IP addresses
+// Only errors (D-039): the request lines would log the visitors' IP addresses
 const app = buildServer({ db, logger: { level: 'error' } });
 app.addHook('onClose', () => db.end());
 app.listen({ port, host: '127.0.0.1' }).then(

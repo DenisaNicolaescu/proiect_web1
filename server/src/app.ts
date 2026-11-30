@@ -1,5 +1,5 @@
 // The Fastify app, without listening, so tests use inject() with the test database and a fixed clock.
-// A server error (5xx) reaches the visitor only as a generic 500; the real error goes to the log (review of PR #6).
+// A server error (5xx) reaches the visitor only as a generic 500; the real error goes to the log (D-039).
 import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify';
 import type pg from 'pg';
 import { sesizariRoutes } from './sesizari/routes.js';

@@ -71,3 +71,13 @@
 - **Rejected:** Serving photos by photo id; caching photos for a year as immutable.
 - **Evidence:** User approval of D-038 and of the one-day cache (2026-11-30); D-033; D-034; Q-011.
 - **Source:** interview · confidence high
+
+## D-039 · A server error reaches the visitor only as a generic 500; the server logs errors only
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** A server error (5xx) reaches the visitor only as a generic 500: `{"statusCode":500,"error":"Internal Server Error","message":"A apărut o eroare pe server."}`. The real error goes to the server log. Client errors (4xx, validation) keep Fastify's answer. The server logs errors only (level `error`), never the request lines, which carry the visitors' IP addresses.
+- **Why:** Review of PR #6: with the logger off and no error handler, a database failure sent the raw pg message (e.g. `connect ECONNREFUSED 127.0.0.1:5432`) to any visitor and logged nothing.
+- **Rejected:** Fastify's default error answer, which carries the error's message; logging every request line.
+- **Evidence:** User approval of the D-039 proposal, including the error-only log without the visitors' IPs (2026-11-30); `server/src/app.ts`, `server/src/index.ts`, `server/test/app.test.ts`.
+- **Source:** interview · confidence high

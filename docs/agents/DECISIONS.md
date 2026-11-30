@@ -36,6 +36,7 @@
 - D-033 · A photo is uploaded first, then the sesizare refers to it
 - D-034 · The photos are stored in PostgreSQL
 - D-038 · The public API is read-only under /api, and photos are served only through their sesizare
+- D-039 · A server error reaches the visitor only as a generic 500; the server logs errors only
 
 ### [Statistics and security](decisions/statistics-and-security.md)
 - D-016 · Public statistics definitions and account security values
