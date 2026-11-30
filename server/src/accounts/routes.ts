@@ -1,6 +1,6 @@
 // The account endpoints of DS-007 and DS-008 under /api/auth (Bucata 8). They write, unlike the public API of the sesizări
 // (D-038 note). Sessions: an httpOnly cookie and a row in Postgres (D-031 (6)), 30 days (D-041 (2)). Limits in memory
-// (D-031 (7)): sign-in (D-016), registration and reset requests per IP (D-041 (4)). A refused request carries a `code`
+// (D-031 (7)): sign-in (D-016), registration and reset requests per IP (D-041 (4)), wrong reset links per IP (D-041 (7)). A refused request carries a `code`
 // (@proiect/shared AuthErrorCode), from which the client picks the message of its mock.
 import { randomBytes } from 'node:crypto';
 import type { AuthErrorCode } from '@proiect/shared';
@@ -48,6 +48,8 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
   const resetLink = (token: string) => `${appUrl}/auth/reset-password?token=${token}`;
 
   const signIn = signInLimit(now);
+  // D-041 (7): 5 wrong reset links in 10 minutes from one IP, then 10 minutes of waiting, like sign-in (D-016)
+  const wrongResetLinks = signInLimit(now);
   const registrations = hourlyLimit(now, 5), resetRequests = hourlyLimit(now, 5), addressChanges = hourlyLimit(now, 5);
   // D-041 (5): an unknown email still runs scrypt, on this hash of a random password, so the time says nothing
   const dummyHash = hashPassword(randomBytes(16).toString('hex'));
@@ -71,7 +73,7 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
       const id = await createAccount(db, { ...req.body, role: 'cetatean', confirmed: false });
       user = await q.userById(db, id);
     } catch (err) { return accountFail(reply, err); }
-    const token = await q.issueToken(db, user.id, 'confirm', now(), CONFIRM_MS);
+    const token = await q.issueToken(db, user.id, user.email, 'confirm', now(), CONFIRM_MS);
     // The account exists: a failed email is logged and the person resends it from "Verifică-ți emailul"
     await mail(confirmationEmail({ to: user.email, name: user.name, link: confirmLink(token!) })).catch(err => req.log.error({ err }, 'confirmation email failed'));
     setCookie(reply, await q.createSession(db, user.id, now(), SESSION_MS));
@@ -102,9 +104,10 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
   });
 
   app.post<{ Body: { token: string } }>('/api/auth/confirm', { schema: body({ token: TOKEN }) }, async (req, reply) => {
-    const userId = await q.consumeToken(db, 'confirm', req.body.token, now());
-    if (userId === undefined) return fail(reply, 410, 'link_expired', 'Linkul de confirmare a expirat.');
-    await q.confirmEmail(db, userId, now());
+    // D-017: the link confirms only the address it went to; an address changed meanwhile (even while this runs) is not
+    const link = await q.consumeToken(db, 'confirm', req.body.token, now());
+    const done = link && (await q.confirmEmail(db, link.userId, link.email, now())).rowCount;
+    if (!done) return fail(reply, 410, 'link_expired', 'Linkul de confirmare a expirat.');
     return { confirmed: true };
   });
 
@@ -119,13 +122,14 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
   app.post('/api/auth/confirm/resend', async (req, reply) => {
     const user = await unconfirmed(req, reply);
     if (!user) return reply;
-    const token = await q.issueToken(db, user.id, 'confirm', now(), CONFIRM_MS, RESEND_GAP_MS);
+    const token = await q.issueToken(db, user.id, user.email, 'confirm', now(), CONFIRM_MS, RESEND_GAP_MS);
     if (!token) return fail(reply, 429, 'too_soon', 'Poți retrimite emailul peste 60 de secunde.');
     await mail(confirmationEmail({ to: user.email, name: user.name, link: confirmLink(token) }));
     return reply.code(204).send();
   });
 
-  // D-017: an unconfirmed account changes its address; the old link stops working and the old address is free again.
+  // D-017: an unconfirmed account changes its address; the old links (confirmation and reset) stop working and the old
+  // address is free again.
   // D-041 (6): like registration, 60 seconds between links and 5 changes per hour per IP (each one sends an email).
   app.post<{ Body: { email: string } }>('/api/auth/email', { schema: body({ email: EMAIL }) }, async (req, reply) => {
     const user = await unconfirmed(req, reply);
@@ -137,7 +141,7 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
       if (!addressChanges.hit(req.ip)) return fail(reply, 429, 'too_many_requests', 'Prea multe schimbări de adresă de pe această conexiune. Încearcă din nou peste o oră.');
       token = await q.inTransaction(db, async (c) => {
         await q.changeEmail(c, user.id, email);
-        const t = await q.issueToken(c, user.id, 'confirm', now(), CONFIRM_MS, RESEND_GAP_MS);
+        const t = await q.issueToken(c, user.id, email, 'confirm', now(), CONFIRM_MS, RESEND_GAP_MS);
         if (!t) throw TOO_SOON; // rolls the address change back
         return t;
       });
@@ -150,14 +154,15 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
     return { user: await q.userById(db, user.id) };
   });
 
-  // D-016: the same answer whether or not the address has an account; within 60 seconds of the last link nothing is sent
+  // D-016: the same answer whether or not the address has an account; within 60 seconds of the last link nothing is sent.
+  // The answer does not wait for the email: the SMTP time would tell which addresses have an account.
   app.post<{ Body: { email: string } }>('/api/auth/reset/request', { schema: body({ email: EMAIL }) }, async (req, reply) => {
     if (!resetRequests.hit(req.ip)) return fail(reply, 429, 'too_many_requests', 'Prea multe cereri de pe această conexiune. Încearcă din nou peste o oră.');
     const email = normalEmail(req.body.email);
     const userId = await q.userIdByEmail(db, email);
-    const token = userId === undefined ? null : await q.issueToken(db, userId, 'reset', now(), RESET_MS, RESEND_GAP_MS);
+    const token = userId === undefined ? null : await q.issueToken(db, userId, email, 'reset', now(), RESET_MS, RESEND_GAP_MS);
     // A failed email is only logged: a 500 only for the addresses with an account would tell which have one
-    if (token) await mail(resetEmail({ to: email, link: resetLink(token) })).catch(err => req.log.error({ err }, 'reset email failed'));
+    if (token) void mail(resetEmail({ to: email, link: resetLink(token) })).catch(err => req.log.error({ err }, 'reset email failed'));
     return reply.code(204).send();
   });
 
@@ -169,16 +174,22 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
   });
 
   // D-029: the reset ends every session of the account. A weak password leaves the link usable.
+  // D-041 (7): the link is checked before scrypt runs, and wrong links are limited per IP.
   app.post<{ Body: { token: string; password: string } }>('/api/auth/reset', { schema: body({ token: TOKEN, password: PASSWORD }) }, async (req, reply) => {
+    const keys = [`ip:${req.ip}`];
+    if (wrongResetLinks.blocked(keys)) return fail(reply, 429, 'too_many_attempts', 'Prea multe încercări. Încearcă din nou peste 10 minute.');
     try { checkPassword(req.body.password); } catch (err) { return accountFail(reply, err); }
+    const expired = () => { wrongResetLinks.fail(keys); return fail(reply, 410, 'link_expired', 'Linkul a expirat.'); };
+    if (!await q.tokenEmail(db, 'reset', req.body.token, now())) return expired();
     const hash = await hashPassword(req.body.password);
+    // The link is used up only now: it may have been used or cancelled while scrypt ran
     const done = await q.inTransaction(db, async (c) => {
-      const userId = await q.consumeToken(c, 'reset', req.body.token, now());
-      if (userId === undefined) return false;
-      await q.setPassword(c, userId, hash);
+      const link = await q.consumeToken(c, 'reset', req.body.token, now());
+      if (!link) return false;
+      await q.setPassword(c, link.userId, hash);
       return true;
     });
-    if (!done) return fail(reply, 410, 'link_expired', 'Linkul a expirat.');
+    if (!done) return expired();
     clearCookie(reply);
     return reply.code(204).send();
   });

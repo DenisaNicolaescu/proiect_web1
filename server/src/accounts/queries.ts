@@ -49,37 +49,44 @@ export async function sessionUser(db: Db, token: string, now: Date): Promise<Ses
 export const deleteSession = (db: Db, token: string) => db.query('DELETE FROM sessions WHERE token_hash = $1', [hashToken(token)]);
 
 /** D-016: a new link of its kind replaces the old one, which stops working. With `minGapMs`, no new link is made while the
-    last one is younger than that (the 60-second resend): then null. */
-export async function issueToken(db: Db, userId: number, kind: TokenKind, now: Date, lifetimeMs: number, minGapMs = 0): Promise<string | null> {
+    last one is younger than that (the 60-second resend): then null. The link keeps the address it goes to (D-017). */
+export async function issueToken(db: Db, userId: number, email: string, kind: TokenKind, now: Date, lifetimeMs: number, minGapMs = 0): Promise<string | null> {
   const { token, hash } = newToken();
   const { rowCount } = await db.query(
-    `INSERT INTO account_tokens (user_id, kind, token_hash, created_at, expires_at) VALUES ($1, $2, $3, $4, $5)
-     ON CONFLICT (user_id, kind) DO UPDATE SET token_hash = EXCLUDED.token_hash, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at
-     WHERE account_tokens.created_at <= $6`,
-    [userId, kind, hash, now, new Date(now.getTime() + lifetimeMs), new Date(now.getTime() - minGapMs)]);
+    `INSERT INTO account_tokens (user_id, kind, token_hash, email, created_at, expires_at) VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (user_id, kind) DO UPDATE SET token_hash = EXCLUDED.token_hash, email = EXCLUDED.email, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at
+     WHERE account_tokens.created_at <= $7`,
+    [userId, kind, hash, email, now, new Date(now.getTime() + lifetimeMs), new Date(now.getTime() - minGapMs)]);
   return rowCount ? token : null;
 }
 
-/** The account of a link still valid, without using it up (the page of DS-008 shows its address first). */
+// A link works only while it is unexpired and its account still has the address it was sent to (D-017)
+const LIVE = 't.token_hash = $1 AND t.kind = $2 AND t.expires_at > $3 AND u.id = t.user_id AND u.email = t.email';
+
+/** The account of a link still valid, without using it up (the page of DS-008 shows its address first, D-041 (7) checks
+    the link before hashing). */
 export async function tokenEmail(db: Db, kind: TokenKind, token: string, now: Date): Promise<string | undefined> {
   const { rows: [r] } = await db.query<{ email: string }>(
-    `SELECT u.email FROM account_tokens t JOIN users u ON u.id = t.user_id WHERE t.token_hash = $1 AND t.kind = $2 AND t.expires_at > $3`,
-    [hashToken(token), kind, now]);
+    `SELECT u.email FROM account_tokens t, users u WHERE ${LIVE}`, [hashToken(token), kind, now]);
   return r?.email;
 }
 
-/** Uses a link up: its account, or undefined when it is unknown, cancelled or expired. */
-export async function consumeToken(db: Db, kind: TokenKind, token: string, now: Date): Promise<number | undefined> {
-  const { rows: [r] } = await db.query<{ user_id: number }>(
-    'DELETE FROM account_tokens WHERE token_hash = $1 AND kind = $2 AND expires_at > $3 RETURNING user_id', [hashToken(token), kind, now]);
-  return r?.user_id;
+/** Uses a link up: its account and the address it was sent to, or undefined when it is unknown, cancelled or expired. */
+export async function consumeToken(db: Db, kind: TokenKind, token: string, now: Date): Promise<{ userId: number; email: string } | undefined> {
+  const { rows: [r] } = await db.query<{ user_id: number; email: string }>(
+    `DELETE FROM account_tokens t USING users u WHERE ${LIVE} RETURNING t.user_id, t.email`, [hashToken(token), kind, now]);
+  return r && { userId: r.user_id, email: r.email };
 }
 
-export const confirmEmail = (db: Db, userId: number, now: Date) =>
-  db.query('UPDATE users SET email_confirmed_at = $2 WHERE id = $1 AND email_confirmed_at IS NULL', [userId, now]);
+/** D-017: confirms the account only while it still has `email`, the address the link went to. */
+export const confirmEmail = (db: Db, userId: number, email: string, now: Date) =>
+  db.query('UPDATE users SET email_confirmed_at = $3 WHERE id = $1 AND email = $2 AND email_confirmed_at IS NULL', [userId, email, now]);
 
-export const changeEmail = (db: Db, userId: number, email: string) =>
-  db.query('UPDATE users SET email = $2 WHERE id = $1 AND email_confirmed_at IS NULL', [userId, email]);
+/** D-017: the address of an unconfirmed account changes, and the reset link sent to the old address stops working. */
+export async function changeEmail(db: Db, userId: number, email: string): Promise<void> {
+  await db.query('UPDATE users SET email = $2 WHERE id = $1 AND email_confirmed_at IS NULL', [userId, email]);
+  await db.query("DELETE FROM account_tokens WHERE user_id = $1 AND kind = 'reset'", [userId]);
+}
 
 /** D-029: the new password ends every session of the account. */
 export async function setPassword(db: Db, userId: number, passwordHash: string): Promise<void> {
