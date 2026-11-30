@@ -4,7 +4,7 @@ import { FIXED_NOW, apiAnswer } from './fixtures.js';
 
 const json = (path: string, mode: Parameters<typeof apiAnswer>[1] = 'date') => {
   const a = apiAnswer(new URL(path, 'http://x'), mode);
-  return a && 'json' in a ? a : null;
+  return a && 'status' in a ? a as { status: number; json: unknown } : null;
 };
 
 test('the list holds the 22 sesizări of Field.md, newest first, nouă, with the author\'s vote', () => {
@@ -47,7 +47,7 @@ test('photos come from the mocks\' EXIF-free JPEGs', () => {
 // Bucata 8: /api/auth in the screenshots. The answer follows what the state types (the email, the password, the token),
 // so every state of DS-007 and DS-008 is reached by its steps without a server (PATTERN-007).
 const auth = (path: string, init: { method?: string; body?: object; session?: 'vizitator' | 'cetatean' | 'neconfirmat' } = {}) =>
-  apiAnswer(new URL(path, 'http://x'), 'date', { method: init.method ?? 'POST', body: init.body ?? {}, session: init.session ?? 'vizitator' });
+  apiAnswer(new URL(path, 'http://x'), 'date', { method: init.method ?? 'POST', body: (init.body ?? {}) as Record<string, unknown>, session: init.session ?? 'vizitator' });
 
 test('GET /api/auth/me answers the session of the state', () => {
   expect(auth('/api/auth/me', { method: 'GET' })).toEqual({ status: 200, json: { user: null } });

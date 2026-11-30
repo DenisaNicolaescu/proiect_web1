@@ -1,5 +1,6 @@
-// A router for the two views of Bucata 6 (registry routes / and /issues/:id): the History API and one hook, no dependency.
+// A router for the views (registry routes: / and /issues/:id, Bucata 6; /auth/*, Bucata 8): the History API and one hook, no dependency.
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+import type { ToastMessage } from './auth';
 
 const listeners = new Set<() => void>();
 const subscribe = (fn: () => void) => {
@@ -16,11 +17,19 @@ export function issueParam(pathname: string): string | null {
   try { return decodeURIComponent(m[1]!); } catch { return ''; }
 }
 
-/** Goes to `href` in the app. `state.back` is where "Înapoi la hartă" leads (the map with its filters); replace keeps no history entry. */
-export function navigate(href: string, { replace = false, back }: { replace?: boolean; back?: string } = {}) {
-  const state = back ? { back } : null;
+/** Goes to `href` in the app. `state.back` is where "Înapoi la hartă" leads (the map with its filters); `state.toast` is a short
+    message the next view shows once (Bucata 8: "Bine ai revenit", "Ai ieșit din cont."); replace keeps no history entry. */
+export function navigate(href: string, { replace = false, back, toast }: { replace?: boolean; back?: string; toast?: ToastMessage } = {}) {
+  const state = back || toast ? { ...(back ? { back } : {}), ...(toast ? { toast } : {}) } : null;
   if (replace) history.replaceState(state, '', href); else history.pushState(state, '', href);
   if (!replace) window.scrollTo(0, 0);
+  listeners.forEach(fn => fn());
+}
+
+/** history.state, kept in step with navigate and replaceHistoryState (the short message of Toast lives there). */
+export const useHistoryState = <T,>() => useSyncExternalStore(subscribe, () => history.state as T | null);
+export function replaceHistoryState(state: unknown) {
+  history.replaceState(state, '');
   listeners.forEach(fn => fn());
 }
 
