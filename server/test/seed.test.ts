@@ -102,6 +102,13 @@ describe('seedDatabase', () => {
     }
   });
 
+  test('each photo row keeps its owner, the seed account, and the size of its large photo (D-042 (1), (9))', async () => {
+    await seedDatabase(client, { email: EMAIL, password: PASSWORD, originalsDir: emptyDir() });
+    const { rows } = await client.query(
+      'SELECT DISTINCT p.uploaded_by = s.author_id AS owner, p.width, p.height FROM sesizari s JOIN photos p ON p.id = s.photo_id');
+    expect(rows).toEqual([{ owner: true, width: 960, height: 1280 }]);
+  });
+
   test('the first sesizare reported in the app is #25 (D-036 (1))', async () => {
     await seedDatabase(client, { email: EMAIL, password: PASSWORD, originalsDir: emptyDir() });
     await client.query('BEGIN');
