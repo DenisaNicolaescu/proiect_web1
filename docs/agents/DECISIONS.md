@@ -23,6 +23,7 @@
 - D-025 · The CSV and GeoJSON export holds every sesizare, without its author
 - D-027 · The seed: 22 sesizări nouă by the owner's Cetățean account, and the first Admin from a command
 - D-036 · The seed keeps the Field.md numbers, and how it reads Field.md
+- D-040 · The formats inside the export
 
 ### [Reporting](decisions/reporting.md)
 - D-014 · The street is a text field with suggestions, checked against the area's streets

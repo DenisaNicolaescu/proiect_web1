@@ -61,3 +61,13 @@
 - **Rejected:** New ids from 1; a lenient parser of the uncorrected Field.md; a data file copied from `seed.js`; the street text "Intesrectia Strada Orhideelor cu Strada Lisabona"; a combined street "Strada Orhideelor / Strada Lisabona", which is not a real street for a filter or a structured-data address (SEO & GEO review of PR #5); the first street of the pair instead of the nearest one.
 - **Evidence:** Answers A1, A2 and A4 of the Bucata 5 plan and the confirmed assumptions (2026-11-30); user approval of the change of (3) with the nearest street (2026-11-30): #9 Lisabona 6.3 m / Orhideelor 6.5 m, #12 Klagenfurt 2.9 m / Oslo 3.6 m; Field.md; `docs/design/mocks/seed.js`; `server/test/field.test.ts`.
 - **Source:** interview · confidence high
+
+## D-040 · The formats inside the export
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** Extends D-025. (1) The export is `GET /api/export.csv` and `GET /api/export.geojson`, downloaded as `sesizari-<YYYY-MM-DD>.csv` / `.geojson` (today's Bucharest day). (2) Rows in id order. (3) `termen` is the due date (`due_on`, YYYY-MM-DD). (4) `data_raportarii` and `data_rezolvarii` are ISO 8601 with the Europe/Bucharest offset (`2026-11-15T12:32:00+02:00`, `+03:00` in summer). (5) `status` is the Romanian name of D-015 ("Nouă", "În lucru", "Fuzionată"). (6) `lat` and `lon` as stored, with a decimal point. (7) The CSV: separator `;`, CRLF line ends, a field quoted when it holds `;`, `"`, a CR or an LF (inner `"` doubled); a field that starts with `=`, `+`, `-` or `@` gets a leading apostrophe, so Excel never runs it as a formula. (8) An empty value is empty in the CSV and `null` in the GeoJSON; `data_rezolvarii` and `unita_cu` stay empty until the status history (Bucata 11) and the merges (Bucata 12) exist.
+- **Why:** A due date does not go stale the day after the download; `;` opens in columns in Romanian Excel; the offset keeps local time unambiguous; the apostrophe follows OWASP's advice on CSV injection, as titles are typed by citizens.
+- **Rejected:** `termen` as days left or as the text people see; comma separator; dates in UTC or without a zone; status codes; exact values for fields starting with a formula character.
+- **Evidence:** User answers in the Bucata 7 plan and approval of D-040 with assumptions A1–A4 and G1 (2026-11-30); Q-055; [brief.md](../../brief.md).
+- **Source:** interview · confidence high
