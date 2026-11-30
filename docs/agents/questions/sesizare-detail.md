@@ -25,6 +25,7 @@
 
 ## Q-017 · Which actions stay on a rezolvată, respinsă or fuzionată sesizare?
 - **Status:** answered
+- **Confirmed:** 2026-12-01
 - **Blocks:** the actions panel and comments of DS-002 for closed and merged sesizări
 - **Who answers:** project owner
 - **Context:** D-005 moves votes, comments and followers of a merged sesizare to the primary one; nothing says whether people can still vote, comment or follow a rezolvată or respinsă one.
@@ -34,6 +35,7 @@
 
 ## Q-051 · Which sections does DS-002 show before comments and the status history exist?
 - **Status:** answered
+- **Confirmed:** 2026-12-01
 - **Blocks:** DS-002 in Bucata 6
 - **Who answers:** project owner
 - **Context:** Comments come with Bucata 10, the status history with Bucata 11; every seed sesizare is nouă and has no comments. Asked in the Bucata 6 plan (A2).
@@ -66,6 +68,7 @@
 
 ## Q-065 · What does DS-002 show for a refusal or a failure the mock has no text for?
 - **Status:** answered
+- **Confirmed:** 2026-12-01
 - **Blocks:** the comment form and the actions panel of DS-002 (Bucata 10b)
 - **Who answers:** project owner
 - **Context:** The mock draws the empty comment and the vote limit only. Asked in the Bucata 10 plan (A3).
@@ -90,6 +93,7 @@
 
 ## Q-069 · What does DS-002 show when the server refuses a vote, follow or comment for a reason the mock has no text for?
 - **Status:** answered
+- **Confirmed:** 2026-12-01
 - **Blocks:** the actions panel and the comment form of DS-002 (Bucata 10b)
 - **Who answers:** project owner
 - **Context:** Besides the texts of Q-065, the server can refuse with `merged` (the sesizare was merged while the page was open), `not_signed_in` (the session expired), `not_confirmed`, `not_citizen` or `own_sesizare` (the role or the account changed in another tab). The mock draws none of these. Asked after the Q-065 mock states (2026-12-01).

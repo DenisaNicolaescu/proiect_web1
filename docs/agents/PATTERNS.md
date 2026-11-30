@@ -85,6 +85,7 @@
 
 ## PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows
 - **Status:** candidate
+- **Confirmed:** 2026-12-01
 - **Use when:** A build part builds or changes a view in `client/`
 - **How:** Add `{ id: '<DS-id>', states: [{ name, path, api? }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `api` says what `/api/**` answers in that state (`scripts/fixtures.ts`, through `page.route`): the 22 field sesizări of Field.md (default), `gol` (none for the filters), `nimic` (none at all), `eroare`, `incarcare` (never answers) or `lung`; `session` says who `GET /api/auth/me` returns (`vizitator` by default, `cetatean`, `neconfirmat`, `operator`); `steps` reach a state a URL alone does not show (`fill`, `click`, `select` (an option by its text), `upload` (a file from the repo, e.g. a mock photo without EXIF), `wait`, Playwright selectors, in order), and the answers follow what the steps send: `/api/auth` (an email starting with `gresit@`, `blocat@`, `folosit@`, `incarcare@`, `eroare@`, the password `12345678`, a token starting with `expirat` or `incarcare`) and `POST /api/sesizari` (a title starting with `eroare`, `limita`, `incarcare`; Bucata 9b); a raw (non-JSON) body is answered without being read; the page's clock starts at 25 Nov 2026 (`setSystemTime`, not a frozen clock, which stops Leaflet's tile fade-in). So the screenshots need neither the server nor the database, and the client holds no test-only state. `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
 - **Example:** `client/screens.config.ts` (DS-007, DS-008, DS-003 with steps), `scripts/screens.ts`, `scripts/fixtures.ts`, `client/test/tokens.test.ts`, `client/test/icons.test.ts`
@@ -138,7 +139,7 @@
 
 ## PATTERN-013 · A view's content is in <main>, each date shown in <time datetime>
 - **Status:** candidate
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 - **Use when:** A build part builds or changes a view
 - **How:** The view's own content (everything under the app bar) is one `<main>`, keeping its layout class (`<main className="body">`, `<main className="page">`). A date or time shown as text ("acum 3 zile", "15 nov 2026, ora 12:32") sits in `<time dateTime={iso}>` with the ISO instant the API sent, so machines read it while people read the text.
 - **Example:** `client/src/views/MapList.tsx` (`ReportedAgo`), `client/src/views/SesizareDetail.tsx` (`When`, `Day`)
@@ -156,7 +157,7 @@
 
 ## PATTERN-015 · A refused /api/auth request carries a `code`; the client picks the mock's text from it
 - **Status:** candidate
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 - **Use when:** A build part adds an endpoint whose errors the view shows in the words of its mock
 - **How:** The server answers `{ statusCode, error, code, message }` with a `code` from `AuthErrorCode` (`@proiect/shared`); a check that throws carries its code (`PasswordError`, `AccountError`). The view maps the code to the text of the mock (`client/src/views/Auth.tsx`); the `message` is shown only where the mock has no text (the per-IP limits). The client checks first what it can with the same shared values (`nameProblem`, `passwordProblem`), so most errors never reach the server.
 - **Example:** `server/src/accounts/routes.ts` (`fail`), `shared/src/auth.ts`, `client/src/auth.ts`
@@ -173,6 +174,7 @@
 
 ## PATTERN-017 · An endpoint that takes a file checks who and how often before it reads the body
 - **Status:** candidate
+- **Confirmed:** 2026-12-01
 - **Use when:** A build part adds an endpoint that receives a photo or another large body (`POST /api/uploads`, later the resolution photo of DS-011)
 - **How:** The body is raw `application/octet-stream`, never multipart or a form type (D-038); its `addContentTypeParser` with `bodyLimit` is registered inside an `app.register` plugin that holds only the file route, because a parser on the root instance gives its limit to every route without one of its own. The route's `onRequest` hook checks the session, the confirmation and the role, and counts the limit (`hourlyLimit.allowed` on every key, then `hit`), so a refused request answers before its body is read; the route's `errorHandler` turns `FST_ERR_CTP_BODY_TOO_LARGE` into the endpoint's own `code`, and passes every other error on to the app (D-039). A limit that counts only what was accepted (D-042 (8)) takes its place with `hourlyLimit.reserve` before the first `await` and gives it back in a `finally` when the request is refused, so requests sent at once cannot all pass.
 - **Example:** `server/src/reports/routes.ts` (`/api/uploads`, `/api/sesizari`), `server/src/accounts/limits.ts` (`allowed`, `reserve`)
@@ -189,6 +191,7 @@
 
 ## PATTERN-019 · A save on a view keeps what was shown until the server answers, and shows a refusal in the panel of its action
 - **Status:** candidate
+- **Confirmed:** 2026-12-01
 - **Use when:** A view sends a small write and stays on the page (the vote, follow and comments of DS-002; later DS-011, DS-010)
 - **How:** The call and the mapping of its answer live in a tested module without React (`engage`, `refusal` in `client/src/engagement.ts`; a network failure is status 0). The view changes what it shows only from the server's answer (no optimistic change), disables the button while the request runs, and on a refusal keeps the field's text. A limit of D-006 has its own text; a network or server failure shows "Nu am putut salva" in the panel of that action (Q-065); a refusal the mock has no text for shows the same and asks the data and the session again (`useApi(...).refresh`, `refreshSession`), so the page shows what is true now (Q-069). The fixtures answer each outcome by a fixed id or the typed text, so `npm run screens` reaches every state.
 - **Example:** `client/src/engagement.ts`, `client/src/views/SesizareDetail.tsx` (`Actions`, `Comments`), `scripts/fixtures.ts` (`engagementAnswer`)

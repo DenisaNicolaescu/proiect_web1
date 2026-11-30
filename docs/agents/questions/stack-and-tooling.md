@@ -58,7 +58,7 @@
 
 ## Q-050 · What does a link to a view that is not built yet do?
 - **Status:** answered
-- **Confirmed:** 2026-11-30
+- **Confirmed:** 2026-12-01
 - **Blocks:** the header and the panels of the views built before sign-in, statistics, reporting and export (Bucata 6 onward)
 - **Who answers:** project owner
 - **Context:** The approved mocks link to every screen ("Intră în cont…", "Statistici", the export buttons), but the build parts arrive one at a time (BUILD-PLAN.md). Asked in the Bucata 6 plan (A1).

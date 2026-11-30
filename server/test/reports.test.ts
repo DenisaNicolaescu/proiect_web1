@@ -101,12 +101,16 @@ describe('POST /api/uploads (D-033, D-042)', () => {
     expect(res.json().gps).toBeNull();
   });
 
-  test('a Vizitator, an unconfirmed account, an Operator and an Admin cannot upload (D-017, D-022)', async () => {
+  test('a Vizitator and an unconfirmed account cannot upload (D-017)', async () => {
     const photo = await jpeg(400, 300);
     expect((await upload(photo, { cookie: '' })).json()).toMatchObject({ statusCode: 401, code: 'not_signed_in' });
     expect((await upload(photo, { cookie: neconfirmat })).json()).toMatchObject({ statusCode: 403, code: 'not_confirmed' });
-    for (const cookie of [operator, admin]) expect((await upload(photo, { cookie })).json()).toMatchObject({ statusCode: 403, code: 'not_citizen' });
     expect(Number((await client.query('SELECT count(*) FROM photos')).rows[0].count)).toBe(0);
+  });
+
+  test('an Operator and an Admin can upload, for the resolution photo of DS-011 (D-042 (1), changed in Bucata 11)', async () => {
+    const photo = await jpeg(400, 300);
+    for (const cookie of [operator, admin]) expect((await upload(photo, { cookie })).statusCode).toBe(201);
   });
 
   test('only a raw body: text/plain, a form and JSON are 415 (D-038: no form type, CSRF)', async () => {
