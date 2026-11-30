@@ -7,5 +7,6 @@ import { defineConfig } from 'vitest/config';
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 
 export default defineConfig({
-  test: { env: loadEnv('test', repoRoot, ''), globalSetup: ['test/global-setup.ts'] },
+  // One file at a time: seed.test.ts and sesizari.test.ts both empty the sesizari table of the one test database
+  test: { env: loadEnv('test', repoRoot, ''), globalSetup: ['test/global-setup.ts'], fileParallelism: false },
 });
