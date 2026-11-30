@@ -162,10 +162,11 @@
 ## Q-058 · Are the account pages indexed by search engines?
 - **Status:** answered
 - **Confirmed:** 2026-11-30
-- **Blocks:** DS-007 and DS-008 (`/auth/*`)
+- **Blocks:** DS-007 and DS-008 (`/auth/*`), DS-003 (`/report`)
 - **Who answers:** project owner
 - **Context:** Review of PR #8. The sign-in links carry `?din=DS-002&id=N`, so every sesizare gave its own indexable sign-in address, and the reset page shows an account's address.
 - **Answer:** Every page under `/auth/*` has `<meta name="robots" content="noindex">`, through `useTitle(title, true)` (owner, 2026-11-30).
+- **Extended:** Review of PR #10: a crawler, which has no session, sees on `/report` only the sign-in prompt. `/report` (DS-003, every state) also has `noindex`, through `useTitle(title, true)` (owner, 2026-11-30).
 - **Date:** 2026-11-30
 
 ## Q-059 · How do the "Arată" password button and the "Intră în cont" / "Creează cont" switch read for assistive technology and crawlers?

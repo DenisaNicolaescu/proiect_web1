@@ -1,8 +1,8 @@
 // Bucata 9b: the DS-003 form without the view: the pin and the street kept in step (D-014), the checks before sending
 // (the mock, D-028, Q-060), the body of POST /api/sesizari (D-042) and where a refusal of the server is shown (Q-062).
 import { expect, test } from 'vitest';
-import { EMPTY_FORM, PHOTO_TOO_LARGE, commitStreet, hasData, inArea, missingTitle, movePin, photoProblem, refusalPlace, reportBody,
-  streets, typeStreet, validate, type ReportForm } from '../src/report.js';
+import { EMPTY_FORM, PHOTO_TOO_LARGE, commitStreet, duplicatePath, hasData, inArea, missingTitle, movePin, photoProblem, refusalPlace, reportBody,
+  shownDuplicates, streets, typeStreet, validate, type ReportForm } from '../src/report.js';
 
 const DUP_PIN = { lat: 45.81445, lon: 24.13315 }; // the mock's pin on Strada Oslo, 15 m from #13
 const OUT_PIN = { lat: 45.818, lon: 24.129 }; // north-west of the polygon (the mock)
@@ -94,4 +94,23 @@ test('the form has data once anything is filled in, so leaving asks first', () =
   expect(hasData({ ...EMPTY_FORM, reper: 'x' })).toBe(true);
   expect(hasData({ ...EMPTY_FORM, photo: 'loading' })).toBe(true);
   expect(hasData(movePin(EMPTY_FORM, DUP_PIN))).toBe(true);
+});
+
+test('the duplicates are asked only for a pin inside the area and a category (D-030)', () => {
+  const f = { ...movePin(EMPTY_FORM, DUP_PIN), categoryId: 3 };
+  expect(duplicatePath(f)).toBe(`/api/sesizari/duplicate?lat=${DUP_PIN.lat}&lon=${DUP_PIN.lon}&categorie=3`);
+  expect(duplicatePath({ ...f, categoryId: null })).toBeNull();
+  expect(duplicatePath({ ...movePin(EMPTY_FORM, OUT_PIN), categoryId: 3 })).toBeNull();
+  expect(duplicatePath(EMPTY_FORM)).toBeNull();
+});
+
+test('the duplicates of another pin or category are not shown while the new answer is on its way (review of PR #10)', () => {
+  const items = [{ id: 13 }] as never[];
+  const pathA = '/api/sesizari/duplicate?lat=1&lon=2&categorie=3';
+  const pathB = '/api/sesizari/duplicate?lat=1&lon=2&categorie=4';
+  const loaded = { status: 'ok' as const, data: { items }, path: pathA };
+  expect(shownDuplicates(pathA, loaded)).toBe(items);
+  expect(shownDuplicates(pathB, loaded)).toEqual([]);
+  expect(shownDuplicates(null, loaded)).toEqual([]);
+  expect(shownDuplicates(pathA, { status: 'loading' })).toEqual([]);
 });

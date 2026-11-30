@@ -3,6 +3,7 @@
 // of the server is shown (Q-062). The streets and the area come from the GeoJSON files, the only source (D-009, D-014 (9)).
 import { PHOTO_MAX_BYTES, TEXT_LIMITS, insideArea, streetIndex, type AreaCollection, type NewReport, type Point,
   type ReportErrorCode, type StreetCollection, type UploadResult } from '@proiect/shared';
+import type { Load } from './api';
 import cartier from '../../docs/design/cartier.geojson?raw';
 import strazi from '../../docs/design/strazi.geojson?raw';
 
@@ -112,3 +113,11 @@ export function refusalPlace(code: ReportErrorCode | undefined): 'photo' | 'limi
     default: return 'top';
   }
 }
+
+/** GET /api/sesizari/duplicate for the pin and the category (D-030); none while the pin is outside the area or no category is chosen. */
+export const duplicatePath = (f: ReportForm) =>
+  f.pin && inArea(f.pin) && f.categoryId !== null ? `/api/sesizari/duplicate?lat=${f.pin.lat}&lon=${f.pin.lon}&categorie=${f.categoryId}` : null;
+
+/** Only the duplicates of the current pin and category: an older answer is not shown while the new one is on its way (review of PR #10). */
+export const shownDuplicates = <T>(path: string | null, load: Load<{ items: T[] }>): T[] =>
+  path !== null && load.status === 'ok' && load.path === path ? load.data.items : [];

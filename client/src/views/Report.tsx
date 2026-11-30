@@ -14,11 +14,11 @@ import { Icon } from '../components/Icon';
 import { createMap } from '../components/map';
 import { StatusBadge, TermenBadge, statusIcon } from '../components/Status';
 import { coordText } from '../format';
-import { EMPTY_FORM, FIELD_NAMES, STREET_MSG, commitStreet, hasData, inArea, missingTitle, movePin, photoProblem, refusalPlace, reportBody,
-  streetGeo, streets, typeStreet, validate, type FieldKey, type ReportForm } from '../report';
+import { EMPTY_FORM, FIELD_NAMES, STREET_MSG, commitStreet, duplicatePath, hasData, inArea, missingTitle, movePin, photoProblem, refusalPlace, reportBody,
+  shownDuplicates, streetGeo, streets, typeStreet, validate, type FieldKey, type ReportForm } from '../report';
 import { Link } from '../router';
 import { useDesktop } from '../useDesktop';
-import { REPORT_TITLE, useTitle } from './useTitle';
+import { REPORT_TITLE, sentTitle, useTitle } from './useTitle';
 
 type Refusal = { status: number; code?: ReportErrorCode; message?: string };
 type SendError = null | 'network' | 'limit' | { top: string };
@@ -53,7 +53,8 @@ function sendPhoto(file: File, onProgress: (pct: number) => void) {
 }
 
 export function Report() {
-  useTitle(REPORT_TITLE);
+  const [sentId, setSentId] = useState<number | null>(null);
+  useTitle(sentId === null ? REPORT_TITLE : sentTitle(sentId), true); // Q-058: /report is not indexed
   const desktop = useDesktop();
   const session = useSession();
   const user = session.status === 'ready' ? session.user : undefined;
@@ -62,7 +63,7 @@ export function Report() {
   if (session.status === 'loading') content = <div className="wrap"><Heading sub="" /></div>; // the one <h1> while the session is asked
   else if (!user) content = <VisitorView />;
   else if (user.role !== 'cetatean') content = <CitizenOnly admin={user.role === 'admin'} />; // D-022: work accounts do not report
-  else content = <ReportFormView desktop={desktop} locked={!user.confirmed} />;
+  else content = <ReportFormView desktop={desktop} locked={!user.confirmed} onSent={setSentId} />;
 
   return (
     <div className={`app ds-003 ${desktop ? 'is-desktop' : 'is-phone'}`}>
@@ -102,7 +103,7 @@ function CitizenOnly({ admin }: { admin: boolean }) {
 }
 
 /* ── The form ───────────────────────────────────────────────────────────── */
-function ReportFormView({ desktop, locked }: { desktop: boolean; locked: boolean }) {
+function ReportFormView({ desktop, locked, onSent }: { desktop: boolean; locked: boolean; onSent: (id: number | null) => void }) {
   const cats = useApi<Category[]>('/api/categories');
   const subs = useApi<Subcategory[]>('/api/subcategories');
   const categories = cats.load.status === 'ok' ? cats.load.data : [];
@@ -132,9 +133,8 @@ function ReportFormView({ desktop, locked }: { desktop: boolean; locked: boolean
   const errors = submitted ? validate(f) : {};
   const outside = !!f.pin && !inArea(f.pin);
   const category = categories.find(c => c.id === f.categoryId);
-  const dupPath = f.pin && !outside && f.categoryId !== null ? `/api/sesizari/duplicate?lat=${f.pin.lat}&lon=${f.pin.lon}&categorie=${f.categoryId}` : null;
-  const dupLoad = useApi<{ items: Duplicate[] }>(dupPath).load;
-  const dups = dupPath && dupLoad.status === 'ok' ? dupLoad.data.items : [];
+  const dupPath = duplicatePath(f);
+  const dups = shownDuplicates(dupPath, useApi<{ items: Duplicate[] }>(dupPath).load);
 
   const update = (next: Partial<ReportForm> | ((x: ReportForm) => ReportForm)) =>
     setF(x => (typeof next === 'function' ? next(x) : { ...x, ...next }));
@@ -191,7 +191,9 @@ function ReportFormView({ desktop, locked }: { desktop: boolean; locked: boolean
     } catch { res = null; }
     setSending(false);
     if (res?.status === 201) {
-      setDone({ detail: (await res.json()) as SesizareDetail, preview: form.upload!.preview });
+      const detail = (await res.json()) as SesizareDetail;
+      setDone({ detail, preview: form.upload!.preview });
+      onSent(detail.id);
       window.scrollTo(0, 0);
       document.querySelector('.page')?.scrollTo(0, 0);
       return;
@@ -224,7 +226,7 @@ function ReportFormView({ desktop, locked }: { desktop: boolean; locked: boolean
 
   const again = () => {
     setF(EMPTY_FORM); setSubmitted(false); setSendError(null); setPhotoError(''); setAreaRefused(false); setStreetRefused('');
-    setLocateError(false); setDupDismissed(false); setConfirmLeave(false); setDone(null);
+    setLocateError(false); setDupDismissed(false); setConfirmLeave(false); setDone(null); onSent(null);
   };
 
   // Leaving a form with data asks first (DESIGN.md: destructive actions ask for confirmation)
