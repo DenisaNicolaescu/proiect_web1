@@ -60,3 +60,14 @@
 - **Confirmed:** 2026-11-30
 - **Note (2026-11-30):** `processPhoto` checks the limit itself today, so Bucata 5 separates that check for the seed.
 - **Note (2026-11-30):** Done in Bucata 5: the seed calls `processPhoto(buffer, { sizeLimit: false })`; without the option the 10 MB limit applies.
+
+## Q-055 · What formats does the export use inside its columns?
+- **Status:** answered
+- **Blocks:** the CSV and GeoJSON export of DS-001 (Bucata 7)
+- **Who answers:** project owner
+- **Context:** D-025 sets the columns, the BOM and the GeoJSON shape, but not what `termen` holds, the CSV separator (Romanian Excel uses the comma as decimal mark and expects `;`), how dates are written, or whether `status` is a code or a name. Asked in the Bucata 7 plan.
+- **Answer:** `termen` is the due date (`due_on`, YYYY-MM-DD); the CSV separator is `;`; dates are ISO 8601 with the Europe/Bucharest offset (`2026-11-15T12:32:00+02:00`); `status` is the Romanian name ("Nouă", "În lucru"). A CSV field that starts with `=`, `+`, `-` or `@` gets a leading apostrophe (answer G1 of the plan).
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Recorded as:** D-040
+- **Note (2026-11-30):** The separator is now `,` (RFC 4180), not `;`: on the owner's English Windows, Excel put every row in one column. The separator depends on each person's Windows settings, so the export uses the standard (D-040 (7)).

@@ -13,12 +13,12 @@
 | 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | gata (PR #4) |
 | 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`); seed-ul nu aplică limita de 10 MB, ca să intre originalul #23 (13 MB); toate celelalte verificări rămân (Q-047). Azi limita e verificată în `processPhoto`, deci bucata o separă pentru seed | gata (branch `feat/seed`) |
 | 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2); listele citesc doar miniatura, niciodată poza mare din `photos` (revizia PR #5). Linkurile spre view-uri încă neconstruite sunt ascunse până la bucata lor (Q-050) | gata (branch `feat/public-map`) |
-| 7 | Export CSV / GeoJSON (D-025) | |
+| 7 | Export CSV / GeoJSON (D-025, D-040) | gata (branch `feat/export`) |
 | 8 | Autentificare: DS-007, DS-008, sesiuni, Mailpit; limită de lungime pentru `users.name`, validată pe server și escapată la afișare (revizia PR #5) | |
 | 9 | Raportare DS-003: `POST /uploads` (D-033) cu locul pozelor, duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări; limită în pixeli pentru HEIC la `POST /uploads` (`heic-decode` nu are una, observația din Bucata 4); `processPhoto` întoarce lățimea și înălțimea pozei mari, pentru `<img>` (revizia PR #4); listele nu citesc poza mare din `photos`; limită de lungime pentru `sesizari.street`, validare și escapare la afișare (revizia PR #5); măsurătoarea arată și cât cântărește `GET /api/sesizari` fără paginare la 10.000 de sesizări (riscul din planul Bucății 6); DS-001 fără nicio sesizare și fără filtre arată „Nicio sesizare încă” (Q-053, de desenat întâi în mock) — twist | |
 | 10 | Vot, comentarii, urmărire pe DS-002 | |
-| 11 | Triaj: DS-004, DS-011, redeschidere; validarea limitează intervalul de date (vezi review PR #2) | |
-| 12 | Unire și desfacere DS-012, cu teste pe voturi — twist | |
+| 11 | Triaj: DS-004, DS-011, redeschidere; validarea limitează intervalul de date (vezi review PR #2); exportul completează `data_rezolvarii` din istoricul statusurilor (D-040 (8)) | |
+| 12 | Unire și desfacere DS-012, cu teste pe voturi; exportul completează `unita_cu` (D-040 (8)) — twist | |
 | 13 | Jobul de notificări (D-032), DS-014, dezabonare | |
 | 14 | DS-009 și DS-010 | |
 | 15 | Admin: DS-006 și DS-013 | |

@@ -1,6 +1,6 @@
 // DS-001 · Hartă și listă, read-only, as a Vizitator (Bucata 6), built from docs/design/mocks/DS-001.html. The filters live
-// in the URL (filters.ts); the export (Bucata 7), "Intră în cont ca să raportezi" (Bucata 8) and "Raportează" are hidden
-// until their build part (Q-050). Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
+// in the URL (filters.ts); "Intră în cont ca să raportezi" (Bucata 8) and "Raportează" are hidden until their build part
+// (Q-050). The export (Bucata 7, D-025) downloads every sesizare whatever the filters, so it shows in every state. Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import './MapList.css';
 import L from 'leaflet';
@@ -25,6 +25,16 @@ const NO_ITEMS: SesizareListItem[] = []; // one array, so the map does not redra
 // "acum 3 zile" as text, the instant in <time datetime> for machines (review of PR #6)
 const ReportedAgo = ({ i }: { i: SesizareListItem }) =>
   <time dateTime={i.reportedAt}>{ageText(bucharestDay(new Date(i.reportedAt)), today())}</time>;
+
+// The export (D-025, D-040): plain links, so the browser downloads the file the server names
+const ExportButtons = () => (
+  <div className="btns">
+    <a className="btn btn-secondary btn-sm" href="/api/export.csv" download aria-label="Exportă toate sesizările publice în format CSV">
+      <Icon id="i-download" />CSV</a>
+    <a className="btn btn-secondary btn-sm" href="/api/export.geojson" download aria-label="Exportă toate sesizările publice în format GeoJSON">
+      <Icon id="i-download" />GeoJSON</a>
+  </div>
+);
 
 export function MapList({ search }: { search: string }) {
   useTitle(MAP_TITLE);
@@ -64,6 +74,7 @@ export function MapList({ search }: { search: string }) {
           <div className="listhead"><h1 id="list-h">Sesizări din cartier</h1><p className="num">{countLine}</p></div>
           <FilterFields filters={filters} categories={categories} onChange={setFilters} desktop />
           <div className="scroll scroll-top">{listBody}</div>
+          <div className="export"><p>Exportă toate sesizările publice</p><ExportButtons /></div>
         </section>
         {map}
       </main>
@@ -87,7 +98,8 @@ export function MapList({ search }: { search: string }) {
         {view === 'list' && (
           <section className="listpane" aria-labelledby="list-h">
             <div className="listhead"><h2 id="list-h">Listă</h2><p className="num">{countLine}</p></div>
-            <div className="scroll">{listBody}</div>
+            <div className="scroll">{listBody}
+              <div className="export-inline"><p>Exportă toate sesizările publice, indiferent de filtre.</p><ExportButtons /></div></div>
           </section>
         )}
         {map}

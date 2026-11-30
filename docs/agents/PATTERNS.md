@@ -79,6 +79,7 @@
 
 ## PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows
 - **Status:** candidate
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part builds or changes a view in `client/`
 - **How:** Add `{ id: '<DS-id>', states: [{ name, path, api? }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `api` says what `/api/**` answers in that state (`scripts/fixtures.ts`, through `page.route`): the 22 field sesizări of Field.md (default), `gol`, `eroare`, `incarcare` (never answers) or `lung`; the page's clock starts at 25 Nov 2026 (`setSystemTime`, not a frozen clock, which stops Leaflet's tile fade-in). So the screenshots need neither the server nor the database, and the client holds no test-only state. `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
 - **Example:** `client/screens.config.ts`, `scripts/screens.ts`, `scripts/fixtures.ts`, `client/test/tokens.test.ts`, `client/test/icons.test.ts`
@@ -131,6 +132,7 @@
 
 ## PATTERN-013 · A view's content is in <main>, each date shown in <time datetime>
 - **Status:** candidate
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part builds or changes a view
 - **How:** The view's own content (everything under the app bar) is one `<main>`, keeping its layout class (`<main className="body">`, `<main className="page">`). A date or time shown as text ("acum 3 zile", "15 nov 2026, ora 12:32") sits in `<time dateTime={iso}>` with the ISO instant the API sent, so machines read it while people read the text.
 - **Example:** `client/src/views/MapList.tsx` (`ReportedAgo`), `client/src/views/SesizareDetail.tsx` (`When`, `Day`)
