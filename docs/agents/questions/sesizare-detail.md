@@ -81,8 +81,9 @@
 - **Date:** 2026-12-01
 
 ## Q-068 · Are links in comments clickable, and with which rel?
-- **Status:** investigating
+- **Status:** answered
 - **Blocks:** the comment list of DS-002 (Bucata 10b)
 - **Who answers:** project owner
 - **Context:** Raised by the SEO review of PR #11 (2026-12-01). Comments are plain text in the JSON of `GET /api/sesizari/:id` (Q-066); nothing renders them yet. If the client turns a URL in a comment into a link, search engines read it as a link the site vouches for unless it carries `rel="ugc"`.
-- **Proposed answer:** A URL in a comment stays plain text, as in the DS-002 mock. If links are wanted, they get `rel="ugc nofollow noopener"` and open only `http:`/`https:` addresses.
+- **Answer:** A URL in a comment stays plain text, as in the DS-002 mock. If links are wanted, they get `rel="ugc nofollow noopener"` and open only `http:`/`https:` addresses (owner, 2026-12-01).
+- **Date:** 2026-12-01

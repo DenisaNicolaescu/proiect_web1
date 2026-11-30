@@ -68,7 +68,7 @@
 - Q-064 · How are Operators and Admins named in comments? · _answered_
 - Q-065 · What does DS-002 show for a refusal or a failure the mock has no text for? · _answered_
 - Q-066 · How are comments listed, and what does a repeated vote or a comment form need? · _answered_
-- Q-068 · Are links in comments clickable, and with which rel? · _investigating_
+- Q-068 · Are links in comments clickable, and with which rel? · _answered_
 
 ### [Stack and tooling](questions/stack-and-tooling.md)
 - Q-001 · What technology stack and web frameworks are required for this project? · _answered_
@@ -89,5 +89,5 @@
 - Q-037 · When an Admin changes a category's SLA, which sesizări take the new value? · _answered_
 - Q-038 · What happens instead of deleting a category or subcategory that has sesizări? · _answered_
 - Q-049 · What does the termen show on its last day, and on a weekend right after it? · _answered_
-- Q-067 · How does a merge keep out a vote, comment or follow that arrives while it runs? · _investigating_
+- Q-067 · How does a merge keep out a vote, comment or follow that arrives while it runs? · _answered_
 

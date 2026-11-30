@@ -998,4 +998,5 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - `GET /api/sesizari/:id` trimite `Cache-Control: private, no-store` (`server/src/sesizari/routes.ts`);
     - un NUL în comentariu sau în titlul, descrierea ori reperul unei sesizări e 400 `invalid_text`, nu 500 (`server/src/engagement/routes.ts`, `server/src/reports/routes.ts`).
   - Întrebări noi, cu răspuns propus, de confirmat: Q-067 (blocarea sesizării la fuzionare, Bucata 12), Q-068 (`rel="ugc"` pentru linkurile din comentarii, Bucata 10b).
+  - Am confirmat Q-067 și Q-068 cu răspunsurile propuse.
   - Am cerut commit și push, fără merge.
