@@ -865,3 +865,22 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Q-056: am cerut pentru schimbarea adresei aceleași limite ca la înregistrare (60 de secunde între linkuri, cel mult 5 pe oră de pe un IP), cu teste; e D-041 (6), iar Q-056 e închisă.
   - Am cerut să verifice dacă mock-ul DS-007 dă „12345678” ca exemplu de parolă bună: nu o dă, apare doar ca exemplu de parolă de evitat, deci mock-ul a rămas neschimbat.
   - Am cerut push și un PR spre `main`, fără merge local.
+
+---
+
+## Sesiunea 20 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  O revizie a PR #8 făcută de trei sub-agenți în paralel, care doar raportează (performanță, securitate, SEO și GEO), comparată cu planul aprobat, apoi repararea problemelor găsite pe `feat/auth`, cu testele scrise întâi.
+
+- **Ce am primit (What I received):**  
+  - Trei rapoarte, fără probleme grave. Cele mai importante: `POST /api/auth/reset` rula scrypt pentru orice token bine format, fără limită; cererea de resetare aștepta emailul doar pentru adresele cu cont, deci timpul arăta care adrese au cont (contra D-016); o cursă între confirmare și schimbarea adresei putea confirma o adresă neverificată (contra D-017); linkul de resetare trimis la adresa veche rămânea valid după schimbarea adresei.
+  - Pe partea de client: tokenul rămânea în adresă, iar Reload arăta „Linkul a expirat” după succes; paginile `/auth/*` puteau fi indexate; butonul „Arată” păstra `aria-label="Arată parola"` și când scria „Ascunde”; `/auth/register` nu avea niciun link.
+  - O întrebare: ce limită pe IP are `/reset`.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am ales limita: 5 linkuri greșite în 10 minute de pe un IP, apoi 10 minute de așteptare, ca la intrarea în cont; e D-041 (7).
+  - Am cerut reparațiile: linkul e verificat înainte de scrypt; emailul de resetare nu mai e așteptat; linkul păstrează adresa la care a fost trimis (migrarea `1764712800000_token-address.sql`) și confirmă doar adresa aceea; schimbarea adresei șterge linkul de resetare în aceeași tranzacție; tokenul folosit iese din adresă; `noindex` pe `/auth/*`; `aria-label` după starea butonului; „Intră în cont” și „Creează cont” devin linkuri `<a href>`. Ultimele trei sunt Q-057, Q-058 și Q-059, cu răspunsul meu. Practica e PATTERN-016 (candidate).
+  - În BUILD-PLAN: ștergerea sesiunilor și linkurilor expirate trece la Bucata 13 (jobul D-032), iar limitatorul din memorie e de revăzut la Bucata 17.
+  - Am cerut commit și push, fără merge.

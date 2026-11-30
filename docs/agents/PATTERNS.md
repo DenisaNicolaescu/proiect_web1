@@ -21,6 +21,7 @@
 - PATTERN-013 · A view's content is in <main>, each date shown in <time datetime> · candidate
 - PATTERN-014 · A short message travels in history.state.toast and is shown by <Toast> · candidate
 - PATTERN-015 · A refused /api/auth request carries a `code`; the client picks the mock's text from it · candidate
+- PATTERN-016 · A one-time email link keeps its address, is checked before costly work, and leaves the URL once used · candidate
 
 ---
 
@@ -155,4 +156,12 @@
 - **How:** The server answers `{ statusCode, error, code, message }` with a `code` from `AuthErrorCode` (`@proiect/shared`); a check that throws carries its code (`PasswordError`, `AccountError`). The view maps the code to the text of the mock (`client/src/views/Auth.tsx`); the `message` is shown only where the mock has no text (the per-IP limits). The client checks first what it can with the same shared values (`nameProblem`, `passwordProblem`), so most errors never reach the server.
 - **Example:** `server/src/accounts/routes.ts` (`fail`), `shared/src/auth.ts`, `client/src/auth.ts`
 - **Why:** The texts stay as the approved mocks write them, and the server stays free of the view's wording.
+- **Source:** session · confidence medium
+
+## PATTERN-016 · A one-time email link keeps its address, is checked before costly work, and leaves the URL once used
+- **Status:** candidate
+- **Use when:** A build part adds a link sent by email that works once (confirmation, reset, later an unsubscribe of Bucata 13)
+- **How:** `issueToken` stores the address the link goes to; `tokenEmail` and `consumeToken` accept the link only while the account still has that address, so a change of address makes every old link useless (D-017). A route checks the link with a cheap lookup before anything slow (scrypt), counts a wrong link toward a per-IP limit, and uses the link up in the transaction that does the work. An email is sent without the reply waiting for it when the wait would tell which addresses have an account (D-016). The view takes the used token out of the address (`navigate(pathname + withoutParam(search, key), { replace: true })`), so Reload or Back does not show "expirat"; a view keyed by its search is keyed without the token.
+- **Example:** `server/src/accounts/queries.ts` (`issueToken`, `consumeToken`), `server/src/accounts/routes.ts` (`/api/auth/reset`, `/api/auth/reset/request`), `client/src/views/PasswordReset.tsx` (`save`), `client/src/App.tsx`
+- **Why:** The review of PR #8: an address change raced a confirmation, a reset link outlived an address change, any well-formed token ran scrypt, the reset request's time leaked which addresses have an account, and a reload after success said the link had expired (D-041 (7), Q-057).
 - **Source:** session · confidence medium

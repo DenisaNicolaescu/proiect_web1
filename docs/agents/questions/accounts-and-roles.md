@@ -149,3 +149,30 @@
 - **Answer:** The limits of registration: at least 60 seconds between the links of the account and at most 5 changes in one hour per IP (owner, 2026-11-30).
 - **Date:** 2026-11-30
 - **Recorded as:** D-041
+
+## Q-057 · What does a confirmation or reset link show when the page is reloaded after it worked?
+- **Status:** answered
+- **Confirmed:** 2026-11-30
+- **Blocks:** DS-007 "Emailul tău e confirmat" and DS-008 "Parola ta e schimbată" after Reload or Back
+- **Who answers:** project owner
+- **Context:** Review of PR #8. A link works once (D-016), but its token stayed in the address after it was used, so Reload or Back sent it again and showed "Linkul a expirat" to someone who had just succeeded.
+- **Answer:** After a confirmation or a reset that worked, the token is taken out of the address with `replaceState` (the rest of the address, such as `?din`, stays), so Reload does not show "expirat" (owner, 2026-11-30).
+- **Date:** 2026-11-30
+
+## Q-058 · Are the account pages indexed by search engines?
+- **Status:** answered
+- **Confirmed:** 2026-11-30
+- **Blocks:** DS-007 and DS-008 (`/auth/*`)
+- **Who answers:** project owner
+- **Context:** Review of PR #8. The sign-in links carry `?din=DS-002&id=N`, so every sesizare gave its own indexable sign-in address, and the reset page shows an account's address.
+- **Answer:** Every page under `/auth/*` has `<meta name="robots" content="noindex">`, through `useTitle(title, true)` (owner, 2026-11-30).
+- **Date:** 2026-11-30
+
+## Q-059 · How do the "Arată" password button and the "Intră în cont" / "Creează cont" switch read for assistive technology and crawlers?
+- **Status:** answered
+- **Confirmed:** 2026-11-30
+- **Blocks:** `AuthField` (DS-007, DS-008) and the switch at the top of DS-007
+- **Who answers:** project owner
+- **Context:** Review of PR #8. The password button kept `aria-label="Arată parola"` while its text said "Ascunde" (the DS-007 and DS-008 mocks do the same; DS-010 changes it). The switch was two buttons with tab roles, so `/auth/register` had no link anyone could open or find.
+- **Answer:** The button's `aria-label` follows what it does: "Arată parola" or "Ascunde parola". "Intră în cont" and "Creează cont" are `<a href>` links to `/auth/login` and `/auth/register` (keeping `?din`), the current one marked `aria-current="page"`, with the look of the mock (owner, 2026-11-30).
+- **Date:** 2026-11-30

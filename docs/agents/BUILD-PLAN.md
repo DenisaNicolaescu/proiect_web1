@@ -19,8 +19,8 @@
 | 10 | Vot, comentarii, urmărire pe DS-002 | |
 | 11 | Triaj: DS-004, DS-011, redeschidere; validarea limitează intervalul de date (vezi review PR #2); exportul completează `data_rezolvarii` din istoricul statusurilor (D-040 (8)) | |
 | 12 | Unire și desfacere DS-012, cu teste pe voturi; exportul completează `unita_cu` (D-040 (8)) — twist | |
-| 13 | Jobul de notificări (D-032), DS-014, dezabonare | |
+| 13 | Jobul de notificări (D-032), DS-014, dezabonare; jobul șterge și sesiunile și linkurile expirate (revizia PR #8: azi rândurile rămân după ce expiră) | |
 | 14 | DS-009 și DS-010 | |
 | 15 | Admin: DS-006 și DS-013 | |
 | 16 | Statistici DS-005, calculate din date | |
-| 17 | Deploy live (Q-044, `/health`), o săptămână de triaj, `docs/sustinere.md`; serverul servește clientul și răspunde cu HTTP 404 real la paginile negăsite (DS-002 „Negăsită”, Q-052) și la adresele fără view, care până atunci duc la hartă (Q-054); meta description, Open Graph și JSON-LD (revizia PR #6); `trustProxy` în Fastify, ca limitele pe IP (D-016, D-041) să vadă IP-ul vizitatorului, nu pe al proxy-ului, `APP_URL` cu https (cookie `Secure`), SMTP-ul furnizorului (Q-044) și ștergerea sesiunilor și linkurilor expirate (Bucata 8) | |
+| 17 | Deploy live (Q-044, `/health`), o săptămână de triaj, `docs/sustinere.md`; serverul servește clientul și răspunde cu HTTP 404 real la paginile negăsite (DS-002 „Negăsită”, Q-052) și la adresele fără view, care până atunci duc la hartă (Q-054); meta description, Open Graph și JSON-LD (revizia PR #6); `trustProxy` în Fastify, ca limitele pe IP (D-016, D-041) să vadă IP-ul vizitatorului, nu pe al proxy-ului, `APP_URL` cu https (cookie `Secure`), SMTP-ul furnizorului (Q-044); de revăzut limitatorul din memorie (D-031 (7)): peste 10.000 de chei curăță la fiecare cerere și nu are o limită strictă (revizia PR #8) | |
