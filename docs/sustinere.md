@@ -223,3 +223,41 @@ din cache-uri în cel mult o zi.
 npm test -w shared -- test/sesizare.test.ts     # termenul și textele
 npm test -w server -- test/sesizari.test.ts     # API-ul public
 ```
+
+## „Ce conține exportul și de ce arată așa?”
+
+**Răspunsul pe scurt.** Pe DS-001, butoanele „CSV” și „GeoJSON” descarcă toate sesizările, indiferent de filtre,
+inclusiv cele fuzionate (D-025), de la `GET /api/export.csv` și `GET /api/export.geojson`. Fișierul se numește
+`sesizari-<ziua de azi>.csv` / `.geojson`. Coloanele, în ordine: `id`, `titlu`, `categorie`, `subcategorie`, `strada`,
+`reper`, `lat`, `lon`, `status`, `data_raportarii`, `termen`, `data_rezolvarii`, `persoane_afectate`, `unita_cu`. Nu există
+nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un autor anonim nu are cum să apară.
+
+**Formatul (D-040):**
+- CSV-ul e UTF-8 cu BOM și separatorul `;`, ca Excel în română să arate diacriticele și să deschidă coloanele direct
+  (în română, virgula e semnul zecimal). `lat` și `lon` au punct zecimal, deci Excel le poate citi ca text, dar valoarea e
+  exactă; pentru hărți există GeoJSON-ul.
+- `termen` e data termenului (`2026-12-02`), nu „Mai sunt N zile”, care s-ar învechi a doua zi.
+- Datele sunt ISO 8601 cu ora României și fusul ei: `2026-11-15T12:32:00+02:00` iarna, `+03:00` vara.
+- `status` e numele în română („Nouă”, „În lucru”).
+- Un câmp care începe cu `=`, `+`, `-` sau `@` primește un apostrof în față, ca Excel să nu-l ruleze ca formulă
+  (CSV injection, recomandarea OWASP): titlurile sunt scrise de cetățeni. GeoJSON-ul păstrează textul exact.
+- `data_rezolvarii` și `unita_cu` sunt goale până apar istoricul statusurilor (Bucata 11) și unirile (Bucata 12).
+
+**Testele:**
+
+| Ce dovedește | Testul |
+|---|---|
+| BOM, cele 14 coloane în ordine, `;` și CRLF | `server/test/export-format.test.ts` · `a BOM, the 14 columns…` |
+| Ora din București cu `+02:00` / `+03:00`, după miezul nopții și la trecerea la ora de vară | `bucharestIso (D-040 (4))` |
+| Ghilimele pentru `;`, `"` și rând nou; apostrof înaintea unei formule | `a field with ";"…`, `a field that starts with =…` |
+| Toate statusurile, fuzionate incluse, în ordinea id-urilor, oricare ar fi filtrele | `server/test/export.test.ts` · `every sesizare of every status…` |
+| Voturile doar de la cetățeni; termenul ca dată; statusul în română | `a row: the due date as termen…` |
+| Nici numele, nici emailul autorului, anonim sau nu | `no author: neither the name nor the email…` |
+| GeoJSON: Point `[lon, lat]`, proprietățile în ordine, `null` pentru gol | `a FeatureCollection of Points…` |
+
+**Comenzile** (cu `npm run db:up`):
+
+```bash
+npm test -w server -- test/export-format.test.ts test/export.test.ts
+```
+

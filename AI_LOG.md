@@ -823,3 +823,20 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - detaliul nu mai poate arăta o clipă sesizarea anterioară: view-ul pornește de la zero pentru fiecare id;
     - titlul detaliului conține titlul sesizării, titlul hărții păstrează „Cartierul Tineretului”;
     - datele sunt în `<time datetime>`, conținutul fiecărui view în `<main>` (PATTERN-013, `candidate`).
+
+## Sesiunea 18 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  `/plan` și `/build` pentru Bucata 7: exportul CSV / GeoJSON (D-025).
+
+- **Ce am primit (What I received):**  
+  - Un plan cu patru întrebări pe care D-025 nu le lămurea: ce conține `termen`, separatorul CSV, cum se scriu datele și statusul.
+  - O întrebare despre formulele din CSV: un titlu care începe cu `=` ar rula ca formulă în Excel.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am ales: `termen` e data termenului; separatorul `;` (pentru Excel în română); datele ISO cu ora României și fusul ei; statusul în română; apostrof în fața câmpurilor care încep cu `=`, `+`, `-` sau `@`. Totul e D-040, cu Q-055 ca întrebarea la care am răspuns.
+  - Am aprobat căile `/api/export.csv` și `/api/export.geojson`, numele fișierului `sesizari-<zi>.<ext>`, rândurile în ordinea id-urilor și coordonatele nerotunjite.
+  - Am confirmat PATTERN-007, PATTERN-013 și Q-018.
+  - Rezultatul: modulul `server/src/export/` (interogare, formatare, rute), cu teste întâi; butoanele de export pe DS-001, copiate din mock, vizibile în orice stare, inclusiv la eroare. `data_rezolvarii` și `unita_cu` sunt goale până la Bucățile 11 și 12, notat în `BUILD-PLAN.md`.
+
