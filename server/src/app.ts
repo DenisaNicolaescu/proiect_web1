@@ -5,6 +5,7 @@ import type pg from 'pg';
 import type { Mail } from './accounts/mail.js';
 import { authRoutes } from './accounts/routes.js';
 import { exportRoutes } from './export/routes.js';
+import { reportRoutes } from './reports/routes.js';
 import { sesizariRoutes } from './sesizari/routes.js';
 
 // Without `mail`, the account emails fail with an error: index.ts passes the SMTP transport, the tests their own.
@@ -25,5 +26,6 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   sesizariRoutes(app, { db, now });
   exportRoutes(app, { db, now });
   authRoutes(app, { db, now, mail, appUrl });
+  reportRoutes(app, { db, now });
   return app;
 }

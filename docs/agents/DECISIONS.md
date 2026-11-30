@@ -29,6 +29,7 @@
 ### [Reporting](decisions/reporting.md)
 - D-014 · The street is a text field with suggestions, checked against the area's streets
 - D-028 · Length limits of the text fields and the photo accepted
+- D-042 · How an upload and a report are checked
 
 ### [Stack and tooling](decisions/stack-and-tooling.md)
 - D-001 · Primary git branch is main

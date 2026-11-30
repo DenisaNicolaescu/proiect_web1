@@ -1,7 +1,7 @@
 // Bucata 4: the image module of D-011 and D-033 (GPS read, resize, EXIF stripped, HEIC) and the limits of D-028.
 // The test photos are made here with sharp, the GPS written with withExif (IFD3); no photo with GPS is committed (D-010).
 import { existsSync, readFileSync } from 'node:fs';
-import { PHOTO_MAX_BYTES } from '@proiect/shared';
+import { PHOTO_MAX_BYTES, PHOTO_MAX_PIXELS } from '@proiect/shared';
 import exifr from 'exifr';
 import sharp from 'sharp';
 import { describe, expect, test } from 'vitest';
@@ -121,6 +121,52 @@ describe('the photos accepted (D-028: JPEG, PNG or HEIC, at most 10 MB)', () => 
     const err = await processPhoto(cut).catch(e => e);
     expect(err).toBeInstanceOf(PhotoError);
     expect(err.code).toBe('unreadable');
+  });
+});
+
+describe('the size of the large photo, for <img> (Bucata 9, review of PR #4)', () => {
+  test('a 4000 × 3000 photo gives a large photo of 1280 × 960, and says so', async () => {
+    const out = await processPhoto(await photo(4000, 3000));
+    expect([out.width, out.height]).toEqual([1280, 960]);
+    expect(await size(out.large)).toEqual(['jpeg', 1280, 960]);
+  });
+  test('a small photo keeps its size', async () => {
+    const out = await processPhoto(await photo(400, 300));
+    expect([out.width, out.height]).toEqual([400, 300]);
+  });
+});
+
+// A HEIF file reduced to the boxes the pixel check reads (ISO/IEC 23008-12): ftyp, then meta → iprp → ipco → ispe
+const box = (type: string, ...parts: Buffer[]) => {
+  const body = Buffer.concat(parts);
+  const head = Buffer.alloc(8);
+  head.writeUInt32BE(8 + body.length);
+  head.write(type, 4, 'latin1');
+  return Buffer.concat([head, body]);
+};
+const u32 = (...n: number[]) => Buffer.concat(n.map(v => { const b = Buffer.alloc(4); b.writeUInt32BE(v); return b; }));
+const heif = (...sizes: [number, number][]) => Buffer.concat([
+  box('ftyp', Buffer.from('heic', 'latin1'), u32(0), Buffer.from('mif1heic', 'latin1')),
+  box('meta', u32(0), box('iprp', box('ipco', ...sizes.map(([w, h]) => box('ispe', u32(0, w, h)))))),
+]);
+
+describe('the pixel limit of a HEIC (D-042 (2)): read from its header, before it is decoded', () => {
+  test('50 megapixels', () => expect(PHOTO_MAX_PIXELS).toBe(50_000_000));
+
+  test('a HEIC over 50 MP is too_many_pixels, without decoding it', async () => {
+    await expect(processPhoto(heif([10000, 5001]))).rejects.toMatchObject({ code: 'too_many_pixels' });
+  });
+
+  test('the largest image of the file counts (a grid has a small tile and the full image)', async () => {
+    await expect(processPhoto(heif([512, 512], [9000, 6000]))).rejects.toMatchObject({ code: 'too_many_pixels' });
+  });
+
+  test('a HEIC of 48 MP passes the check and goes on to decoding (here unreadable: the file has no image data)', async () => {
+    await expect(processPhoto(heif([8000, 6000]))).rejects.toMatchObject({ code: 'unreadable' });
+  });
+
+  test('a HEIC without a size in its header is unreadable, not decoded', async () => {
+    await expect(processPhoto(heif())).rejects.toMatchObject({ code: 'unreadable' });
   });
 });
 

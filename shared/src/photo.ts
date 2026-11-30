@@ -3,3 +3,5 @@
 export const PHOTO_MAX_BYTES = 10 * 1024 * 1024;
 export const PHOTO_TYPES = ['jpeg', 'png', 'heic'] as const;
 export type PhotoType = (typeof PHOTO_TYPES)[number];
+/** D-042 (2): a HEIC over 50 megapixels is refused from its header, before it is decoded. */
+export const PHOTO_MAX_PIXELS = 50_000_000;

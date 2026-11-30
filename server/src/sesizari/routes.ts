@@ -3,7 +3,7 @@
 import { AGE_FILTERS, FILTER_STATUSES } from '@proiect/shared';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
-import { getPhoto, getSesizare, listCategories, listSesizari, type ListFilters } from './queries.js';
+import { getPhoto, getSesizare, listCategories, listSesizari, listSubcategories, type ListFilters } from './queries.js';
 
 const ID = { type: 'integer', minimum: 1, maximum: 2147483647 } as const;
 // D-038: one day, not immutable, so a photo that must be taken down leaves the caches within a day
@@ -31,4 +31,5 @@ export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool;
   });
 
   app.get('/api/categories', () => listCategories(db));
+  app.get('/api/subcategories', () => listSubcategories(db));
 }

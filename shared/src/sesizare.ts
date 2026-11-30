@@ -63,5 +63,9 @@ export interface SesizareListItem {
 }
 export interface SesizareList { total: number; items: SesizareListItem[] }
 /** DS-002 (GET /api/sesizari/:id): author is null when the sesizare was reported anonymously (Q-018). */
-export interface SesizareDetail extends SesizareListItem { description: string; reper: string | null; author: string | null }
+export interface SesizareDetail extends SesizareListItem {
+  description: string; reper: string | null; author: string | null;
+  /** the size of the large photo, for <img>; null for a photo stored before Bucata 9 (D-042 (9)) */
+  photoWidth: number | null; photoHeight: number | null;
+}
 export interface Category { id: number; name: string; slaDays: number }

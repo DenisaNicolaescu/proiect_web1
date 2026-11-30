@@ -15,6 +15,7 @@
     "db:migrate": "npm run migrate -w server",
     "db:seed": "npm run seed -w server",
     "admin:create": "npm run admin:create -w server",
+    "measure": "npm run measure -w server",
     "test": "npm test --workspaces && vitest run",
     "typecheck": "npm run typecheck --workspaces && tsc --noEmit -p tsconfig.json",
     "build": "npm run build -w client",

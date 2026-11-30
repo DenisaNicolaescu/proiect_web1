@@ -87,7 +87,8 @@ export async function seedDatabase(client: pg.ClientBase, opts: SeedOptions): Pr
       const sub = subs[i]!;
       const photo = photos[i]!;
       const { rows: [p] } = await client.query<{ id: number }>(
-        'INSERT INTO photos (large, thumb) VALUES ($1, $2) RETURNING id', [photo.large, photo.thumb]);
+        'INSERT INTO photos (large, thumb, uploaded_by, width, height) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+        [photo.large, photo.thumb, author, photo.width, photo.height]);
       await client.query(
         `INSERT INTO sesizari (id, author_id, subcategory_id, title, description, street, reper, location, photo_id, reported_at, due_on)
          VALUES ($3, $4, $5, $6, $7, $8, $9, ${point}, $10, $11, $12)`,

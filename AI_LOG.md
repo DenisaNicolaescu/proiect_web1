@@ -884,3 +884,40 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am cerut reparațiile: linkul e verificat înainte de scrypt; emailul de resetare nu mai e așteptat; linkul păstrează adresa la care a fost trimis (migrarea `1764712800000_token-address.sql`) și confirmă doar adresa aceea; schimbarea adresei șterge linkul de resetare în aceeași tranzacție; tokenul folosit iese din adresă; `noindex` pe `/auth/*`; `aria-label` după starea butonului; „Intră în cont” și „Creează cont” devin linkuri `<a href>`. Ultimele trei sunt Q-057, Q-058 și Q-059, cu răspunsul meu. Practica e PATTERN-016 (candidate).
   - În BUILD-PLAN: ștergerea sesiunilor și linkurilor expirate trece la Bucata 13 (jobul D-032), iar limitatorul din memorie e de revăzut la Bucata 17.
   - Am cerut commit și push, fără merge.
+
+---
+
+## Sesiunea 21 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  `/plan` pentru Bucata 9 (raportarea DS-003, duplicatele sub 50 m, măsurătoarea pe 10.000 de sesizări), apoi `/build` pentru prima jumătate, 9a, pe `feat/report-api`.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu șapte întrebări pe care deciziile nu le lămureau: limita în pixeli pentru HEIC și procesarea pe rând, limita de încărcări, ștergerea pozelor nefolosite după 24 de ore, lungimea străzii, previzualizarea pozei fără un endpoint care servește poza după id (D-038), lățimea și înălțimea pozelor deja în bază, și textul pentru DS-001 fără nicio sesizare (Q-053).
+  - Două propuneri: D-038 extinsă (primele endpoint-uri care scriu sesizări) și D-042 (regulile încărcării și ale raportării).
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am ales variantele recomandate: 50 MP citiți din antetul HEIC și o poză procesată pe rând, 20 de încărcări în 10 minute pe cont și pe IP, ștergerea la fiecare încărcare, strada de cel mult 100 de caractere, miniatura ca `data:` URL, coloane care pot fi goale pentru pozele vechi, și textul „Nicio sesizare încă” (Q-053, de desenat întâi în mock).
+  - Am adăugat o cerință: serverul verifică și el regula de 10 m din D-014; strada trimisă trebuie să fie cea dedusă din pin, altfel un 400 cu cod propriu. E D-042 (7).
+  - Am aprobat D-042 și extinderea lui D-038, am confirmat D-031 și pattern-urile folosite, și am cerut două PR-uri: 9a (server) și apoi 9b (client).
+  - Rezultatul 9a: migrarea `1764799200000_uploads.sql`; `POST /api/uploads`, `POST /api/sesizari`, `GET /api/sesizari/duplicate`, `GET /api/subcategories`; străzile mutate în `shared/src/streets.ts`; `processPhoto` dă mărimea pozei mari; testele pe punctele de 0, 49,9, 50 și 50,1 m; `npm run measure` și `docs/masuratori.md` (la 10.000 de sesizări: aproximativ 0,8 ms cu indexul GIST, aproximativ 10,6 ms fără). PATTERN-017 (candidate).
+
+---
+
+## Sesiunea 22 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  O revizie a PR #9 făcută de trei sub-agenți în paralel, care doar raportează (performanță, securitate, SEO și GEO), comparată cu planul aprobat, apoi repararea celor trei probleme găsite pe `feat/report-api`, cu testele scrise întâi.
+
+- **Ce am primit (What I received):**  
+  - SEO și GEO: nicio problemă; PR-ul e doar pe server, titlurile, meta și `<h1>` țin de 9b.
+  - Performanță și securitate, aceleași două probleme plus una mică: limita de 5 sesizări în 10 minute putea fi depășită cu cereri trimise deodată (verificarea și numărarea erau separate de mai multe `await`); parserul `application/octet-stream` cu 10 MB era pe toată aplicația, deci și `/api/auth/*` și `POST /api/sesizari` citeau până la 10 MB; ștergerea pozelor vechi putea da 500 unui upload când o sesizare revendica exact atunci o poză de aproape 24 de ore.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am cerut reparațiile, cu teste întâi (toate trei au picat înainte de reparație): `hourlyLimit.reserve` ia locul înainte de primul `await` și îl dă înapoi dacă sesizarea e refuzată (test cu 7 cereri deodată: 5 sesizări, două 429); parserul și ruta `/api/uploads` stau într-un plugin separat, iar celelalte rute răspund 415 la un corp octet-stream și 413 la un JSON de peste 1 MB; `deleteOldUploads` folosește `FOR UPDATE SKIP LOCKED` și lasă curățenia pe data viitoare la eroarea 23503.
+  - D-042 (1), (4) și (8) descriu acum aceste reguli (linia Confirmed a căzut, entry-ul fiind modificat); PATTERN-017 (candidate) a fost actualizat.
+  - Am cerut commit și push, fără merge.
+  - Am confirmat D-042 cu (1), (4) și (8) actualizate.
+  - Am cerut repararea testului `the first sesizare reported in the app is #25` din `seed.test.ts`, care pica atunci când Vitest rula `reports.test.ts` înaintea lui (identitatea tabelei era deja folosită, deci primea 55). Testul repornește acum identitatea (`ALTER TABLE sesizari ALTER COLUMN id RESTART`, adică `START WITH 25` din migrare) înainte de seed, iar aserțiunea a rămas aceeași. Am verificat în ordinea care pica (`--sequence.shuffle.files --sequence.seed=1`): testul vechi pică, cel nou trece; apoi `npm test` de trei ori la rând, verde de fiecare dată.

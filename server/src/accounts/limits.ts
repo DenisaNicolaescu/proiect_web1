@@ -27,13 +27,35 @@ export function signInLimit(now: () => Date, { max = 5, windowMs = 10 * 60_000, 
   };
 }
 
-/** D-041 (4): at most `max` requests per key in a sliding hour; `hit` counts the request and says whether it may go on. */
+/** D-041 (4): at most `max` requests per key in a sliding hour; `hit` counts the request and says whether it may go on.
+    D-006, D-042: the reporting limits use other windows; `allowed` asks without counting, for a limit that counts only what
+    was accepted (D-042 (8)) or that must ask every key before counting any. */
 export function hourlyLimit(now: () => Date, max: number, windowMs = 60 * 60_000) {
   const hits = new Map<string, number[]>();
+  // keeps memory bounded under many keys
+  const sweep = (t: number) => { if (hits.size > 10_000) for (const [k, list] of hits) if (list.every(h => h <= t - windowMs)) hits.delete(k); };
   return {
+    allowed(key: string): boolean {
+      const t = now().getTime();
+      return (hits.get(key) ?? []).filter(h => h > t - windowMs).length < max;
+    },
+    /** Synchronously: if every key has room, counts one request on each and returns the function that gives the place back
+        (for a limit that counts only what was accepted, D-042 (8)); null if a key is full. Concurrent requests cannot all pass. */
+    reserve(keys: string[]): (() => void) | null {
+      const t = now().getTime();
+      sweep(t);
+      const recent = keys.map(k => (hits.get(k) ?? []).filter(h => h > t - windowMs));
+      if (recent.some(list => list.length >= max)) return null;
+      keys.forEach((k, i) => { recent[i]!.push(t); hits.set(k, recent[i]!); });
+      return () => keys.forEach(k => {
+        const list = hits.get(k);
+        const i = list?.lastIndexOf(t) ?? -1;
+        if (i >= 0) list!.splice(i, 1);
+      });
+    },
     hit(key: string): boolean {
       const t = now().getTime();
-      if (hits.size > 10_000) for (const [k, list] of hits) if (list.every(h => h <= t - windowMs)) hits.delete(k);
+      sweep(t);
       const recent = (hits.get(key) ?? []).filter(h => h > t - windowMs);
       if (recent.length >= max) { hits.set(key, recent); return false; }
       recent.push(t);

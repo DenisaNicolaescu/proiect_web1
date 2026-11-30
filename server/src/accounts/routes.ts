@@ -38,12 +38,18 @@ const readCookie = (req: FastifyRequest): string | undefined => {
   return undefined;
 };
 
+/** The signed-in account of a request, or null (the session cookie, D-031 (6)); the reporting endpoints use it too. */
+export const currentUser = async (db: pg.Pool, req: FastifyRequest, now: Date) => {
+  const t = readCookie(req);
+  return t ? q.sessionUser(db, t, now) : null;
+};
+
 export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db: pg.Pool; now: () => Date; mail: Mail; appUrl: string }) {
   const secure = appUrl.startsWith('https:') ? '; Secure' : '';
   const setCookie = (reply: FastifyReply, token: string) =>
     reply.header('set-cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MS / 1000}${secure}`);
   const clearCookie = (reply: FastifyReply) => reply.header('set-cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`);
-  const current = async (req: FastifyRequest) => { const t = readCookie(req); return t ? q.sessionUser(db, t, now()) : null; };
+  const current = (req: FastifyRequest) => currentUser(db, req, now());
   const confirmLink = (token: string) => `${appUrl}/auth/login?confirmare=${token}`;
   const resetLink = (token: string) => `${appUrl}/auth/reset-password?token=${token}`;
 
