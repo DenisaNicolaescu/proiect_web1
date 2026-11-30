@@ -7,7 +7,7 @@ export const DUP_METRES = 50;
 export const DUP_HOURS = 30 * 24;
 
 /** D-028, counted in characters after trimming. */
-export const TEXT_LIMITS = { title: [5, 100], description: [10, 1000], reper: [0, 100], comment: [1, 1000] } as const;
+export const TEXT_LIMITS = { title: [5, 100], description: [10, 1000], reper: [0, 100], comment: [1, 1000], reason: [5, 500] } as const;
 /** D-042 (7): the street is one of the 16 official names, at most 100 characters. */
 export const STREET_MAX = 100;
 

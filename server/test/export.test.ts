@@ -14,7 +14,7 @@ const NOW = new Date('2026-11-25T10:00:00Z');
 const app = buildServer({ db, now: () => NOW });
 
 const reset = async () => {
-  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
+  await client.query('TRUNCATE notification_events, status_changes, comments, votes, follows, sesizari, photos');
   await client.query("DELETE FROM users WHERE email LIKE '%@export.test'");
 };
 

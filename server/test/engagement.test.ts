@@ -17,7 +17,7 @@ let now = START;
 let app: FastifyInstance;
 
 const reset = async () => {
-  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
+  await client.query('TRUNCATE notification_events, status_changes, comments, votes, follows, sesizari, photos');
   await client.query("DELETE FROM users WHERE email LIKE '%@engage.test'");
 };
 type Account = { id: number; cookie: string };
@@ -43,7 +43,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   now = START;
   app = buildServer({ db, now: () => new Date(now) });
-  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
+  await client.query('TRUNCATE notification_events, status_changes, comments, votes, follows, sesizari, photos');
   const { rows: [sub] } = await client.query<{ id: number }>('SELECT id FROM subcategories ORDER BY id LIMIT 1');
   const { rows: [p] } = await client.query<{ id: number }>("INSERT INTO photos (large, thumb) VALUES ('\\x00', '\\x00') RETURNING id");
   for (const [id, status, anonymous] of SESIZARI) {

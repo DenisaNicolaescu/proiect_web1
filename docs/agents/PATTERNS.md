@@ -25,6 +25,7 @@
 - PATTERN-017 · An endpoint that takes a file checks who and how often before it reads the body · candidate
 - PATTERN-018 · A toggle is PUT to turn on and DELETE to turn off, idempotent, and a change that does nothing is not counted · candidate
 - PATTERN-019 · A save on a view keeps what was shown until the server answers, and shows a refusal in the panel of its action · candidate
+- PATTERN-020 · A staff action on a sesizare locks its row and carries the status the operator saw · candidate
 
 ---
 
@@ -196,4 +197,12 @@
 - **How:** The call and the mapping of its answer live in a tested module without React (`engage`, `refusal` in `client/src/engagement.ts`; a network failure is status 0). The view changes what it shows only from the server's answer (no optimistic change), disables the button while the request runs, and on a refusal keeps the field's text. A limit of D-006 has its own text; a network or server failure shows "Nu am putut salva" in the panel of that action (Q-065); a refusal the mock has no text for shows the same and asks the data and the session again (`useApi(...).refresh`, `refreshSession`), so the page shows what is true now (Q-069). The fixtures answer each outcome by a fixed id or the typed text, so `npm run screens` reaches every state.
 - **Example:** `client/src/engagement.ts`, `client/src/views/SesizareDetail.tsx` (`Actions`, `Comments`), `scripts/fixtures.ts` (`engagementAnswer`)
 - **Why:** Q-065 and Q-069: the vote or follow stays as it was after a failure, and nothing on the page claims a change the server did not make.
+- **Source:** session · confidence medium
+
+## PATTERN-020 · A staff action on a sesizare locks its row and carries the status the operator saw
+- **Status:** candidate
+- **Use when:** A build part adds an Operator or Admin action that changes a sesizare (the status change of DS-011; later the merge and unmerge of DS-012)
+- **How:** The request is JSON and carries `from`, the status the operator saw. The route checks who with `writer(…, { notStaff })` (`server/src/accounts/guards.ts`) and everything it can without the database (the step, the reason, the photo) first; then, in one `inTransaction`, it locks the row (`SELECT … FOR UPDATE OF s`), answers 409 `stale_status` when the status is no longer `from`, claims an upload with `claimUpload`, and writes the change, the new status and the rows of `notification_events` (D-032) together. The answer is the sesizare as `GET /api/sesizari/:id` gives it. The test sends two changes at once and expects one 200, one 409 and one row.
+- **Example:** `server/src/triage/routes.ts` (`POST /api/sesizari/:id/status`), `server/src/triage/queries.ts` (`lockSesizare`, `saveChange`), `server/test/triage.test.ts` (`two changes sent at once …`)
+- **Why:** Q-072: two operators on the same sesizare must not apply a step chosen from an old status; Q-067 asks the merge for the same lock.
 - **Source:** session · confidence medium

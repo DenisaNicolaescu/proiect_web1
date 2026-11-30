@@ -18,7 +18,7 @@ const PASSWORD = 'parola-seed';
 const IDS = [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
 
 const reset = async () => {
-  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
+  await client.query('TRUNCATE notification_events, status_changes, comments, votes, follows, sesizari, photos');
   await client.query("DELETE FROM users WHERE email LIKE '%@seed.test'");
 };
 beforeAll(() => client.connect());

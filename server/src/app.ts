@@ -8,6 +8,7 @@ import { engagementRoutes } from './engagement/routes.js';
 import { exportRoutes } from './export/routes.js';
 import { reportRoutes } from './reports/routes.js';
 import { sesizariRoutes } from './sesizari/routes.js';
+import { triageRoutes } from './triage/routes.js';
 
 // Without `mail`, the account emails fail with an error: index.ts passes the SMTP transport, the tests their own.
 const noMail: Mail = async () => { throw new Error('mail is not configured'); };
@@ -29,5 +30,6 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   authRoutes(app, { db, now, mail, appUrl });
   reportRoutes(app, { db, now });
   engagementRoutes(app, { db, now });
+  triageRoutes(app, { db, now });
   return app;
 }

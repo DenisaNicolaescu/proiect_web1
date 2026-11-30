@@ -1,20 +1,20 @@
 // The SQL of the public API (D-038). The lists never join `photos`: a card's thumbnail comes from its own endpoint, which
 // reads only the `thumb` column (review of PR #5). Dates the client sends are never used: the age filter is an enum (Q-011).
 // Votes count Cetățean accounts only: a vote kept from before a promotion to Operator or Admin does not count (D-022).
-import { bucharestDay, termen, type AgeFilter, type Category, type Comment, type FilterStatus, type SesizareDetail, type SesizareList,
-  type SesizareListItem, type Status, type Subcategory, type Viewer } from '@proiect/shared';
+import { bucharestDay, termen, type AgeFilter, type Category, type Comment, type FilterStatus, type Role, type SesizareDetail, type SesizareList,
+  type SesizareListItem, type Status, type StatusChange, type Subcategory, type TriageInfo, type Viewer } from '@proiect/shared';
 import type pg from 'pg';
 
 export type ListFilters = { categorie?: number; status?: FilterStatus[]; raportata?: AgeFilter };
 
-type Row = { id: number; title: string; status: Status; category: string; subcategory: string; street: string; lat: number; lon: number;
+export type Row = { id: number; title: string; status: Status; category: string; subcategory: string; street: string; lat: number; lon: number;
   reported_at: Date; due_on: string; votes: number };
 
-const SELECT = `SELECT s.id, s.title, s.status, c.name AS category, sc.name AS subcategory, s.street,
+export const SELECT = `SELECT s.id, s.title, s.status, c.name AS category, sc.name AS subcategory, s.street,
     ST_Y(s.location::geometry) AS lat, ST_X(s.location::geometry) AS lon, s.reported_at, s.due_on::text AS due_on,
     (SELECT count(DISTINCT v.user_id) FROM votes v JOIN users vu ON vu.id = v.user_id
       WHERE v.sesizare_id = s.id AND vu.role = 'cetatean')::int AS votes`;
-const FROM = `FROM sesizari s JOIN subcategories sc ON sc.id = s.subcategory_id JOIN categories c ON c.id = sc.category_id`;
+export const FROM = `FROM sesizari s JOIN subcategories sc ON sc.id = s.subcategory_id JOIN categories c ON c.id = sc.category_id`;
 // "Raportată" (Q-011): the report day in Bucharest (D-024 (4)) against today's day there; 3 months as calendar months
 const AGE = `CASE $3::text
     WHEN '7z' THEN (s.reported_at AT TIME ZONE 'Europe/Bucharest')::date >= $4::date - 7
@@ -23,7 +23,7 @@ const AGE = `CASE $3::text
     WHEN 'peste-3l' THEN s.reported_at < $5::timestamptz - interval '3 months'
     ELSE true END`;
 
-const item = (r: Row, today: string): SesizareListItem => ({
+export const item = (r: Row, today: string): SesizareListItem => ({
   id: r.id, title: r.title, status: r.status, category: r.category, subcategory: r.subcategory, street: r.street,
   lat: r.lat, lon: r.lon, reportedAt: r.reported_at.toISOString(), termen: termen(r.status, r.due_on, today), votes: r.votes,
 });
@@ -68,16 +68,38 @@ async function viewerOf(db: pg.Pool, id: number, userId: number | null): Promise
   return r!;
 }
 
+/** DS-002: every status change, oldest first (Bucata 11). Who made it is not sent: every step shows "Operator" (Q-073). */
+export async function listHistory(db: pg.Pool | pg.ClientBase, id: number): Promise<StatusChange[]> {
+  const { rows } = await db.query<{ id: number; from: Status; to: Status; reason: string | null; photo: boolean; at: Date }>(
+    `SELECT id, from_status AS "from", to_status AS "to", reason, photo_id IS NOT NULL AS photo, changed_at AS at
+     FROM status_changes WHERE sesizare_id = $1 ORDER BY changed_at, id`, [id]);
+  return rows.map(r => ({ ...r, at: r.at.toISOString() }));
+}
+
+/** DS-002 and DS-011 for an Operator or Admin: the Cetățean followers, who get the email of a change (D-022, D-032), and the
+    SLA of the category now (D-004). */
+async function triageInfo(db: pg.Pool, id: number): Promise<TriageInfo> {
+  const { rows: [r] } = await db.query<TriageInfo>(
+    `SELECT (SELECT count(*) FROM follows f JOIN users u ON u.id = f.user_id WHERE f.sesizare_id = s.id AND u.role = 'cetatean')::int AS followers,
+       c.sla_days AS "slaDays"
+     FROM sesizari s JOIN subcategories sc ON sc.id = s.subcategory_id JOIN categories c ON c.id = sc.category_id WHERE s.id = $1`, [id]);
+  return r!;
+}
+
 /** DS-002: the author's name, never the email; null for an anonymous sesizare (D-006, Q-018). The size of the large photo,
-    for <img>, without reading it (D-042 (9)). The comments, and what `userId` (the signed-in account, or null) has done. */
-export async function getSesizare(db: pg.Pool, id: number, now: Date, userId: number | null = null): Promise<SesizareDetail | null> {
+    for <img>, without reading it (D-042 (9)). The comments, the status history, what `user` (the signed-in account, or null)
+    has done, and for an Operator or Admin the triage figures. */
+export async function getSesizare(db: pg.Pool, id: number, now: Date, user: { id: number; role: Role } | null = null): Promise<SesizareDetail | null> {
   const { rows: [r] } = await db.query<Row & { description: string; reper: string | null; author: string | null;
     width: number | null; height: number | null }>(
     `${SELECT}, s.description, s.reper, CASE WHEN s.anonymous THEN NULL ELSE u.name END AS author, p.width, p.height
      ${FROM} JOIN users u ON u.id = s.author_id JOIN photos p ON p.id = s.photo_id WHERE s.id = $1`, [id]);
   if (!r) return null;
+  const history = await listHistory(db, id);
   return { ...item(r, bucharestDay(now)), description: r.description, reper: r.reper, author: r.author,
-    photoWidth: r.width, photoHeight: r.height, comments: await listComments(db, id), viewer: await viewerOf(db, id, userId) };
+    photoWidth: r.width, photoHeight: r.height, comments: await listComments(db, id), viewer: await viewerOf(db, id, user?.id ?? null),
+    history, statusSince: history.at(-1)?.at ?? r.reported_at.toISOString(),
+    triage: user && user.role !== 'cetatean' ? await triageInfo(db, id) : null };
 }
 
 /** One JPEG of a sesizare's photo (D-034), read through the sesizare (D-038): only the column asked for. */

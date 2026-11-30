@@ -1049,3 +1049,19 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 - **Ce am făcut cu răspunsul (What I did with the response):**  
   - Am aprobat ambele variante și am cerut commit și push, fără merge.
 
+
+---
+
+## Sesiunea 30 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Planul Bucății 11 (triajul: DS-004, DS-011, redeschiderea, `data_rezolvarii` în export), apoi Bucata 11a (server, shared, teste) pe `feat/triage-api`.
+
+- **Ce am primit (What I received):**  
+  - Un plan în două părți (11a server, 11b mock și client), cu două propuneri (D-042: încărcarea pozei și de operator și admin, pentru poza de rezolvare; D-038: endpointurile noi) și șase întrebări (A1–A6).
+  - Rezultatul 11a: tabelele `status_changes` și `notification_events`; `POST /api/sesizari/:id/status`, `GET /api/triage`, poza de rezolvare prin sesizarea ei; detaliul aduce istoricul, `statusSince` și, pentru operator, urmăritorii și SLA-ul; exportul completează `data_rezolvarii`; 30 de teste noi în `server/test/triage.test.ts` și 6 în `shared/test/triage.test.ts`, scrise întâi; PATTERN-020 (candidat).
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul, ambele propuneri și variantele recomandate: rândurile pentru emailuri scrise de acum (D-032), `data_rezolvarii` doar cât e rezolvată (Q-070), duplicatele în Bucata 12 (Q-071), starea „Statusul s-a schimbat între timp” (Q-072), stările noi desenate întâi în mock, în 11b; am confirmat presupunerile ca Q-073 și Q-074.
+  - Testul din `server/test/reports.test.ts` care cerea ca operatorul să nu poată încărca o poză s-a schimbat odată cu D-042 (1) aprobat.
