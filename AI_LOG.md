@@ -1031,3 +1031,21 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Testele cu emoji întâi; au picat înainte de reparație: titlu de 4 emoji (8 unități UTF-16) acceptat, 100 de emoji în titlu și 1.000 în comentariu refuzate.
   - Serverul numără cu `charLength` (`server/src/reports/routes.ts`, `server/src/engagement/routes.ts`); numele îl număra deja așa (`nameValid`). PostgreSQL (`char_length` în CHECK) și schema Fastify (Ajv) numărau deja în caractere.
   - Clientul: `validate` și `commentProblem` cu `charLength`; în DS-003, `maxlength` din HTML (care numără unități UTF-16) e înlocuit cu `clipChars` (`shared/src/auth.ts`) la titlu, descriere și reper; la nume, `maxlength` e dublat, ca orice nume valid să încapă.
+
+---
+
+## Sesiunea 29 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Revizia PR #12 cu trei subagenți în paralel (performanță, securitate, SEO/GEO), fără modificări, cu rezumat în română; apoi, pentru problema găsită, propunerea cu ambele variante, aprobată pe loc, aplicată în acest PR cu teste; commit și push, fără merge.
+
+- **Ce am primit (What I received):**  
+  - Performanță și SEO/GEO: nicio problemă (de reținut: conținutul DS-002 apare doar după JavaScript; meta, Open Graph și JSON-LD sunt deja în Bucata 17).
+  - Securitate: un cetățean cu numele „Operator” apărea în comentarii exact ca personalul, cu iconița de triere; la fel „Cetățean anonim”.
+  - D-043: (a) `Comment` are `byOperator`, iar iconița se alege după el; (b) numele „Operator” și „Cetățean anonim” sunt refuzate (fără să conteze literele mari, diacriticele și spațiile) la înregistrare, la `admin:create` și la seed (`nameReserved`, `shared/src/auth.ts`).
+  - Testele noi au picat înainte de cod. Testele care comparau comentariul întreg (`toEqual`) au primit câmpul nou `byOperator`, cerut de D-043. Capturile au ieșit identice.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat ambele variante și am cerut commit și push, fără merge.
+

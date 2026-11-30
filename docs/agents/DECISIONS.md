@@ -16,6 +16,7 @@
 - D-029 · Changing or resetting the password signs the account out on its other devices
 - D-035 · Passwords are hashed with scrypt, and an email is unique whatever its case
 - D-041 · The common-password list, the session lifetime, the honeypot and the limits on registration and reset
+- D-043 · A staff comment is marked by a flag, and no account takes the name "Operator" or "Cetățean anonim"
 
 ### [Data and seed](decisions/data-and-seed.md)
 - D-009 · Neighbourhood area is the owner-drawn polygon, without buffer

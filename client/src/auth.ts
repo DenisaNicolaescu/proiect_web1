@@ -1,7 +1,7 @@
 // The session on the client (Bucata 8): who is signed in (GET /api/auth/me), the calls of /api/auth, where sign-in goes
 // back to (PATTERN-004) and the checks made before sending (D-016, D-028: the server checks the same values, and alone the
 // list of very common passwords, D-041 (1)).
-import { NAME_MAX, NAME_MIN, PASSWORD_MIN_LENGTH, charLength, firstName, nameValid, type AuthErrorCode, type SessionUser } from '@proiect/shared';
+import { NAME_MAX, NAME_MIN, NAME_RESERVED, PASSWORD_MIN_LENGTH, charLength, firstName, nameReserved, nameValid, type AuthErrorCode, type SessionUser } from '@proiect/shared';
 import { useSyncExternalStore } from 'react';
 
 /* ── The session ─────────────────────────────────────────────────────── */
@@ -79,7 +79,8 @@ export function passwordProblem(password: string): string | null {
 }
 export function nameProblem(name: string): string | null {
   if (!name.trim()) return 'Scrie numele.';
-  return nameValid(name) ? null : `Numele trebuie să aibă între ${NAME_MIN} și ${NAME_MAX} de caractere.`;
+  if (!nameValid(name)) return `Numele trebuie să aibă între ${NAME_MIN} și ${NAME_MAX} de caractere.`;
+  return nameReserved(name) ? NAME_RESERVED : null;
 }
 export const COMMON_PASSWORD = 'Parola asta e foarte des folosită și se ghicește ușor. Alege alta.';
 export const PASSWORD_HINT = 'Cel puțin 8 caractere. Nu folosi o parolă foarte des întâlnită, ca „12345678”.';

@@ -62,8 +62,9 @@ export interface SesizareListItem {
   lat: number; lon: number; reportedAt: string; termen: Termen; votes: number;
 }
 export interface SesizareList { total: number; items: SesizareListItem[] }
-/** A comment on DS-002, text only (Q-004). author: the name, "Operator" (Q-064) or "Cetățean anonim" (Q-063); never an email. */
-export interface Comment { id: number; author: string; text: string; createdAt: string }
+/** A comment on DS-002, text only (Q-004). author: the name, "Operator" (Q-064) or "Cetățean anonim" (Q-063); never an email.
+    byOperator: written by an Operator or Admin; the only sign of staff, never the author string (D-043 (a)). */
+export interface Comment { id: number; author: string; byOperator: boolean; text: string; createdAt: string }
 /** What the signed-in account has done on a sesizare; null for a Vizitator. author: it reported it (Q-016). */
 export interface Viewer { voted: boolean; following: boolean; author: boolean }
 /** DS-002 (GET /api/sesizari/:id): author is null when the sesizare was reported anonymously (Q-018). */

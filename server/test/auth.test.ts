@@ -121,6 +121,16 @@ describe('POST /api/auth/register (DS-007)', () => {
     expect((await register({ name: '😀'.repeat(50), email: 'emoji50@auth.test' })).statusCode).toBe(201);
   });
 
+  test('"Operator" and "Cetățean anonim" are reserved, whatever the case, diacritics and spaces (D-043 (b))', async () => {
+    for (const [i, name] of ['Operator', ' operator ', 'OPERATOR', 'Oper ator', 'Cetățean anonim', 'cetatean anonim', 'CETĂȚEAN  ANONIM', 'Cetăţean anonim', 'cetățeananonim'].entries()) {
+      const res = await register({ name, email: `rezervat${i}@auth.test` }, { ip: `10.9.0.${i}` });
+      expect(res.statusCode, name).toBe(400);
+      expect(res.json()).toMatchObject({ code: 'name', message: 'Numele acesta e rezervat. Alege alt nume.' });
+    }
+    expect((await client.query("SELECT 1 FROM users WHERE email LIKE 'rezervat%'")).rowCount).toBe(0);
+    for (const [i, name] of ['Operatorul Ion', 'Ana Cetățean'].entries()) expect((await register({ name, email: `liber${i}@auth.test` }, { ip: `10.9.1.${i}` })).statusCode).toBe(201);
+  });
+
   test('a short or very common password is refused, with the rule it broke (D-016, D-041 (1))', async () => {
     const short = await register({ password: '1234567' });
     expect(short.statusCode).toBe(400);

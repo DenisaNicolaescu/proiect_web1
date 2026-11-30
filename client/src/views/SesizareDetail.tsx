@@ -278,7 +278,7 @@ function Comments({ e }: { e: Engaged }) {
     <section className="panel" aria-labelledby="c-h"><h2 className="sec" id="c-h">Comentarii <span className="muted num">({i.comments.length})</span></h2>
       {i.comments.length
         ? <ol className="comments">{i.comments.map(c => (
-            <li key={c.id} className="comment"><span className="avatar" aria-hidden="true"><Icon id={c.author === 'Operator' ? 'i-triage' : 'i-user'} /></span><div>
+            <li key={c.id} className="comment"><span className="avatar" aria-hidden="true"><Icon id={c.byOperator ? 'i-triage' : 'i-user'} /></span><div>
               <div className="comment-head"><strong>{c.author}</strong><span className="hint"><time dateTime={c.createdAt}>{dayText(new Date(c.createdAt))}</time></span></div>
               <p>{c.text}</p></div></li>))}</ol>
         : <div className="msg msg-empty"><span className="ico"><Icon id="i-comment" size="lg" /></span><div className="msg-title">Niciun comentariu încă</div>

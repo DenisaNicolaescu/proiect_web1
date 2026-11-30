@@ -61,7 +61,7 @@
 - **Blocks:** the comment author on DS-002, the `comments` table
 - **Who answers:** project owner
 - **Context:** The DS-002 mock writes "Operator", without a name; a later change of role could rename old comments. Asked in the Bucata 10 plan (A2).
-- **Answer:** Both appear as "Operator". The label is stored when the comment is written, so the comments a Cetățean wrote before a promotion keep their name, and the other way round (owner, 2026-12-01).
+- **Answer:** Both appear as "Operator". The label is stored when the comment is written, so the comments a Cetățean wrote before a promotion keep their name, and the other way round (owner, 2026-12-01). A Cetățean cannot take the label as their name, and the API marks a staff comment with `byOperator` (D-043).
 - **Date:** 2026-12-01
 
 ## Q-065 · What does DS-002 show for a refusal or a failure the mock has no text for?

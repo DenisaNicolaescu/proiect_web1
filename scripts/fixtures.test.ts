@@ -158,8 +158,8 @@ test('a vote and a follow: the state after it; #10 fails with a 500, a vote on #
 
 test('a comment: published with the name (or "Operator", Q-064); "eroare", "limita" and "unita" reach the failure, the limit and a refusal', () => {
   expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'Și eu am observat.' })).toEqual({ status: 201,
-    json: { id: 1, author: 'Ana Popescu', text: 'Și eu am observat.', createdAt: FIXED_NOW.toISOString() } });
-  expect(engage('/api/sesizari/9/comments', 'POST', 'operator', { text: 'Am verificat.' })).toMatchObject({ json: { author: 'Operator' } });
+    json: { id: 1, author: 'Ana Popescu', byOperator: false, text: 'Și eu am observat.', createdAt: FIXED_NOW.toISOString() } });
+  expect(engage('/api/sesizari/9/comments', 'POST', 'operator', { text: 'Am verificat.' })).toMatchObject({ json: { author: 'Operator', byOperator: true } });
   expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'eroare de rețea' }).status).toBe(500);
   expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'limita atinsă' })).toMatchObject({ status: 429, json: { code: 'too_many_requests' } });
   expect(engage('/api/sesizari/9/comments', 'POST', 'cetatean', { text: 'unita între timp' })).toMatchObject({ status: 409, json: { code: 'merged' } });

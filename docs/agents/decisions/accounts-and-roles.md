@@ -90,3 +90,14 @@
 - **Rejected:** An address change without a limit (Q-056); a hand-written list; the HIBP API; sending the list to the browser; a session extended on every use, or one that ends when the browser closes; a fake success for the honeypot; no limit on registration and reset requests.
 - **Evidence:** User approval of the Bucata 8 plan, answers A1, A3, A4 and the two security additions (2026-11-30); Q-056 answer (2026-11-30); owner's choice for (7) after the review of PR #8 (2026-11-30); Q-048; D-016.
 - **Source:** interview · confidence high
+
+## D-043 · A staff comment is marked by a flag, and no account takes the name "Operator" or "Cetățean anonim"
+- **Status:** approved
+- **Date:** 2026-12-01
+- **Confirmed:** 2026-12-01
+- **Rule:** (a) A comment in the API (`Comment`, `shared/src/sesizare.ts`) carries `byOperator: boolean`, from `comments.by_operator` (stored when the comment is written, Q-064). It is the only sign that an Operator or Admin wrote it: the client picks the triage icon from it, never from the `author` string. (b) An account name is refused when, without case, diacritics (comma or cedilla) and whitespace, it is "Operator" or "Cetățean anonim": code `name`, message „Numele acesta e rezervat. Alege alt nume.”. The check is `nameReserved` in `shared/src/auth.ts`, used by `createAccount` (registration, `npm run admin:create`, the seed) and by the client before sending. Names that only contain these words ("Operatorul Ion") are allowed. Extends Q-063, Q-064, D-028.
+- **Why:** The security review of PR #12 found that a Cetățean named "Operator" showed in comments exactly like staff, with the triage icon, and one named "Cetățean anonim" like the anonymous author of a sesizare.
+- **Rejected:** Only (a) or only (b): (a) alone still shows the label "Operator" as text; (b) alone leaves the icon keyed on a display string.
+- **Evidence:** Owner's approval of both variants after the review of PR #12 (2026-12-01).
+- **Source:** interview · confidence high
+

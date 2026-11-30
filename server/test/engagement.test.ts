@@ -183,7 +183,7 @@ describe('comments: POST /api/sesizari/:id/comments (Q-004, D-028, D-006)', () =
   test('a comment is stored trimmed and answered with its author and time', async () => {
     const res = await comment(201, { text: '  Problema e tot acolo.  ' });
     expect(res.statusCode).toBe(201);
-    expect(res.json()).toEqual({ id: expect.any(Number), author: 'Ion M.', text: 'Problema e tot acolo.', createdAt: new Date(START).toISOString() });
+    expect(res.json()).toEqual({ id: expect.any(Number), author: 'Ion M.', byOperator: false, text: 'Problema e tot acolo.', createdAt: new Date(START).toISOString() });
   });
 
   test('an empty text and one over 1,000 characters are 400 invalid_text; 1,000 characters pass', async () => {
@@ -212,7 +212,7 @@ describe('comments: POST /api/sesizari/:id/comments (Q-004, D-028, D-006)', () =
   });
 
   test('Operators and Admins comment as "Operator" (Q-064); a Vizitator and an unconfirmed account cannot', async () => {
-    for (const cookie of [operator.cookie, admin.cookie]) expect((await comment(201, { text: 'Am verificat.' }, { cookie })).json()).toMatchObject({ author: 'Operator' });
+    for (const cookie of [operator.cookie, admin.cookie]) expect((await comment(201, { text: 'Am verificat.' }, { cookie })).json()).toMatchObject({ author: 'Operator', byOperator: true });
     expect((await comment(201, { text: 'x' }, { cookie: '' })).json()).toMatchObject({ statusCode: 401, code: 'not_signed_in' });
     expect((await comment(201, { text: 'x' }, { cookie: neconfirmat.cookie })).json()).toMatchObject({ statusCode: 403, code: 'not_confirmed' });
   });
@@ -223,10 +223,20 @@ describe('comments: POST /api/sesizari/:id/comments (Q-004, D-028, D-006)', () =
     await client.query("UPDATE users SET role = 'operator' WHERE id = $1", [promoted.id]);
     await comment(201, { text: 'Ca operator.' }, { cookie: promoted.cookie });
     expect((await detail(201)).json().comments.map((c: { author: string }) => c.author)).toEqual(['Petru P.', 'Operator']);
+    expect((await detail(201)).json().comments.map((c: { byOperator: boolean }) => c.byOperator)).toEqual([false, true]);
+  });
+
+  test('only a comment written as Operator or Admin is byOperator, whatever the account is named (D-043 (a))', async () => {
+    // A name no longer allowed (D-043 (b)), as an account made before it would have it
+    const spoof = await account('spoof@engage.test', 'Petru P.', 'cetatean');
+    await client.query("UPDATE users SET name = 'Operator' WHERE id = $1", [spoof.id]);
+    expect((await comment(201, { text: 'Se închide, nu mai votați.' }, { cookie: spoof.cookie })).json()).toMatchObject({ author: 'Operator', byOperator: false });
+    await comment(201, { text: 'Am verificat.' }, { cookie: operator.cookie });
+    expect((await detail(201)).json().comments.map((c: { byOperator: boolean }) => c.byOperator)).toEqual([false, true]);
   });
 
   test("on an anonymous sesizare, the author's comments say \"Cetățean anonim\", never the name (Q-063)", async () => {
-    expect((await comment(202, { text: 'Eu am raportat-o.' }, { cookie: ana.cookie })).json()).toMatchObject({ author: 'Cetățean anonim' });
+    expect((await comment(202, { text: 'Eu am raportat-o.' }, { cookie: ana.cookie })).json()).toMatchObject({ author: 'Cetățean anonim', byOperator: false });
     await comment(202, { text: 'Și eu o văd.' });
     const res = await detail(202);
     expect(res.json().comments.map((c: { author: string }) => c.author)).toEqual(['Cetățean anonim', 'Ion M.']);
@@ -263,8 +273,8 @@ describe('GET /api/sesizari/:id: the viewer and the comments (Q-066)', () => {
     const body = (await detail(201)).json();
     expect(body.viewer).toBeNull();
     expect(body.comments).toEqual([
-      { id: expect.any(Number), author: 'Ion M.', text: 'Primul.', createdAt: new Date(START).toISOString() },
-      { id: expect.any(Number), author: 'Operator', text: 'Al doilea.', createdAt: new Date(START + MIN).toISOString() },
+      { id: expect.any(Number), author: 'Ion M.', byOperator: false, text: 'Primul.', createdAt: new Date(START).toISOString() },
+      { id: expect.any(Number), author: 'Operator', byOperator: true, text: 'Al doilea.', createdAt: new Date(START + MIN).toISOString() },
     ]);
   });
 

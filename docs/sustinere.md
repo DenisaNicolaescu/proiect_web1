@@ -419,7 +419,7 @@ npm run screens
 - Un vot e un rând `(sesizare, cont)` cu cheie primară: două cereri deodată fac un singur rând (`ON CONFLICT DO NOTHING`).
   Numărul e `COUNT(DISTINCT user_id)` doar peste conturile de cetățean (D-005, D-022).
 - Votează și urmăresc doar cetățenii confirmați (D-017, D-022); autorul nu are buton de vot: raportarea e votul lui (Q-016).
-  Comentează și operatorul, și adminul, ca „Operator” (Q-064); autorul unei sesizări anonime comentează ca „Cetățean anonim” (Q-063).
+  Comentează și operatorul, și adminul, ca „Operator” (Q-064); autorul unei sesizări anonime comentează ca „Cetățean anonim” (Q-063). Nimeni nu-și poate pune numele „Operator” sau „Cetățean anonim”, iar iconița de operator vine din câmpul `byOperator`, nu din nume (D-043; `server/test/auth.test.ts`, `server/test/engagement.test.ts`).
 - O sesizare fuzionată nu primește vot, comentariu sau urmărire (409, Q-017); una rezolvată sau respinsă, da.
 - Anti-spam (D-006): 30 de voturi și 10 comentarii în 10 minute, pe cont și pe IP deodată. Retragerea votului intră în limită;
   un vot care nu schimbă nimic nu intră (Q-066). Formularul de comentariu are câmpul-capcană `website`.

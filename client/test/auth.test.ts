@@ -44,6 +44,12 @@ test('the name: 2–50 characters after trimming (D-028)', () => {
   expect(nameProblem(' Ana P. ')).toBeNull();
 });
 
+test('the reserved names, whatever the case, diacritics and spaces (D-043 (b))', () => {
+  for (const name of ['Operator', ' oPeRaToR ', 'Cetățean anonim', 'cetatean  anonim', 'Cetăţean anonim'])
+    expect(nameProblem(name), name).toBe('Numele acesta e rezervat. Alege alt nume.');
+  expect(nameProblem('Operatorul Ion')).toBeNull();
+});
+
 test('"Bine ai revenit" with the first name; an unconfirmed account also reads what to do (DS-007)', () => {
   expect(signedInToast({ name: 'Ana Popescu', confirmed: true })).toEqual({ title: 'Bine ai revenit, Ana!' });
   expect(signedInToast({ name: 'Ana Popescu', confirmed: false }))

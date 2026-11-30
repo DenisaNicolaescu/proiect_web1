@@ -47,9 +47,9 @@ const MORE = ['Și eu m-am împiedicat aseară de cablu.', 'Problema e tot acolo
   'Mulțumim pentru actualizare.', 'Când se intervine?', 'Am atașat detalii în descriere.'];
 const at = (day: number, k = 0) => new Date(Date.UTC(2026, 10, day, 8, 15 + k)).toISOString();
 const LONG_COMMENTS: Comment[] = [
-  { id: 1, author: 'Denisa N.', text: 'Am trecut din nou pe aici azi: problema e tot acolo.', createdAt: at(16) },
-  { id: 2, author: 'Operator', text: 'Am verificat la fața locului și am confirmat sesizarea. Mulțumim!', createdAt: at(17) },
-  ...Array.from({ length: 13 }, (_, k) => ({ id: k + 3, author: k % 3 === 2 ? 'Operator' : 'Denisa N.', text: MORE[k % MORE.length]!,
+  { id: 1, author: 'Denisa N.', byOperator: false, text: 'Am trecut din nou pe aici azi: problema e tot acolo.', createdAt: at(16) },
+  { id: 2, author: 'Operator', byOperator: true, text: 'Am verificat la fața locului și am confirmat sesizarea. Mulțumim!', createdAt: at(17) },
+  ...Array.from({ length: 13 }, (_, k) => ({ id: k + 3, author: k % 3 === 2 ? 'Operator' : 'Denisa N.', byOperator: k % 3 === 2, text: MORE[k % MORE.length]!,
     createdAt: at(17 + Math.floor(k / 2), k + 1) })),
 ];
 LONG[0]!.comments = LONG_COMMENTS;
@@ -149,7 +149,7 @@ function engagementAnswer(id: number, action: string, { method, body, session }:
   if (text.startsWith('eroare')) return error;
   if (text.startsWith('limita')) return refuse(429, 'too_many_requests', 'Poți trimite cel mult 10 comentarii în 10 minute. Încearcă din nou peste câteva minute.');
   if (text.startsWith('unita')) return refuse(409, 'merged', 'Sesizarea a fost unită cu alta: votează, comentează și urmărește acolo.');
-  const comment: Comment = { id: 1, author: session === 'operator' ? 'Operator' : ANA.name, text, createdAt: FIXED_NOW.toISOString() };
+  const comment: Comment = { id: 1, author: session === 'operator' ? 'Operator' : ANA.name, byOperator: session === 'operator', text, createdAt: FIXED_NOW.toISOString() };
   return { status: 201, json: comment };
 }
 
