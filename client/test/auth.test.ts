@@ -15,8 +15,12 @@ test('without din, or from the map: the map', () => {
   expect(returnTo('?din=DS-001')).toEqual(map);
 });
 
-test('a view not built yet (DS-003 until Bucata 9), a bad id or anything else goes back to the map, never to another site', () => {
-  for (const q of ['?din=DS-003', '?din=DS-002&id=abc', '?din=DS-002&id=0', '?din=DS-002', '?din=https://rau.example', '?din=DS-007'])
+test('DS-003: after sign-in, back to reporting (PATTERN-004; the owner, Bucata 9b)', () => {
+  expect(returnTo('?din=DS-003')).toEqual({ href: '/report', label: 'Înapoi la raportare', query: '?din=DS-003' });
+});
+
+test('a bad id or anything else goes back to the map, never to another site', () => {
+  for (const q of ['?din=DS-002&id=abc', '?din=DS-002&id=0', '?din=DS-002', '?din=https://rau.example', '?din=DS-007'])
     expect(returnTo(q).href).toBe('/');
 });
 
