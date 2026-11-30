@@ -110,6 +110,8 @@ describe('seedDatabase', () => {
   });
 
   test('the first sesizare reported in the app is #25 (D-036 (1))', async () => {
+    // Another test file may have used the identity before this one; RESTART takes it back to the migration's START WITH
+    await client.query('ALTER TABLE sesizari ALTER COLUMN id RESTART');
     await seedDatabase(client, { email: EMAIL, password: PASSWORD, originalsDir: emptyDir() });
     await client.query('BEGIN');
     try {
