@@ -21,13 +21,13 @@ const reset = async () => {
 // id, status, reported_at, due_on, title, reper, anonymous
 type Row = [number, string, string, string, string, string | null, boolean];
 const ROWS: Row[] = [
-  [104, 'in-lucru', '2026-07-01T08:00:00Z', '2026-07-10', 'Groapă; adâncă "mare"', 'în fața nr. 12', false],
+  [104, 'in-lucru', '2026-07-01T08:00:00Z', '2026-07-10', 'Groapă, adâncă "mare"', 'în fața nr. 12', false],
   [101, 'noua', '2026-11-15T10:32:00Z', '2026-11-20', 'Sesizarea de test 101', null, true],
   [105, 'fuzionata', '2026-11-20T08:00:00Z', '2026-11-25', 'Sesizarea de test 105', null, false],
   [102, 'rezolvata', '2026-11-10T08:00:00Z', '2026-11-13', 'Sesizarea de test 102', null, false],
   [103, 'respinsa', '2026-09-01T08:00:00Z', '2026-09-04', 'Sesizarea de test 103', null, false],
 ];
-const HEADER = 'id;titlu;categorie;subcategorie;strada;reper;lat;lon;status;data_raportarii;termen;data_rezolvarii;persoane_afectate;unita_cu';
+const HEADER = 'id,titlu,categorie,subcategorie,strada,reper,lat,lon,status,data_raportarii,termen,data_rezolvarii,persoane_afectate,unita_cu';
 
 beforeAll(async () => {
   await client.connect();
@@ -65,18 +65,18 @@ describe('GET /api/export.csv (D-025, D-040)', () => {
   test('every sesizare of every status, fuzionate included, in id order, whatever the filters', async () => {
     for (const path of ['/api/export.csv', '/api/export.csv?status=noua&categorie=1&raportata=7z']) {
       const lines = (await get(path)).body.split('\r\n');
-      expect(lines.slice(1, -1).map(l => Number(l.split(';')[0]))).toEqual([101, 102, 103, 104, 105]);
+      expect(lines.slice(1, -1).map(l => Number(l.split(',')[0]))).toEqual([101, 102, 103, 104, 105]);
       expect(lines.at(-1)).toBe('');
     }
   });
 
   test('a row: the due date as termen, the Romanian status, Bucharest dates, Cetățean votes only, empty fields', async () => {
     const lines = (await get('/api/export.csv')).body.split('\r\n');
-    expect(lines[1]).toBe('101;Sesizarea de test 101;Străzi și iluminat;Groapă;Strada Viena;;45.81628;24.13156;Nouă;' +
-      '2026-11-15T12:32:00+02:00;2026-11-20;;2;');
-    expect(lines[4]).toBe('104;"Groapă; adâncă ""mare""";Străzi și iluminat;Groapă;Strada Viena;în fața nr. 12;45.81628;24.13156;În lucru;' +
-      '2026-07-01T11:00:00+03:00;2026-07-10;;0;');
-    expect(lines.map(l => l.split(';')[8])).toEqual(expect.arrayContaining(['Fuzionată', 'Rezolvată', 'Respinsă']));
+    expect(lines[1]).toBe('101,Sesizarea de test 101,Străzi și iluminat,Groapă,Strada Viena,,45.81628,24.13156,Nouă,' +
+      '2026-11-15T12:32:00+02:00,2026-11-20,,2,');
+    expect(lines[4]).toBe('104,"Groapă, adâncă ""mare""",Străzi și iluminat,Groapă,Strada Viena,în fața nr. 12,45.81628,24.13156,În lucru,' +
+      '2026-07-01T11:00:00+03:00,2026-07-10,,0,');
+    expect([2, 3, 5].map(i => lines[i]!.split(',')[8])).toEqual(['Rezolvată', 'Respinsă', 'Fuzionată']);
   });
 
   test('no author: neither the name nor the email, anonymous or not (D-025)', async () => {

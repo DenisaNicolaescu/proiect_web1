@@ -839,4 +839,7 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am aprobat căile `/api/export.csv` și `/api/export.geojson`, numele fișierului `sesizari-<zi>.<ext>`, rândurile în ordinea id-urilor și coordonatele nerotunjite.
   - Am confirmat PATTERN-007, PATTERN-013 și Q-018.
   - Rezultatul: modulul `server/src/export/` (interogare, formatare, rute), cu teste întâi; butoanele de export pe DS-001, copiate din mock, vizibile în orice stare, inclusiv la eroare. `data_rezolvarii` și `unita_cu` sunt goale până la Bucățile 11 și 12, notat în `BUILD-PLAN.md`.
+- **Continuare (30 noiembrie 2026) — testul meu în Excel:**  
+  - Diacriticele erau corecte, dar Excel-ul meu (Windows în engleză) desparte după virgulă: totul a ajuns într-o coloană, iar categoriile cu virgulă s-au tăiat.
+  - Am cerut separatorul virgulă (RFC 4180, varianta recomandată inițial), cu ghilimele unde e nevoie. Motivul: separatorul depinde de setările Windows ale fiecăruia, deci alegem standardul. D-040 (7) e actualizat; în `sustinere.md` am scris cum se deschide fișierul pe un Excel în română (Date → Din text/CSV).
 

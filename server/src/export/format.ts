@@ -1,5 +1,5 @@
 // The formats inside the export (D-025, D-040), without the database: the columns of D-025 in order, Bucharest dates with
-// their offset, the CSV of D-040 (7) (BOM, ";", CRLF, quoting, an apostrophe before a formula) and the GeoJSON of D-025.
+// their offset, the CSV of D-040 (7) (RFC 4180: BOM, ",", CRLF, quoting, an apostrophe before a formula) and the GeoJSON of D-025.
 
 /** D-025: the fields, in this order; no author field at all. */
 export const COLUMNS = ['id', 'titlu', 'categorie', 'subcategorie', 'strada', 'reper', 'lat', 'lon', 'status', 'data_raportarii', 'termen',
@@ -25,13 +25,13 @@ const FORMULA = /^[=+\-@]/;
 const csvField = (v: string | number | null) => {
   let s = v === null ? '' : String(v);
   if (FORMULA.test(s)) s = "'" + s;
-  return /[;"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  return /[,"\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 };
-const csvLine = (values: (string | number | null)[]) => values.map(csvField).join(';') + '\r\n';
+const csvLine = (values: (string | number | null)[]) => values.map(csvField).join(',') + '\r\n';
 
-/** D-025, D-040 (7): UTF-8 with a BOM, so Excel shows the diacritics; ";" between fields, CRLF after every record. */
+/** D-025, D-040 (7): RFC 4180, UTF-8 with a BOM, so Excel shows the diacritics; "," between fields, CRLF after every record. */
 export function toCsv(rows: ExportRow[]): string {
-  return '﻿' + csvLine([...COLUMNS]) + rows.map(r => csvLine(COLUMNS.map(c => r[c]))).join('');
+  return '\uFEFF' + csvLine([...COLUMNS]) + rows.map(r => csvLine(COLUMNS.map(c => r[c]))).join('');
 }
 
 type Properties = Omit<ExportRow, 'lat' | 'lon'>;

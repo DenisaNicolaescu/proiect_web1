@@ -70,3 +70,4 @@
 - **Date:** 2026-11-30
 - **Confirmed:** 2026-11-30
 - **Recorded as:** D-040
+- **Note (2026-11-30):** The separator is now `,` (RFC 4180), not `;`: on the owner's English Windows, Excel put every row in one column. The separator depends on each person's Windows settings, so the export uses the standard (D-040 (7)).

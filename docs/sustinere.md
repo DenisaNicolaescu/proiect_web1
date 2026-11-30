@@ -233,9 +233,14 @@ inclusiv cele fuzionate (D-025), de la `GET /api/export.csv` și `GET /api/expor
 nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un autor anonim nu are cum să apară.
 
 **Formatul (D-040):**
-- CSV-ul e UTF-8 cu BOM și separatorul `;`, ca Excel în română să arate diacriticele și să deschidă coloanele direct
-  (în română, virgula e semnul zecimal). `lat` și `lon` au punct zecimal, deci Excel le poate citi ca text, dar valoarea e
-  exactă; pentru hărți există GeoJSON-ul.
+- CSV-ul respectă RFC 4180: UTF-8 cu BOM (ca Excel să arate diacriticele), separatorul virgulă, ghilimele în jurul unui
+  câmp care conține virgulă, ghilimele sau rând nou („Trafic auto, semne de circulație și parcări”). Separatorul pe care
+  îl așteaptă Excel depinde de setările Windows ale fiecăruia (virgulă în engleză, punct și virgulă în română), deci am
+  ales standardul, pe care îl citesc și QGIS, Python și Google Sheets. La început era `;`: pe un Windows în engleză,
+  Excel a pus tot rândul într-o coloană și a tăiat categoriile cu virgulă.
+- **Pe un Excel în română**, dublu-clic pe fișier pune totul într-o coloană. Se deschide așa: foaie nouă → **Date →
+  Din text/CSV** (Data → From Text/CSV) → fișierul → la „Delimitator” alegi **Virgulă** → Încărcare. `lat` și `lon` au
+  punct zecimal, deci Excel le poate citi ca text, dar valoarea e exactă; pentru hărți există GeoJSON-ul.
 - `termen` e data termenului (`2026-12-02`), nu „Mai sunt N zile”, care s-ar învechi a doua zi.
 - Datele sunt ISO 8601 cu ora României și fusul ei: `2026-11-15T12:32:00+02:00` iarna, `+03:00` vara.
 - `status` e numele în română („Nouă”, „În lucru”).
@@ -247,9 +252,9 @@ nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un
 
 | Ce dovedește | Testul |
 |---|---|
-| BOM, cele 14 coloane în ordine, `;` și CRLF | `server/test/export-format.test.ts` · `a BOM, the 14 columns…` |
+| BOM, cele 14 coloane în ordine, `,` și CRLF (RFC 4180) | `server/test/export-format.test.ts` · `a BOM, the 14 columns…` |
 | Ora din București cu `+02:00` / `+03:00`, după miezul nopții și la trecerea la ora de vară | `bucharestIso (D-040 (4))` |
-| Ghilimele pentru `;`, `"` și rând nou; apostrof înaintea unei formule | `a field with ";"…`, `a field that starts with =…` |
+| Ghilimele pentru `,`, `"` și rând nou (o categorie cu virgulă); apostrof înaintea unei formule | `a field with ","…`, `a field that starts with =…` |
 | Toate statusurile, fuzionate incluse, în ordinea id-urilor, oricare ar fi filtrele | `server/test/export.test.ts` · `every sesizare of every status…` |
 | Voturile doar de la cetățeni; termenul ca dată; statusul în română | `a row: the due date as termen…` |
 | Nici numele, nici emailul autorului, anonim sau nu | `no author: neither the name nor the email…` |
