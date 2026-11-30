@@ -54,6 +54,9 @@
 - Q-020 · Does a sesizare have a title, and who writes it? · _answered_
 - Q-021 · Where does the street of a new sesizare come from? · _answered_
 - Q-022 · What are the length limits of the text fields, and which photos does the upload accept? · _answered_
+- Q-060 · What does DS-003 show for a title or a description shorter than D-028 allows? · _answered_
+- Q-061 · What does DS-003 show when "Folosește locația mea" gets no location? · _answered_
+- Q-062 · How does DS-003 show a refusal of the server that the mock has no text for? · _answered_
 
 ### [Sesizare detail](questions/sesizare-detail.md)
 - Q-004 · Should citizen comments support image attachments or remain text-only? · _answered_
