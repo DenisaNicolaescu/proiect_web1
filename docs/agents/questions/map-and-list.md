@@ -66,9 +66,11 @@
 - **Blocks:** the empty state of DS-001 without filters (a database without sesizări)
 - **Who answers:** project owner
 - **Context:** The approved DS-001 mock draws only the empty state for filters without results ("Nicio sesizare pentru filtrele alese", "Șterge filtrele"). With the seed (D-027) the area always has sesizări, so today the app shows that same state when there are none (Bucata 6).
+- **Note (2026-11-30):** The owner keeps it open, to be settled in Bucata 9: without filters, a message "Nicio sesizare încă" (BUILD-PLAN.md).
 
 ## Q-054 · What does the app show at a path no view has?
 - **Status:** open
 - **Blocks:** unknown paths in the client (e.g. `/ceva`)
 - **Who answers:** project owner
 - **Context:** The registry names a route for each screen, but no screen for a path that is not one of them. Since Bucata 6 the client replaces such a path with the map (DS-001), without a message; DS-002 has its own "Negăsită" state for an id with no sesizare (Q-052). The real HTTP 404 comes with Bucata 17.
+- **Note (2026-11-30):** The owner keeps the redirect to the map until the real 404 of Bucata 17 (BUILD-PLAN.md).

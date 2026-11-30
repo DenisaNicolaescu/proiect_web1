@@ -16,8 +16,8 @@
 - PATTERN-008 · A schema change is a new SQL migration; the GeoJSON files are loaded by migrate, not copied · candidate
 - PATTERN-009 · Every photo goes through processPhoto; test photos with GPS are made in the test, never committed · candidate
 - PATTERN-010 · A command is a tested function plus a thin *-cli.ts · candidate
-- PATTERN-011 · A public endpoint: a schema for every input, its SQL in a queries module, an inject test on sesizari_test · candidate
-- PATTERN-012 · A view's CSS is its mock's <style>, scoped under the view's root · candidate
+- PATTERN-011 · A public endpoint: a schema for every input, its SQL in a queries module, an inject test on sesizari_test · approved
+- PATTERN-012 · A view's CSS is its mock's <style>, scoped under the view's root · approved
 
 ---
 
@@ -111,7 +111,8 @@
 - **Source:** session · confidence medium
 
 ## PATTERN-011 · A public endpoint: a schema for every input, its SQL in a queries module, an inject test on sesizari_test
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part adds an endpoint to the server
 - **How:** The route lives in `server/src/<area>/routes.ts`, registered by `buildServer({ db, now })`; Fastify's schema validates every input (ids `integer` 1–2147483647, filters as `enum`, never a free date: D-038), so a bad input is a 400 and a missing row a `reply.callNotFound()` 404. The SQL lives in `queries.ts`, with parameters only, and selects only the columns the answer needs (a list never reads `photos.large`). The test builds the app with a `pg.Pool` on `TEST_DATABASE_URL` and a fixed `now`, writes its own rows, and calls `app.inject`; the server tests run one file at a time (`fileParallelism: false`), since several empty the same tables.
 - **Example:** `server/src/sesizari/routes.ts`, `server/src/sesizari/queries.ts`, `server/test/sesizari.test.ts`
@@ -119,7 +120,8 @@
 - **Source:** session · confidence medium
 
 ## PATTERN-012 · A view's CSS is its mock's <style>, scoped under the view's root
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part builds a view from its mock
 - **How:** The shared parts of `docs/design/mocks/shared.css` the view needs go to `client/src/styles/components.css`, copied as they are; the mock's own `<style>` goes to `client/src/views/<View>.css`, nested under `.ds-0NN`, with `.frame[data-size="desktop"]` / `"phone"` written `&.is-desktop` / `&.is-phone`. The view's root carries `app ds-0NN is-phone|is-desktop`, chosen in script (`useDesktop`, from 1024 px), because the two layouts put their one `<h1>` in different places. The icons are the mocks' sprite (`client/src/icons.ts`), checked by `client/test/icons.test.ts`. A rule that differs from the mock says why in a comment.
 - **Example:** `client/src/views/MapList.css`, `client/src/views/SesizareDetail.css`, `client/src/useDesktop.ts`

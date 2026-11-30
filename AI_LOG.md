@@ -794,3 +794,10 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - la 320 px, butonul „Arată 22 de sesizări” din foaia de filtre nu încăpea pe un rând. Acum textul trece pe al doilea rând (abatere mică de la mock, ca să nu apară scroll orizontal).
   - Întrebări noi, deschise: Q-053 (ce arată DS-001 când aria nu are nicio sesizare) și Q-054 (ce arată aplicația la o adresă fără view; acum trimite la hartă).
   - PATTERN-007 are acum răspunsurile din Field.md și ceasul fix pentru capturi; PATTERN-011 (un endpoint public) și PATTERN-012 (CSS-ul unui view, copiat din mock) sunt noi, `candidate`.
+
+- **Continuare (30 noiembrie 2026) — verificarea mea și PR-ul:**  
+  - Am verificat aplicația în browser, pe desktop și pe telefon: harta, filtrele, previzualizarea, detaliul și titlul din tab merg.
+  - Am aprobat PATTERN-011 și PATTERN-012.
+  - Q-053 rămâne deschisă, pentru Bucata 9: fără filtre, mesajul „Nicio sesizare încă”. Q-054 rămâne cum e, până la 404-ul real din Bucata 17. Ambele sunt notate în `BUILD-PLAN.md`.
+  - În consolă apărea `favicon.ico` 404: acum aplicația are un favicon SVG, iconița de hartă din sprite, în albastrul primar (deschis sau închis, după tema sistemului).
+  - Am cerut push și PR spre `main`, fără merge local.
