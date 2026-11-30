@@ -23,10 +23,21 @@ export async function hashPassword(password: string): Promise<string> {
   return ['scrypt', COST.N, COST.r, COST.p, salt.toString('base64'), key.toString('base64')].join('$');
 }
 
+// Review of PR #5: the cost read from a stored hash must be one this code could have written, so a malformed or tampered
+// hash cannot make scrypt throw or run for long: N a power of two from 2 to 2^17, r from 1 to 16, p from 1 to 4
+const inRange = (v: number, max: number) => Number.isInteger(v) && v >= 1 && v <= max;
+const validCost = (N: number, r: number, p: number) => inRange(N, 2 ** 17) && N > 1 && (N & (N - 1)) === 0 && inRange(r, 16) && inRange(p, 4);
+
+/** True only for the right password; any malformed stored value gives false, never an error. */
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
-  const [kind, N, r, p, salt, hash] = stored.split('$');
-  if (kind !== 'scrypt' || !salt || !hash) return false;
-  const expected = Buffer.from(hash, 'base64');
-  const key = await derive(password, Buffer.from(salt, 'base64'), { N: Number(N), r: Number(r), p: Number(p) });
-  return key.length === expected.length && timingSafeEqual(key, expected);
+  const [kind, N, r, p, salt, hash] = stored.split('$').map((v, i) => (i >= 1 && i <= 3 ? Number(v) : v)) as
+    [string, number, number, number, string?, string?];
+  if (kind !== 'scrypt' || !salt || !hash || !validCost(N, r, p)) return false;
+  try {
+    const expected = Buffer.from(hash, 'base64');
+    const key = await derive(password, Buffer.from(salt, 'base64'), { N, r, p });
+    return key.length === expected.length && timingSafeEqual(key, expected);
+  } catch {
+    return false;
+  }
 }

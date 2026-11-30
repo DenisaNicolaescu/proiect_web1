@@ -1,7 +1,8 @@
 // The seed of the 22 field sesizări (D-011, D-027, D-036): every photo goes through processPhoto (PATTERN-009), the original
 // .heic when it is on this machine (D-010), with its GPS checked against Field.md (10 m), otherwise the committed EXIF-free JPEG,
-// without the GPS step. The size limit is skipped (Q-047). All photos are processed before anything is written; then one
-// transaction writes the account "Denisa N.", the sesizări (nouă, D-027 (1)), the author's vote (Q-016) and follow.
+// without the GPS step. The size limit is skipped (Q-047). The names and the pins are checked first, then all photos are
+// processed before anything is written; then one transaction writes the account "Denisa N.", the sesizări (nouă,
+// D-027 (1)), the author's vote (Q-016) and follow.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +18,7 @@ export const FALLBACK_DIR = fileURLToPath(new URL('../../../docs/design/mocks/ph
 export const SEED_AUTHOR = 'Denisa N.';
 const GPS_TOLERANCE_M = 10;
 
-type SeedOptions = { email: string; password: string; originalsDir?: string; fallbackDir?: string };
+type SeedOptions = { email: string; password: string; originalsDir?: string; fallbackDir?: string; fieldFile?: string };
 
 /** D-027 (2): the account's email and password come from the environment when the seed runs, never from the repo. */
 export function seedCredentials(env: Record<string, string | undefined>): { email: string; password: string } {
@@ -34,12 +35,27 @@ function metres(a: { lat: number; lon: number }, b: { lat: number; lon: number }
 }
 
 export async function seedDatabase(client: pg.ClientBase, opts: SeedOptions): Promise<{ sesizari: number; originals: number }> {
-  const { originalsDir = ORIGINALS_DIR, fallbackDir = FALLBACK_DIR } = opts;
+  const { originalsDir = ORIGINALS_DIR, fallbackDir = FALLBACK_DIR, fieldFile = FIELD_FILE } = opts;
   checkPassword(opts.password);
   if ((await client.query('SELECT 1 FROM sesizari LIMIT 1')).rowCount)
     throw new Error('Baza are deja sesizări: seed-ul rulează doar pe o bază fără sesizări.');
 
-  const reports = parseField(readFileSync(FIELD_FILE, 'utf8'));
+  const reports = parseField(readFileSync(fieldFile, 'utf8'));
+  const point = 'ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography';
+  // The names and the pins are checked first (review of PR #5): a mistake in Field.md shows at once, not after the photos
+  const subs: { id: number; sla_days: number }[] = [];
+  for (const r of reports) {
+    const label = `#${String(r.id).padStart(2, '0')}`;
+    const { rows: [sub] } = await client.query<{ id: number; sla_days: number }>(
+      `SELECT s.id, c.sla_days FROM subcategories s JOIN categories c ON c.id = s.category_id
+       WHERE c.name = $1 AND s.name = $2`, [r.category, r.subcategory]);
+    if (!sub) throw new Error(`Sesizarea ${label}: nu există „${r.category} / ${r.subcategory}” printre categorii (D-004).`);
+    const { rows: [area] } = await client.query<{ inside: boolean }>(
+      `SELECT ST_Covers(geom, ${point}) AS inside FROM neighbourhood_area`, [r.lon, r.lat]);
+    if (!area?.inside) throw new Error(`Sesizarea ${label}: pinul e în afara ariei cartierului (D-009).`);
+    subs.push(sub);
+  }
+
   const photos: ProcessedPhoto[] = [];
   let originals = 0;
   // One at a time: a HEIC takes about 650 MB while it is decoded
@@ -65,15 +81,7 @@ export async function seedDatabase(client: pg.ClientBase, opts: SeedOptions): Pr
     const author = await createAccount(client,
       { email: opts.email, name: SEED_AUTHOR, password: opts.password, role: 'cetatean', confirmed: true });
     for (const [i, r] of reports.entries()) {
-      const label = `#${String(r.id).padStart(2, '0')}`;
-      const { rows: [sub] } = await client.query<{ id: number; sla_days: number }>(
-        `SELECT s.id, c.sla_days FROM subcategories s JOIN categories c ON c.id = s.category_id
-         WHERE c.name = $1 AND s.name = $2`, [r.category, r.subcategory]);
-      if (!sub) throw new Error(`Sesizarea ${label}: nu există „${r.category} / ${r.subcategory}” printre categorii (D-004).`);
-      const point = 'ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography';
-      const { rows: [area] } = await client.query<{ inside: boolean }>(
-        `SELECT ST_Covers(geom, ${point}) AS inside FROM neighbourhood_area`, [r.lon, r.lat]);
-      if (!area?.inside) throw new Error(`Sesizarea ${label}: pinul e în afara ariei cartierului (D-009).`);
+      const sub = subs[i]!;
       const photo = photos[i]!;
       const { rows: [p] } = await client.query<{ id: number }>(
         'INSERT INTO photos (large, thumb) VALUES ($1, $2) RETURNING id', [photo.large, photo.thumb]);
