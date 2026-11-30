@@ -21,10 +21,14 @@ export async function duplicates(db: Db, p: { lat: number; lon: number }, catego
   return (await db.query<Duplicate>(DUPLICATE_SQL, [p.lon, p.lat, categoryId, now])).rows;
 }
 
-/** D-042 (4): the uploads over 24 hours old that no sesizare uses. The resolution photo of DS-011 (Bucata 11) must be added here. */
+/** D-042 (4): the uploads over 24 hours old that no sesizare uses. The resolution photo of DS-011 (Bucata 11) must be added here.
+    A row a report is claiming at that moment (locked by claimUpload) is skipped (SKIP LOCKED). If that report commits between
+    this statement's snapshot and the delete, the foreign key refuses the delete (23503): the cleanup then waits for the next
+    upload, and the upload itself goes on. */
 export const deleteOldUploads = (db: Db, now: Date) => db.query(
-  `DELETE FROM photos p WHERE p.created_at < $1 AND NOT EXISTS (SELECT 1 FROM sesizari s WHERE s.photo_id = p.id)`,
-  [new Date(now.getTime() - DAY_MS)]);
+  `DELETE FROM photos WHERE id IN (SELECT p.id FROM photos p WHERE p.created_at < $1
+     AND NOT EXISTS (SELECT 1 FROM sesizari s WHERE s.photo_id = p.id) FOR UPDATE SKIP LOCKED)`,
+  [new Date(now.getTime() - DAY_MS)]).catch((err: { code?: string }) => { if (err.code !== '23503') throw err; });
 
 export async function saveUpload(db: Db, userId: number, photo: ProcessedPhoto, now: Date): Promise<number> {
   const { rows: [r] } = await db.query<{ id: number }>(

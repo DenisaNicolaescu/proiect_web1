@@ -52,41 +52,43 @@ export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
     return user;
   };
 
-  // D-038: the photo is the raw body, never a form type, which a cross-site <form> could send without a CORS check
-  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: PHOTO_MAX_BYTES }, (_req, body, done) => done(null, body));
-
+  // D-038: the photo is the raw body, never a form type, which a cross-site <form> could send without a CORS check. The parser
+  // and its 10 MB live in a plugin of their own with only this route, so every other route keeps Fastify's 1 MB (D-042 (1)).
   const uploaders = new WeakMap<FastifyRequest, SessionUser>();
-  app.post('/api/uploads', {
-    bodyLimit: PHOTO_MAX_BYTES,
-    // Who and how often are checked before the body is read, so a refused request does not upload 10 MB first
-    onRequest: async (req, reply) => {
-      const user = await citizen(req, reply);
-      if (!user) return reply;
-      const k = keys(user, req);
-      if (!k.every(key => uploads.allowed(key)))
-        return fail(reply, 429, 'too_many_requests', 'Ai încărcat prea multe poze într-un timp scurt. Încearcă din nou peste câteva minute.');
-      k.forEach(key => uploads.hit(key));
-      uploaders.set(req, user);
-    },
-    errorHandler: (err: FastifyError, _req, reply) => {
-      if (err.code === 'FST_ERR_CTP_BODY_TOO_LARGE') return fail(reply, 413, 'too_large', PHOTO_FAIL.too_large[1]);
-      throw err; // the app's handler (D-039)
-    },
-  }, async (req, reply) => {
-    if (!Buffer.isBuffer(req.body)) return fail(reply, 415, 'unsupported_type', PHOTO_FAIL.unsupported_type[1]);
-    const user = uploaders.get(req)!;
-    let photo;
-    try {
-      photo = await processPhoto(req.body);
-    } catch (err) {
-      if (!(err instanceof PhotoError)) throw err;
-      const [status, message] = PHOTO_FAIL[err.code];
-      return fail(reply, status, err.code, message);
-    }
-    await q.deleteOldUploads(db, now());
-    const id = await q.saveUpload(db, user.id, photo, now());
-    const result: UploadResult = { id, preview: `data:image/jpeg;base64,${photo.thumb.toString('base64')}`, gps: photo.gps };
-    return reply.code(201).send(result);
+  app.register(async upload => {
+    upload.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: PHOTO_MAX_BYTES }, (_req, body, done) => done(null, body));
+    upload.post('/api/uploads', {
+      bodyLimit: PHOTO_MAX_BYTES,
+      // Who and how often are checked before the body is read, so a refused request does not upload 10 MB first
+      onRequest: async (req, reply) => {
+        const user = await citizen(req, reply);
+        if (!user) return reply;
+        const k = keys(user, req);
+        if (!k.every(key => uploads.allowed(key)))
+          return fail(reply, 429, 'too_many_requests', 'Ai încărcat prea multe poze într-un timp scurt. Încearcă din nou peste câteva minute.');
+        k.forEach(key => uploads.hit(key));
+        uploaders.set(req, user);
+      },
+      errorHandler: (err: FastifyError, _req, reply) => {
+        if (err.code === 'FST_ERR_CTP_BODY_TOO_LARGE') return fail(reply, 413, 'too_large', PHOTO_FAIL.too_large[1]);
+        throw err; // the app's handler (D-039)
+      },
+    }, async (req, reply) => {
+      if (!Buffer.isBuffer(req.body)) return fail(reply, 415, 'unsupported_type', PHOTO_FAIL.unsupported_type[1]);
+      const user = uploaders.get(req)!;
+      let photo;
+      try {
+        photo = await processPhoto(req.body);
+      } catch (err) {
+        if (!(err instanceof PhotoError)) throw err;
+        const [status, message] = PHOTO_FAIL[err.code];
+        return fail(reply, status, err.code, message);
+      }
+      await q.deleteOldUploads(db, now());
+      const id = await q.saveUpload(db, user.id, photo, now());
+      const result: UploadResult = { id, preview: `data:image/jpeg;base64,${photo.thumb.toString('base64')}`, gps: photo.gps };
+      return reply.code(201).send(result);
+    });
   });
 
   const LAT = { type: 'number', minimum: -90, maximum: 90 } as const, LON = { type: 'number', minimum: -180, maximum: 180 } as const;
@@ -101,30 +103,35 @@ export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
     const b = req.body;
     // D-006: a filled honeypot gets the generic error, and nothing is written
     if (b.website) return fail(reply, 400, 'generic', 'Nu am putut trimite sesizarea. Încearcă din nou.');
-    const k = keys(user, req);
-    if (!k.every(key => reports.allowed(key)))
+    // D-042 (8): the place is taken before the first await, so reports sent at once cannot all pass, and given back if refused
+    const giveBack = reports.reserve(keys(user, req));
+    if (!giveBack)
       return fail(reply, 429, 'too_many_requests', 'Poți trimite cel mult 5 sesizări în 10 minute. Încearcă din nou peste câteva minute.');
+    let accepted = false;
+    try {
+      const title = text(b.title, TEXT_LIMITS.title), description = text(b.description, TEXT_LIMITS.description), reper = text(b.reper, TEXT_LIMITS.reper);
+      if (!title || !description || reper === undefined) return fail(reply, 400, 'invalid_text', 'Un text e prea scurt sau prea lung.');
+      const pin = { lat: b.lat, lon: b.lon };
+      const ctx = await q.reportContext(db, b.subcategoryId, pin);
+      if (!ctx) return fail(reply, 400, 'subcategory_invalid', 'Alege subcategoria.');
+      if (!ctx.inside) return fail(reply, 400, 'outside_area', 'Locația selectată este în afara ariei Cartierului Tineretului.');
+      if (!streets.names.includes(b.street)) return fail(reply, 400, 'street_invalid', 'Nu am găsit strada.');
+      // D-042 (7): the street the pin gives under D-014 (6): the nearest one, or the one sent if it is at most 10 m away
+      if (streets.forPin(pin, b.street, true).name !== b.street)
+        return fail(reply, 400, 'street_not_at_pin', 'Strada nu e lângă pinul de pe hartă.');
 
-    const title = text(b.title, TEXT_LIMITS.title), description = text(b.description, TEXT_LIMITS.description), reper = text(b.reper, TEXT_LIMITS.reper);
-    if (!title || !description || reper === undefined) return fail(reply, 400, 'invalid_text', 'Un text e prea scurt sau prea lung.');
-    const pin = { lat: b.lat, lon: b.lon };
-    const ctx = await q.reportContext(db, b.subcategoryId, pin);
-    if (!ctx) return fail(reply, 400, 'subcategory_invalid', 'Alege subcategoria.');
-    if (!ctx.inside) return fail(reply, 400, 'outside_area', 'Locația selectată este în afara ariei Cartierului Tineretului.');
-    if (!streets.names.includes(b.street)) return fail(reply, 400, 'street_invalid', 'Nu am găsit strada.');
-    // D-042 (7): the street the pin gives under D-014 (6): the nearest one, or the one sent if it is at most 10 m away
-    if (streets.forPin(pin, b.street, true).name !== b.street)
-      return fail(reply, 400, 'street_not_at_pin', 'Strada nu e lângă pinul de pe hartă.');
-
-    const at = now();
-    const id = await inTransaction(db, async c => {
-      if (!(await q.claimUpload(c, b.uploadId, user.id, at))) return null;
-      return q.insertSesizare(c, { authorId: user.id, subcategoryId: b.subcategoryId, title, description, street: b.street, reper,
-        lat: b.lat, lon: b.lon, anonymous: b.anonymous ?? false, photoId: b.uploadId, dueOn: addWorkingDays(bucharestDay(at), ctx.sla_days) }, at);
-    });
-    if (id === null) return fail(reply, 400, 'upload_invalid', 'Poza nu mai e disponibilă. Încarc-o din nou.');
-    k.forEach(key => reports.hit(key)); // D-042 (8): only the sesizări accepted count
-    return reply.code(201).send(await getSesizare(db, id, at));
+      const at = now();
+      const id = await inTransaction(db, async c => {
+        if (!(await q.claimUpload(c, b.uploadId, user.id, at))) return null;
+        return q.insertSesizare(c, { authorId: user.id, subcategoryId: b.subcategoryId, title, description, street: b.street, reper,
+          lat: b.lat, lon: b.lon, anonymous: b.anonymous ?? false, photoId: b.uploadId, dueOn: addWorkingDays(bucharestDay(at), ctx.sla_days) }, at);
+      });
+      if (id === null) return fail(reply, 400, 'upload_invalid', 'Poza nu mai e disponibilă. Încarc-o din nou.');
+      accepted = true;
+      return reply.code(201).send(await getSesizare(db, id, at));
+    } finally {
+      if (!accepted) giveBack();
+    }
   });
 
   app.get<{ Querystring: { lat: number; lon: number; categorie: number } }>('/api/sesizari/duplicate', {
