@@ -16,7 +16,7 @@ const SCREEN_GROUPS = [
 ];
 const SCREENS = [
   { id: 'DS-001', ro: 'Hartă și listă', name: 'Map & List', group: 'public', status: 'approved', file: 'DS-001.html' },
-  { id: 'DS-002', ro: 'Detaliul sesizării', name: 'Sesizare Detail', group: 'public', status: 'approved', file: 'DS-002.html' },
+  { id: 'DS-002', ro: 'Detaliul sesizării', name: 'Sesizare Detail', group: 'public', status: 'draft', file: 'DS-002.html' },
   { id: 'DS-005', ro: 'Statistici publice', name: 'Public Statistics', group: 'public', status: 'approved', file: 'DS-005.html' },
   { id: 'DS-007', ro: 'Intră în cont și înregistrare', name: 'Sign In & Register', group: 'auth', status: 'approved', file: 'DS-007.html' },
   { id: 'DS-008', ro: 'Resetarea parolei', name: 'Password Reset', group: 'auth', status: 'approved', file: 'DS-008.html' },
