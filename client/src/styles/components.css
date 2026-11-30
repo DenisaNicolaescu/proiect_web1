@@ -1,5 +1,7 @@
 /* client/src/styles/components.css — the shared parts of docs/design/mocks/shared.css that DS-001 and DS-002 use,
-   copied as they are (tokens only): app header, buttons, badges, thumbnails, skeletons, messages, map pins and clusters.
+   copied as they are (tokens only): app header, buttons, badges, thumbnails, skeletons, messages, map pins and clusters;
+   since Bucata 8 the account menu, the auth form of DS-007 / DS-008 and the short message (.toast), with the mock's
+   .frame[data-size="desktop"] written .is-desktop (the view's root, PATTERN-012).
    A later view copies the parts it needs from the same file. */
 html, body, #root { height: 100%; }
 
@@ -107,3 +109,74 @@ html, body, #root { height: 100%; }
 
 .page { flex: 1; min-height: 0; overflow-y: auto; }
 .sprite { position: absolute; }
+
+/* ── Bucata 8: account menu, auth form (DS-007, DS-008), short message ── */
+.avatar { width: var(--size-touch); height: var(--size-touch); border-radius: var(--radius-full); border: 1px solid var(--color-border-input);
+  background: var(--color-surface-elevated); color: var(--color-text); display: grid; place-items: center; }
+summary.avatar { list-style: none; cursor: pointer; }
+summary.avatar:hover { background: var(--color-primary-subtle); color: var(--color-primary); }
+summary.avatar[aria-current="page"] { border-color: var(--color-primary); background: var(--color-primary-subtle); color: var(--color-primary); }
+/* Phone menu (appbar): a native <details> disclosure */
+.menu-wrap { position: relative; }
+.menu-wrap > summary { list-style: none; }
+.menu-wrap > summary::-webkit-details-marker { display: none; }
+.menu-wrap[open] > summary { background: var(--color-primary-subtle); color: var(--color-primary); border-color: var(--color-primary); }
+.menu { position: absolute; right: 0; top: calc(100% + var(--space-1)); z-index: 10; display: grid; min-width: calc(var(--space-8) * 7); padding: var(--space-1);
+  background: var(--color-surface); border: 1px solid var(--color-border-input); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.menu a { min-height: var(--size-touch); display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3); border-radius: var(--radius-md);
+  color: var(--color-text); text-decoration: none; font-size: var(--text-base); line-height: var(--lh-base); font-weight: 500; }
+.menu a:hover { background: var(--color-surface-elevated); }
+.menu a[aria-current="page"] { color: var(--color-primary); background: var(--color-primary-subtle); font-weight: 600; }
+.menu .menu-out { border-top: 1px solid var(--color-border); border-radius: 0 0 var(--radius-md) var(--radius-md); margin-top: var(--space-1); }
+.menu-out .i { transform: scaleX(-1); }
+
+.field-error { display: flex; gap: var(--space-1); align-items: flex-start; color: var(--color-danger); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
+.field-error .i { margin-top: calc(var(--space-1) / 2); }
+
+/* ── Sign in, register, password reset (DS-007, DS-008) ── */
+.auth { display: grid; gap: var(--space-4); padding: var(--space-4); align-content: start; }
+.is-desktop .auth { width: calc(var(--space-8) * 15); margin: 0 auto; padding: var(--space-8) 0; }
+.auth-card { display: grid; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface);
+  border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); min-width: 0; }
+.is-desktop .auth-card { padding: var(--space-6); }
+.auth-title { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+.auth-sub { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.auth-sub .i, .auth .hint .i { vertical-align: text-bottom; }
+.auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--color-border-input); border-radius: var(--radius-md); overflow: hidden; }
+.auth-tabs a { display: flex; align-items: center; justify-content: center; min-height: var(--size-touch); background: var(--color-surface); color: var(--color-text); text-decoration: none; font-size: var(--text-base); line-height: var(--lh-base); font-weight: 500; }
+.auth-tabs a + a { border-left: 1px solid var(--color-border-input); }
+.auth-tabs a[aria-current="page"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
+.auth-form { display: grid; gap: var(--space-4); }
+.auth .field { display: grid; gap: var(--space-1); min-width: 0; }
+.auth .field-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.auth .field label, .auth .field .label { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+.auth .input { width: 100%; min-height: var(--size-touch); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md);
+  background: var(--color-surface); color: var(--color-text); font-size: var(--text-base); line-height: var(--lh-base); min-width: 0; }
+.auth .input:disabled { background: var(--color-surface-elevated); color: var(--color-text-muted); }
+.auth .input[aria-invalid="true"] { border-color: var(--color-danger); box-shadow: inset 0 0 0 1px var(--color-danger); }
+.auth .pw { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
+.auth .hint { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+.auth .btn-block { width: 100%; }
+.btn-link { min-height: var(--size-touch); display: inline-flex; align-items: center; padding: 0 var(--space-1); border: 0; background: none; color: var(--color-primary);
+  font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; text-decoration: underline; }
+.auth-alt { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 var(--space-1); font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+.auth-ico { width: calc(var(--space-8) + var(--space-4)); height: calc(var(--space-8) + var(--space-4)); border-radius: var(--radius-full); display: grid; place-items: center;
+  background: var(--color-primary-subtle); color: var(--color-primary); }
+.auth-ico.ok { background: var(--color-success-bg); color: var(--color-success); }
+.auth-ico.bad { background: var(--color-danger-bg); color: var(--color-danger); }
+.auth .btns { display: grid; gap: var(--space-2); }
+.return-note { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+.return-note .i { margin-top: calc(var(--space-1) / 2); }
+/* Honeypot (D-006): a field people never see; a bot that fills it is refused */
+.auth .hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ── A short message that closes by itself (--duration-message, Q-028): "Bine ai revenit" (DS-007), "Ai ieșit din cont." (Q-036) ── */
+.toast { position: sticky; top: var(--space-3); z-index: 2; margin: var(--space-3) var(--space-4) 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); border-radius: var(--radius-lg);
+  background: var(--color-surface-elevated); border: 1px solid var(--color-success); box-shadow: var(--shadow-md); color: var(--color-text); }
+.is-desktop .toast { width: calc(var(--space-8) * 13); margin: var(--space-4) auto 0; }
+.toast-ico { color: var(--color-success); display: grid; }
+.toast-text { display: grid; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+/* Over a screen that keeps its own layout (the map, DS-001): floats under the header */
+.toast-float { position: absolute; z-index: 1100; top: calc(var(--size-touch) + var(--space-6)); left: 0; right: 0; }
+.is-desktop .toast-float { top: calc(var(--size-touch) + var(--space-4)); }

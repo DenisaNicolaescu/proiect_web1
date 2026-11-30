@@ -268,3 +268,75 @@ nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un
 npm test -w server -- test/export-format.test.ts test/export.test.ts
 ```
 
+## „Cum funcționează contul: parola, sesiunea, emailurile și limitele?”
+
+**Unde e codul:** `server/src/accounts/` (`routes.ts` — endpoint-urile `/api/auth`, `queries.ts` — SQL, `password.ts` — scrypt
+și lista de parole, `limits.ts` — limitele în memorie, `mail.ts` — emailurile), migrarea
+`server/migrations/1764626400000_sessions-and-tokens.sql` și `1764712800000_token-address.sql`; în client `client/src/auth.ts`, `views/Auth.tsx` (DS-007),
+`views/PasswordReset.tsx` (DS-008).
+
+**Pe scurt:**
+- **Parola** se păstrează doar ca hash scrypt cu sare (D-035). Are cel puțin 8 caractere și nu e una dintre parolele
+  foarte des folosite (D-016, D-041 (1)): cele 2.087 de intrări de cel puțin 8 caractere din SecLists `10k-most-common`
+  (licență MIT), comparate fără majuscule. Lista e doar pe server; clientul verifică doar cele 8 caractere.
+- **Sesiunea** e un cookie `httpOnly`, `SameSite=Lax` (`Secure` pe https), cu un rând în tabelul `sessions` (D-031 (6)).
+  Durează 30 de zile de la intrare (D-041 (2)). În bază stă doar hash-ul SHA-256 al tokenului, nu tokenul: cine citește
+  baza nu poate intra în conturi. La fel pentru linkurile din emailuri.
+- **Linkurile:** confirmarea e valabilă 24 de ore, resetarea o oră; un link nou îl anulează pe cel vechi (un singur rând
+  pe cont și tip în `account_tokens`), iar un email se retrimite cel mult o dată la 60 de secunde (D-016). Resetarea
+  închide toate sesiunile contului (D-029).
+- **Limitele** (în memoria serverului, D-031 (7)): după 5 încercări greșite în 10 minute pe un email sau un IP, intrarea
+  în cont așteaptă 10 minute (D-016); cel mult 5 conturi noi și 5 cereri de resetare pe oră de pe un IP (D-041 (4)),
+  ca formularul să nu poată trimite emailuri în masă; aceleași limite la schimbarea adresei unui cont neconfirmat: 60 de
+  secunde între linkuri și cel mult 5 schimbări pe oră de pe un IP (D-041 (6)).
+- **Ce nu se află:** cererea de resetare răspunde la fel, fie că adresa are cont, fie că nu. La intrarea în cont, „email
+  greșit” și „parolă greșită” au același mesaj, iar pentru un email fără cont serverul rulează totuși scrypt pe un hash
+  fals, ca timpul de răspuns să nu arate dacă adresa are cont (D-041 (5)). Excepția aprobată: înregistrarea spune
+  „Există deja un cont cu adresa asta” (DS-007).
+- **Honeypot:** un câmp ascuns pe care un om nu-l vede; dacă e completat, răspunsul e o eroare generică și nu se creează
+  nimic (D-006, D-041 (3)).
+- **CSRF:** serverul primește doar JSON (`text/plain` e refuzat cu 415), iar cookie-ul e `SameSite=Lax`, deci un formular
+  de pe alt site nu poate trimite cereri cu sesiunea cuiva.
+- **Emailurile** sunt text simplu (D-026), trimise prin SMTP: local la Mailpit (http://127.0.0.1:8025), la deploy la
+  furnizorul ales (Q-044).
+
+**Reparate după revizia PR #8** (trei recenzenți: performanță, securitate, SEO și GEO):
+- **Linkul e verificat înainte de scrypt.** `POST /api/auth/reset` caută întâi linkul (o interogare ieftină) și abia apoi
+  calculează hash-ul parolei noi. Înainte, orice token bine format pornea scrypt (aprox. 16 MiB, zeci de ms), fără limită,
+  deci un singur client putea ocupa cele 4 fire de lucru ale Node. Acum, după 5 linkuri greșite în 10 minute de pe un IP,
+  resetarea așteaptă 10 minute, ca la intrarea în cont; parolele slabe nu se numără (D-041 (7)).
+- **Cererea de resetare durează la fel, cu sau fără cont.** Răspunsul nu mai așteaptă trimiterea emailului: înainte,
+  drumul până la SMTP (100 ms – 1 s) apărea doar pentru adresele cu cont, deci timpul arăta care au cont (D-016). Un email
+  eșuat e doar scris în log.
+- **Cursa confirmare / schimbare adresă.** Linkul păstrează adresa la care a fost trimis (coloana `email` din
+  `account_tokens`), iar confirmarea are loc doar dacă contul are încă adresa aceea, verificat chiar în `UPDATE`. Înainte,
+  o schimbare de adresă care ajungea între folosirea linkului și confirmare confirma o adresă pe care nu o verificase
+  nimeni (D-017). Tot de aceea, schimbarea adresei șterge în aceeași tranzacție linkul de resetare trimis la adresa veche.
+- **Tokenul iese din URL după folosire** (Q-057). După o confirmare sau o resetare reușită, clientul scoate tokenul cu
+  `replaceState`, așa că Reload sau Back nu-l mai trimit a doua oară și nu mai arată „Linkul a expirat” cuiva care tocmai
+  a reușit; tokenul nu mai rămâne nici în bara de adrese sau în istoric.
+
+**Testele** (`npm run db:up`, apoi `npm test`):
+
+| Ce dovedește | Testul |
+|---|---|
+| Parolele des folosite sunt refuzate, oricum ar fi scrise | `server/test/password.test.ts` · `the very common passwords…` |
+| Contul nou e cetățean neconfirmat, în cont, cu link de 24 de ore; cookie-ul are `HttpOnly`, `SameSite=Lax`, 30 de zile | `server/test/auth.test.ts` · `POST /api/auth/register…` |
+| Sesiunea și linkul sunt păstrate doar ca hash | `the session and the link are stored only as hashes` |
+| 5 încercări greșite → 10 minute de așteptare, pe email și pe IP | `after 5 wrong attempts…`, `5 wrong attempts from one IP…` |
+| Un email inexistent durează cam cât o parolă greșită (scrypt pe hash fals) | `an unknown email takes about as long…` |
+| 5 conturi noi / 5 cereri de resetare pe oră de pe un IP | `at most 5 in one hour from one IP…`, `at most 5 requests in one hour…` |
+| Schimbarea adresei: 60 s între linkuri, 5 pe oră de pe un IP; o schimbare refuzată nu schimbă nimic | `within 60 seconds of the last link…`, `at most 5 changes in one hour…` |
+| Linkul de 24 h / 1 h, un link nou îl anulează pe cel vechi, retrimiterea la 60 s | `email confirmation…`, `password reset…` |
+| Resetarea închide toate sesiunile | `the new password works, the old one not; every session…` |
+| Un link necunoscut sau expirat e refuzat înainte de scrypt; 5 linkuri greșite de pe un IP → 10 minute | `an unknown or expired link is refused before…`, `after 5 wrong links in 10 minutes…`, `only wrong links count…` |
+| Cererea de resetare nu așteaptă emailul; un email eșuat dă tot 204 | `the answer does not wait for the email…`, `a failed email is only logged…` |
+| Linkul confirmă doar adresa la care a fost trimis, chiar dacă adresa se schimbă între timp | `the link confirms only the address it was sent to…`, `confirming checks the address in the same statement…` |
+| Schimbarea adresei anulează linkul de resetare vechi; o schimbare refuzată îl lasă valabil | `the change also cancels a reset link…`, `a change that is refused (60 seconds)…` |
+| Tokenul folosit iese din URL, restul adresei rămâne | `client/test/auth.test.ts` · `a used link is taken out of the address…` |
+| Un formular `text/plain` de pe alt site e refuzat | `a cross-site form post (text/plain) is refused (CSRF)` |
+| Emailul ajunge în Mailpit, ca text simplu | `server/test/mail.test.ts` |
+
+**Verificat de mână** (30 noiembrie 2026): un cont nou pe serverul real, emailul citit din Mailpit, linkul deschis,
+contul confirmat.
+

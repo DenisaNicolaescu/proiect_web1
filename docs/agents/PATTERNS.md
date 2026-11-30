@@ -19,6 +19,9 @@
 - PATTERN-011 · A public endpoint: a schema for every input, its SQL in a queries module, an inject test on sesizari_test · approved
 - PATTERN-012 · A view's CSS is its mock's <style>, scoped under the view's root · approved
 - PATTERN-013 · A view's content is in <main>, each date shown in <time datetime> · candidate
+- PATTERN-014 · A short message travels in history.state.toast and is shown by <Toast> · candidate
+- PATTERN-015 · A refused /api/auth request carries a `code`; the client picks the mock's text from it · candidate
+- PATTERN-016 · A one-time email link keeps its address, is checked before costly work, and leaves the URL once used · candidate
 
 ---
 
@@ -79,10 +82,9 @@
 
 ## PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows
 - **Status:** candidate
-- **Confirmed:** 2026-11-30
 - **Use when:** A build part builds or changes a view in `client/`
-- **How:** Add `{ id: '<DS-id>', states: [{ name, path, api? }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `api` says what `/api/**` answers in that state (`scripts/fixtures.ts`, through `page.route`): the 22 field sesizări of Field.md (default), `gol`, `eroare`, `incarcare` (never answers) or `lung`; the page's clock starts at 25 Nov 2026 (`setSystemTime`, not a frozen clock, which stops Leaflet's tile fade-in). So the screenshots need neither the server nor the database, and the client holds no test-only state. `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
-- **Example:** `client/screens.config.ts`, `scripts/screens.ts`, `scripts/fixtures.ts`, `client/test/tokens.test.ts`, `client/test/icons.test.ts`
+- **How:** Add `{ id: '<DS-id>', states: [{ name, path, api? }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `api` says what `/api/**` answers in that state (`scripts/fixtures.ts`, through `page.route`): the 22 field sesizări of Field.md (default), `gol`, `eroare`, `incarcare` (never answers) or `lung`; `session` says who `GET /api/auth/me` returns (`vizitator` by default, `cetatean`, `neconfirmat`); `steps` reach a state a URL alone does not show (`fill`, `click`, `wait`, Playwright selectors, in order), and the `/api/auth` answers follow what the steps type (an email starting with `gresit@`, `blocat@`, `folosit@`, `incarcare@`, `eroare@`, the password `12345678`, a token starting with `expirat` or `incarcare`); the page's clock starts at 25 Nov 2026 (`setSystemTime`, not a frozen clock, which stops Leaflet's tile fade-in). So the screenshots need neither the server nor the database, and the client holds no test-only state. `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
+- **Example:** `client/screens.config.ts` (DS-007, DS-008 with steps), `scripts/screens.ts`, `scripts/fixtures.ts`, `client/test/tokens.test.ts`, `client/test/icons.test.ts`
 - **Why:** Q-006 asks for screenshots and the one-`<h1>` check of every view in every state; the mocks keep `shared.css` (PATTERN-002), so the client's copy needs a test.
 - **Source:** session · confidence medium
 
@@ -106,6 +108,7 @@
 
 ## PATTERN-010 · A command is a tested function plus a thin *-cli.ts
 - **Status:** candidate
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part adds an `npm run` command that works on the database (migrate, seed, admin:create, later the 10,000-sesizări measurement of D-023)
 - **How:** The work is an exported function that takes a `pg.ClientBase` and its inputs (`seedDatabase`, `createAdmin`, `migrate`) and throws an `Error` with a Romanian message for the person; the tests call it on `sesizari_test`. A `<name>-cli.ts` next to it only reads `.env` (`tsx --env-file-if-exists=../.env` in `server/package.json`, a root script with `-w server`), connects, calls the function, prints the message and sets the exit code. Credentials come from the environment or a prompt, never from the repo; a hidden password needs a terminal (`admin-cli.ts`).
 - **Example:** `server/src/seed/seed.ts` + `seed-cli.ts`, `server/src/accounts/admin.ts` + `admin-cli.ts`, `server/src/db/migrate.ts` + `migrate-cli.ts`
@@ -137,4 +140,28 @@
 - **How:** The view's own content (everything under the app bar) is one `<main>`, keeping its layout class (`<main className="body">`, `<main className="page">`). A date or time shown as text ("acum 3 zile", "15 nov 2026, ora 12:32") sits in `<time dateTime={iso}>` with the ISO instant the API sent, so machines read it while people read the text.
 - **Example:** `client/src/views/MapList.tsx` (`ReportedAgo`), `client/src/views/SesizareDetail.tsx` (`When`, `Day`)
 - **Why:** Review of PR #6 (SEO and GEO): a landmark for the main content, and dates that search engines and AI assistants read without guessing the text.
+- **Source:** session · confidence medium
+
+## PATTERN-014 · A short message travels in history.state.toast and is shown by <Toast>
+- **Status:** candidate
+- **Use when:** An action leads to a view that must say what happened once ("Bine ai revenit", "Ai ieșit din cont.")
+- **How:** `navigate(href, { toast: { title, text? } })` (`client/src/router.tsx`); the view renders `<Toast />` (sticky, in its `<main>`) or `<Toast float />` (over the map, DS-001). Toast reads `history.state.toast` with `useHistoryState`, so it also shows when the view stays the same; it closes after `--duration-message`, pauses on hover and focus, × closes it, and on closing it removes the message with `replaceHistoryState`, so Back or a reload does not show it again.
+- **Example:** `client/src/components/Toast.tsx`, `client/src/views/Auth.tsx` (`signedIn`), `client/src/components/AppBar.tsx` (`signOut`)
+- **Why:** Q-028 and Q-036: one behaviour for every message that closes by itself, without a global store.
+- **Source:** session · confidence medium
+
+## PATTERN-015 · A refused /api/auth request carries a `code`; the client picks the mock's text from it
+- **Status:** candidate
+- **Use when:** A build part adds an endpoint whose errors the view shows in the words of its mock
+- **How:** The server answers `{ statusCode, error, code, message }` with a `code` from `AuthErrorCode` (`@proiect/shared`); a check that throws carries its code (`PasswordError`, `AccountError`). The view maps the code to the text of the mock (`client/src/views/Auth.tsx`); the `message` is shown only where the mock has no text (the per-IP limits). The client checks first what it can with the same shared values (`nameProblem`, `passwordProblem`), so most errors never reach the server.
+- **Example:** `server/src/accounts/routes.ts` (`fail`), `shared/src/auth.ts`, `client/src/auth.ts`
+- **Why:** The texts stay as the approved mocks write them, and the server stays free of the view's wording.
+- **Source:** session · confidence medium
+
+## PATTERN-016 · A one-time email link keeps its address, is checked before costly work, and leaves the URL once used
+- **Status:** candidate
+- **Use when:** A build part adds a link sent by email that works once (confirmation, reset, later an unsubscribe of Bucata 13)
+- **How:** `issueToken` stores the address the link goes to; `tokenEmail` and `consumeToken` accept the link only while the account still has that address, so a change of address makes every old link useless (D-017). A route checks the link with a cheap lookup before anything slow (scrypt), counts a wrong link toward a per-IP limit, and uses the link up in the transaction that does the work. An email is sent without the reply waiting for it when the wait would tell which addresses have an account (D-016). The view takes the used token out of the address (`navigate(pathname + withoutParam(search, key), { replace: true })`), so Reload or Back does not show "expirat"; a view keyed by its search is keyed without the token.
+- **Example:** `server/src/accounts/queries.ts` (`issueToken`, `consumeToken`), `server/src/accounts/routes.ts` (`/api/auth/reset`, `/api/auth/reset/request`), `client/src/views/PasswordReset.tsx` (`save`), `client/src/App.tsx`
+- **Why:** The review of PR #8: an address change raced a confirmation, a reset link outlived an address change, any well-formed token ran scrypt, the reset request's time leaked which addresses have an account, and a reload after success said the link had expired (D-041 (7), Q-057).
 - **Source:** session · confidence medium

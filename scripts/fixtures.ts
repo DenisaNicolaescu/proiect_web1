@@ -38,12 +38,46 @@ const LONG: Partial<SesizareDetail>[] = [
 const longItems = () => LONG.map(l => ({ ...DETAILS.find(d => d.id === l.id)!, ...l }));
 const item = ({ description: _d, reper: _r, author: _a, ...rest }: SesizareDetail) => rest;
 
-export type Answer = { status: number; json: unknown } | { file: string };
+export type Answer = { status: number; json?: unknown } | { file: string };
+
+// Bucata 8: /api/auth. The session of a state (screens.config.ts `session`), and answers that follow what the state types,
+// so the steps of a state reach it without a server: these emails, passwords and tokens are example values of the mocks.
+export type SessionMode = 'vizitator' | 'cetatean' | 'neconfirmat';
+export type ApiRequest = { method: string; body: Record<string, unknown>; session: SessionMode };
+const ANA = { id: 101, name: 'Ana Popescu', email: 'ana.popescu@exemplu.ro', role: 'cetatean', confirmed: true };
+const refuse = (status: number, code: string, message = '') => ({ status, json: { statusCode: status, code, message } });
+
+function authAnswer(path: string, { method, body, session }: ApiRequest): Answer | null {
+  const email = String(body.email ?? ''), password = String(body.password ?? ''), token = String(body.token ?? '');
+  if (email.startsWith('incarcare@') || token.startsWith('incarcare') || path === '/api/auth/reset/incarcare') return null;
+  if (email.startsWith('eroare@')) return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+  if (path === '/api/auth/me') return { status: 200, json: { user: session === 'vizitator' ? null : { ...ANA, confirmed: session === 'cetatean' } } };
+  if (path === '/api/auth/login') {
+    if (email.startsWith('gresit@')) return refuse(401, 'wrong_credentials', 'Emailul sau parola nu se potrivesc.');
+    if (email.startsWith('blocat@')) return refuse(429, 'too_many_attempts', 'Prea multe încercări. Încearcă din nou peste 10 minute.');
+    return { status: 200, json: { user: { ...ANA, confirmed: !email.startsWith('neconfirmat@') } } };
+  }
+  if (path === '/api/auth/register') {
+    if (email.startsWith('folosit@')) return refuse(409, 'email_used');
+    if (password === '12345678') return refuse(400, 'password_common');
+    return { status: 201, json: { user: { ...ANA, name: String(body.name ?? ANA.name), email, confirmed: false } } };
+  }
+  if (path === '/api/auth/confirm') return token.startsWith('expirat') ? refuse(410, 'link_expired') : { status: 200, json: { confirmed: true } };
+  if (path.startsWith('/api/auth/reset/') && method === 'GET')
+    return path.slice('/api/auth/reset/'.length).startsWith('expirat') ? refuse(410, 'link_expired') : { status: 200, json: { email: ANA.email } };
+  if (path === '/api/auth/reset') return password === '12345678' ? refuse(400, 'password_common') : { status: 204 };
+  if (path === '/api/auth/email' && email.startsWith('curand@')) return refuse(429, 'too_soon', 'Poți trimite un link nou peste 60 de secunde.');
+  if (path === '/api/auth/email') return { status: 200, json: { user: { ...ANA, email, confirmed: false } } };
+  if (['/api/auth/reset/request', '/api/auth/confirm/resend', '/api/auth/logout'].includes(path)) return { status: 204 };
+  return { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+}
 
 /** The answer to one /api request, or null for "never answers" (the loading state). */
-export function apiAnswer(url: URL, mode: ApiMode): Answer | null {
+export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: 'GET', body: {}, session: 'vizitator' }): Answer | null {
   const path = url.pathname;
   if (path === '/api/categories') return { status: 200, json: CATEGORIES };
+  // The session and the account forms do not follow the mode, so a view can load (or fail) while its header knows who is signed in
+  if (path.startsWith('/api/auth/')) return authAnswer(path, req);
   if (mode === 'incarcare') return null;
   if (mode === 'eroare') return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
   const photo = /^\/api\/sesizari\/(\d+)\/photo\/(thumb|large)$/.exec(path);

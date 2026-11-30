@@ -39,6 +39,7 @@
 
 ## Q-044 · Where does the app run live, and which free accounts does the owner need?
 - **Status:** open
+- **Confirmed:** 2026-11-30
 - **Blocks:** the deploy part (the last build part) and the Definition of Done item "pe hartă live"; not the parts before it
 - **Who answers:** project owner, before the deploy part
 - **Context:** No account exists yet (owner, 2026-11-29). The app needs a Node.js server, a PostgreSQL database with PostGIS, a place for the photos that survives a redeploy, and SMTP for the emails (D-031, D-032).
@@ -57,6 +58,7 @@
 
 ## Q-050 · What does a link to a view that is not built yet do?
 - **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** the header and the panels of the views built before sign-in, statistics, reporting and export (Bucata 6 onward)
 - **Who answers:** project owner
 - **Context:** The approved mocks link to every screen ("Intră în cont…", "Statistici", the export buttons), but the build parts arrive one at a time (BUILD-PLAN.md). Asked in the Bucata 6 plan (A1).

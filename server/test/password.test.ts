@@ -1,7 +1,7 @@
-// Bucata 5: passwords are stored only as their scrypt hash (D-035); the rule is at least 8 characters (D-016; the list of
-// very common passwords is Q-048, for Bucata 8).
+// Bucata 5: passwords are stored only as their scrypt hash (D-035); the rule is at least 8 characters (D-016) and, since
+// Bucata 8, not one of the very common passwords (D-041 (1)).
 import { describe, expect, test } from 'vitest';
-import { checkPassword, hashPassword, verifyPassword } from '../src/accounts/password.js';
+import { checkPassword, COMMON_PASSWORDS, hashPassword, PasswordError, verifyPassword } from '../src/accounts/password.js';
 
 describe('scrypt hash (D-035)', () => {
   test('the right password verifies, a wrong one does not', async () => {
@@ -39,9 +39,31 @@ describe('scrypt hash (D-035)', () => {
 
 describe('the password rule (D-016)', () => {
   test('8 characters are enough, 7 are not; characters, not bytes', () => {
-    expect(() => checkPassword('12345678')).not.toThrow();
+    expect(() => checkPassword('sibiu-26')).not.toThrow(); // was '12345678', now a common password (D-041; owner's OK, 2026-11-30)
     expect(() => checkPassword('1234567')).toThrow(/cel puțin 8 caractere/);
     expect(() => checkPassword('ăîșțâăîș')).not.toThrow();
     expect(() => checkPassword('ăîșțâăî')).toThrow(/cel puțin 8 caractere/);
+  });
+});
+
+describe('the very common passwords (D-041 (1))', () => {
+  test.each(['12345678', 'password', 'PassWord', 'iloveyou', 'QWERTYUIOP'])('%s is refused, whatever its case', (pw) => {
+    expect(() => checkPassword(pw)).toThrow(PasswordError);
+    expect(() => checkPassword(pw)).toThrow(/foarte des folosită/);
+  });
+
+  test('the error says which rule it broke, so the client shows the right message', () => {
+    const code = (pw: string) => { try { checkPassword(pw); return null; } catch (e) { return (e as PasswordError).code; } };
+    expect(code('1234567')).toBe('password_short');
+    expect(code('12345678')).toBe('password_common');
+    expect(code('sibiu-26')).toBeNull();
+  });
+
+  test('the list holds only entries of at least 8 characters, in lower case', () => {
+    expect(COMMON_PASSWORDS.size).toBeGreaterThan(1500);
+    for (const pw of COMMON_PASSWORDS) {
+      expect([...pw].length).toBeGreaterThanOrEqual(8);
+      expect(pw).toBe(pw.toLowerCase());
+    }
   });
 });

@@ -30,6 +30,7 @@
 
 ## Q-027 · What are the password rule, the sign-in attempt limit and the link lifetimes?
 - **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** DS-007, DS-008, the authentication endpoints
 - **Who answers:** project owner
 - **Context:** DS-007 needs the "parolă prea slabă" and "prea multe încercări" errors and DS-007 / DS-008 the expired-link states. D-006 limits reports, votes and comments, not sign-in; D-007 does not say how long a confirmation link is valid.
@@ -40,6 +41,7 @@
 
 ## Q-028 · How long does the "Bine ai revenit" message stay after signing in?
 - **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** the message after signing in (DS-007), and any other message that closes by itself
 - **Who answers:** project owner
 - **Context:** The owner asked (2026-11-27) that after signing in the person goes straight back where they were, with a short "Bine ai revenit, [prenume]!" that disappears by itself. DESIGN.md has no duration token.
@@ -78,6 +80,7 @@
 
 ## Q-036 · Where does "Ieși din cont" lead, and does it ask for confirmation?
 - **Status:** answered
+- **Confirmed:** 2026-11-30
 - **Blocks:** "Ieși din cont" on DS-010 and in the header's account menu, the end of the session on the server
 - **Who answers:** project owner
 - **Context:** The owner asked (2026-11-29) for "Ieși din cont" on DS-010 and in the header's account menu (desktop and phone), for every signed-in role. Nothing says where the person lands.
@@ -129,7 +132,47 @@
 - **Recorded as:** D-029
 
 ## Q-048 · Which list of very common passwords does the password rule use?
-- **Status:** open
+- **Status:** answered
 - **Blocks:** the "not one of the very common passwords" part of D-016 at registration, reset and password change (Bucata 8), and in `npm run admin:create` and the seed account; not the 8-character minimum
 - **Who answers:** project owner, before Bucata 8
 - **Context:** D-016 asks that a password is not one of the very common passwords, and Q-027 gives "12345678" as an example, but no list is chosen (its source, its size, whether it is shared by client and server). Bucata 5 checks only the 8-character minimum (answer A5 of the Bucata 5 plan, 2026-11-30).
+- **Answer:** The entries of at least 8 characters of SecLists `10k-most-common` (MIT), compared without case, in a text file that only the server checks; the client checks the 8-character minimum (answer A1 of the Bucata 8 plan).
+- **Date:** 2026-11-30
+- **Recorded as:** D-041
+
+## Q-056 · How often can an unconfirmed account change its address?
+- **Status:** answered
+- **Confirmed:** 2026-11-30
+- **Blocks:** a limit on `POST /api/auth/email` (DS-007 "Schimbă adresa")
+- **Who answers:** project owner
+- **Context:** Bucata 8. Each change sends a confirmation email to the new address (D-017). D-016 limits a resend to once every 60 seconds, and D-041 (4) limits registrations and reset requests per IP, but no rule limits the address change, so a signed-in, unconfirmed account can send one email per request to any address. Applying the 60-second resend would block someone who fixes a typo right after registering, and the mock has no state for it.
+- **Answer:** The limits of registration: at least 60 seconds between the links of the account and at most 5 changes in one hour per IP (owner, 2026-11-30).
+- **Date:** 2026-11-30
+- **Recorded as:** D-041
+
+## Q-057 · What does a confirmation or reset link show when the page is reloaded after it worked?
+- **Status:** answered
+- **Confirmed:** 2026-11-30
+- **Blocks:** DS-007 "Emailul tău e confirmat" and DS-008 "Parola ta e schimbată" after Reload or Back
+- **Who answers:** project owner
+- **Context:** Review of PR #8. A link works once (D-016), but its token stayed in the address after it was used, so Reload or Back sent it again and showed "Linkul a expirat" to someone who had just succeeded.
+- **Answer:** After a confirmation or a reset that worked, the token is taken out of the address with `replaceState` (the rest of the address, such as `?din`, stays), so Reload does not show "expirat" (owner, 2026-11-30).
+- **Date:** 2026-11-30
+
+## Q-058 · Are the account pages indexed by search engines?
+- **Status:** answered
+- **Confirmed:** 2026-11-30
+- **Blocks:** DS-007 and DS-008 (`/auth/*`)
+- **Who answers:** project owner
+- **Context:** Review of PR #8. The sign-in links carry `?din=DS-002&id=N`, so every sesizare gave its own indexable sign-in address, and the reset page shows an account's address.
+- **Answer:** Every page under `/auth/*` has `<meta name="robots" content="noindex">`, through `useTitle(title, true)` (owner, 2026-11-30).
+- **Date:** 2026-11-30
+
+## Q-059 · How do the "Arată" password button and the "Intră în cont" / "Creează cont" switch read for assistive technology and crawlers?
+- **Status:** answered
+- **Confirmed:** 2026-11-30
+- **Blocks:** `AuthField` (DS-007, DS-008) and the switch at the top of DS-007
+- **Who answers:** project owner
+- **Context:** Review of PR #8. The password button kept `aria-label="Arată parola"` while its text said "Ascunde" (the DS-007 and DS-008 mocks do the same; DS-010 changes it). The switch was two buttons with tab roles, so `/auth/register` had no link anyone could open or find.
+- **Answer:** The button's `aria-label` follows what it does: "Arată parola" or "Ascunde parola". "Intră în cont" and "Creează cont" are `<a href>` links to `/auth/login` and `/auth/register` (keeping `?din`), the current one marked `aria-current="page"`, with the look of the mock (owner, 2026-11-30).
+- **Date:** 2026-11-30

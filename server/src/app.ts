@@ -2,12 +2,20 @@
 // A server error (5xx) reaches the visitor only as a generic 500; the real error goes to the log (D-039).
 import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify';
 import type pg from 'pg';
+import type { Mail } from './accounts/mail.js';
+import { authRoutes } from './accounts/routes.js';
 import { exportRoutes } from './export/routes.js';
 import { sesizariRoutes } from './sesizari/routes.js';
 
-export function buildServer({ db, now = () => new Date(), logger = false }:
-  { db: pg.Pool; now?: () => Date; logger?: FastifyServerOptions['logger'] }) {
+// Without `mail`, the account emails fail with an error: index.ts passes the SMTP transport, the tests their own.
+const noMail: Mail = async () => { throw new Error('mail is not configured'); };
+
+/** appUrl: the address of the client, the base of the links in the account emails (APP_URL). */
+export function buildServer({ db, now = () => new Date(), logger = false, mail = noMail, appUrl = 'http://localhost:5173' }:
+  { db: pg.Pool; now?: () => Date; logger?: FastifyServerOptions['logger']; mail?: Mail; appUrl?: string }) {
   const app = Fastify({ logger });
+  // Only JSON bodies: a cross-site <form> can post text/plain without a CORS check (CSRF, Bucata 8)
+  app.removeContentTypeParser('text/plain');
   app.setErrorHandler<FastifyError>((err, req, reply) => {
     // A client error (validation, 4xx) keeps Fastify's own answer
     if (err.statusCode !== undefined && err.statusCode < 500) return reply.send(err);
@@ -16,5 +24,6 @@ export function buildServer({ db, now = () => new Date(), logger = false }:
   });
   sesizariRoutes(app, { db, now });
   exportRoutes(app, { db, now });
+  authRoutes(app, { db, now, mail, appUrl });
   return app;
 }

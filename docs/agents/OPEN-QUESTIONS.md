@@ -24,7 +24,11 @@
 - Q-041 · Can an unconfirmed account be made Operator or Admin? · _answered_
 - Q-042 · In what order is the user list of DS-013, and what does it show by default? · _answered_
 - Q-043 · Does changing or resetting the password sign the account out on its other devices? · _answered_
-- Q-048 · Which list of very common passwords does the password rule use?
+- Q-048 · Which list of very common passwords does the password rule use? · _answered_
+- Q-056 · How often can an unconfirmed account change its address? · _answered_
+- Q-057 · What does a confirmation or reset link show when the page is reloaded after it worked? · _answered_
+- Q-058 · Are the account pages indexed by search engines? · _answered_
+- Q-059 · How do the "Arată" password button and the "Intră în cont" / "Creează cont" switch read for assistive technology and crawlers? · _answered_
 
 ### [Data and seed](questions/data-and-seed.md)
 - Q-002 · How should seed data from Field.md and docs/field_photos be ingested? · _answered_

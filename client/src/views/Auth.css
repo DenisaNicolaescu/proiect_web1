@@ -1,0 +1,5 @@
+/* DS-007 and DS-008 only, from the <style> of docs/design/mocks/DS-007.html; the auth form itself is shared (components.css).
+   The mock's .back and .back-note draw the screen you go back to: the app shows the real one (DS-001, DS-002) instead. */
+.ds-007, .ds-008 {
+    .msg .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+}

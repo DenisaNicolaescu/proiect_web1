@@ -1,6 +1,6 @@
-// DS-001 · Hartă și listă, read-only, as a Vizitator (Bucata 6), built from docs/design/mocks/DS-001.html. The filters live
-// in the URL (filters.ts); "Intră în cont ca să raportezi" (Bucata 8) and "Raportează" are hidden until their build part
-// (Q-050). The export (Bucata 7, D-025) downloads every sesizare whatever the filters, so it shows in every state. Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
+// DS-001 · Hartă și listă, read-only (Bucata 6), built from docs/design/mocks/DS-001.html. The filters live in the URL
+// (filters.ts); the header signs in and out (Bucata 8), with the short message over the map (Toast float, Q-028, Q-036);
+// "Raportează" stays hidden until its build part (Q-050). The export (Bucata 7, D-025) downloads every sesizare whatever the filters, so it shows in every state. Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import './MapList.css';
 import L from 'leaflet';
@@ -10,6 +10,7 @@ import { AGE_FILTERS, FILTER_STATUSES, STATUS_NAMES, ageText, bucharestDay, plur
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { thumbUrl, useApi } from '../api';
 import { AppBar } from '../components/AppBar';
+import { Toast } from '../components/Toast';
 import { Icon } from '../components/Icon';
 import { createMap, reduceMotion } from '../components/map';
 import { StatusBadge, TermenBadge, statusIcon, termenAria } from '../components/Status';
@@ -69,6 +70,7 @@ export function MapList({ search }: { search: string }) {
   if (desktop) return (
     <div className="app ds-001 is-desktop">
       <AppBar desktop brandH1={false} current="DS-001" />
+      <Toast float />
       <main className="body">
         <section className="listpane" aria-labelledby="list-h">
           <div className="listhead"><h1 id="list-h">Sesizări din cartier</h1><p className="num">{countLine}</p></div>
@@ -85,6 +87,7 @@ export function MapList({ search }: { search: string }) {
   return (
     <div className="app ds-001 is-phone">
       <AppBar desktop={false} brandH1 current="DS-001" />
+      <Toast float />
       <div className="toolbar">
         <div className="seg" role="group" aria-label="Vizualizare">
           <button type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}><Icon id="i-map" />Hartă</button>

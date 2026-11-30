@@ -7,6 +7,7 @@ import { STATUS_NAMES, de, subName, type SesizareDetail as Detail } from '@proie
 import { useEffect, useRef } from 'react';
 import { largeUrl, useApi } from '../api';
 import { AppBar } from '../components/AppBar';
+import { Toast } from '../components/Toast';
 import { Icon } from '../components/Icon';
 import { createMap } from '../components/map';
 import { TermenBadge, StatusBadge, statusIcon } from '../components/Status';
@@ -69,8 +70,8 @@ export function SesizareDetail({ rawId }: { rawId: string }) {
 
   return (
     <div className={`app ds-002 ${desktop ? 'is-desktop' : 'is-phone'}`}>
-      <AppBar desktop={desktop} brandH1={false} />
-      <main className="page">{content}</main>
+      <AppBar desktop={desktop} brandH1={false} current="DS-002" id={valid ? Number(rawId) : undefined} />
+      <main className="page"><Toast />{content}</main>
     </div>
   );
 }

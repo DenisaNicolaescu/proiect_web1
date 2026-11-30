@@ -845,3 +845,42 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 - **Continuare (30 noiembrie 2026) — recenzia PR #7:**  
   - Trei sub-agenți în paralel (performanță, securitate, SEO și GEO): nicio problemă importantă. O observație de securitate: verificarea anti-formulă nu prindea un tab sau un CR la început, pe care OWASP le listează.
   - Am aprobat schimbarea lui D-040 (7) și am confirmat D-040. Rezultatul: tab și CR primesc și ele apostroful, cu un test întâi pentru fiecare.
+
+## Sesiunea 19 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  `/plan` și `/build` pentru Bucata 8: autentificarea (DS-007, DS-008, sesiuni, Mailpit) și limita de lungime pentru numele contului.
+
+- **Ce am primit (What I received):**  
+  - Un plan cu șase întrebări pe care deciziile nu le lămureau: lista de parole foarte des folosite (Q-048), lungimea numelui, cât durează o sesiune, ce face serverul cu honeypot-ul, cum se capturează stările la care se ajunge doar tastând sau apăsând, și butonul „Intră în cont ca să raportezi” cât timp DS-003 nu există.
+  - O întrebare în timpul build-ului: un test din Bucata 5 verifica că „12345678” e o parolă bună, iar acum e una foarte des folosită.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am ales variantele recomandate: lista SecLists `10k-most-common` (intrările de cel puțin 8 caractere, doar pe server), numele între 2 și 50 de caractere (D-028), sesiunea de 30 de zile de la intrare, eroare generică pentru honeypot, pași (tastare, click) pentru capturi, și butonul ca în mock, care duce la hartă până la Bucata 9.
+  - Am adăugat două cerințe de securitate: cel mult 5 conturi noi și 5 cereri de resetare pe oră de pe un IP, ca formularul să nu trimită emailuri în masă; și scrypt pe un hash fals la intrarea cu un email inexistent, ca timpul de răspuns să nu arate dacă adresa are cont. Totul e D-041; am confirmat că D-038 („read-only”) privește API-ul sesizărilor, cu o notă despre `/api/auth`.
+  - Pentru test: exemplul de 8 caractere devine „sibiu-26”, iar un test nou verifică faptul că „12345678” e refuzată.
+  - Rezultatul: endpoint-urile `/api/auth` (înregistrare, intrare, ieșire, confirmare, schimbarea adresei, resetare), sesiunile și linkurile păstrate doar ca hash, emailurile prin SMTP (Mailpit), DS-007 și DS-008 copiate din mock-uri, antetul cu „Intră în cont” și „Ieși din cont”, mesajele „Bine ai revenit” și „Ai ieșit din cont.”, și capturi pentru fiecare stare. Q-056 (cât de des se poate schimba adresa unui cont neconfirmat) rămâne deschisă.
+- **Continuare (30 noiembrie 2026):**  
+  - Q-056: am cerut pentru schimbarea adresei aceleași limite ca la înregistrare (60 de secunde între linkuri, cel mult 5 pe oră de pe un IP), cu teste; e D-041 (6), iar Q-056 e închisă.
+  - Am cerut să verifice dacă mock-ul DS-007 dă „12345678” ca exemplu de parolă bună: nu o dă, apare doar ca exemplu de parolă de evitat, deci mock-ul a rămas neschimbat.
+  - Am cerut push și un PR spre `main`, fără merge local.
+
+---
+
+## Sesiunea 20 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  O revizie a PR #8 făcută de trei sub-agenți în paralel, care doar raportează (performanță, securitate, SEO și GEO), comparată cu planul aprobat, apoi repararea problemelor găsite pe `feat/auth`, cu testele scrise întâi.
+
+- **Ce am primit (What I received):**  
+  - Trei rapoarte, fără probleme grave. Cele mai importante: `POST /api/auth/reset` rula scrypt pentru orice token bine format, fără limită; cererea de resetare aștepta emailul doar pentru adresele cu cont, deci timpul arăta care adrese au cont (contra D-016); o cursă între confirmare și schimbarea adresei putea confirma o adresă neverificată (contra D-017); linkul de resetare trimis la adresa veche rămânea valid după schimbarea adresei.
+  - Pe partea de client: tokenul rămânea în adresă, iar Reload arăta „Linkul a expirat” după succes; paginile `/auth/*` puteau fi indexate; butonul „Arată” păstra `aria-label="Arată parola"` și când scria „Ascunde”; `/auth/register` nu avea niciun link.
+  - O întrebare: ce limită pe IP are `/reset`.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am ales limita: 5 linkuri greșite în 10 minute de pe un IP, apoi 10 minute de așteptare, ca la intrarea în cont; e D-041 (7).
+  - Am cerut reparațiile: linkul e verificat înainte de scrypt; emailul de resetare nu mai e așteptat; linkul păstrează adresa la care a fost trimis (migrarea `1764712800000_token-address.sql`) și confirmă doar adresa aceea; schimbarea adresei șterge linkul de resetare în aceeași tranzacție; tokenul folosit iese din adresă; `noindex` pe `/auth/*`; `aria-label` după starea butonului; „Intră în cont” și „Creează cont” devin linkuri `<a href>`. Ultimele trei sunt Q-057, Q-058 și Q-059, cu răspunsul meu. Practica e PATTERN-016 (candidate).
+  - În BUILD-PLAN: ștergerea sesiunilor și linkurilor expirate trece la Bucata 13 (jobul D-032), iar limitatorul din memorie e de revăzut la Bucata 17.
+  - Am cerut commit și push, fără merge.
