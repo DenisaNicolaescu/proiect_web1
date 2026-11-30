@@ -26,7 +26,7 @@ export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool;
     // The viewer's vote and follow depend on the session (Bucata 10): no shared cache may keep the answer (review of PR #11)
     reply.header('cache-control', 'private, no-store');
     const at = now(), user = await currentUser(db, req, at);
-    return (await getSesizare(db, req.params.id, at, user?.id ?? null)) ?? reply.callNotFound();
+    return (await getSesizare(db, req.params.id, at, user)) ?? reply.callNotFound();
   });
 
   app.get<{ Params: { id: number; size: 'thumb' | 'large' } }>('/api/sesizari/:id/photo/:size', {

@@ -38,6 +38,7 @@
 - Q-026 · How are the public statistics on DS-005 defined? · _answered_
 - Q-047 · The original of sesizarea #23 is over the 10 MB photo limit: how does the seed take it? · _answered_
 - Q-055 · What formats does the export use inside its columns? · _answered_
+- Q-070 · What does `data_rezolvarii` hold for a sesizare resolved, reopened or resolved twice? · _answered_
 
 ### [Map and list](questions/map-and-list.md)
 - Q-010 · What does each role see differently on DS-001 (Map & List)? · _answered_
@@ -91,4 +92,8 @@
 - Q-038 · What happens instead of deleting a category or subcategory that has sesizări? · _answered_
 - Q-049 · What does the termen show on its last day, and on a weekend right after it? · _answered_
 - Q-067 · How does a merge keep out a vote, comment or follow that arrives while it runs? · _answered_
+- Q-071 · Does DS-004 or DS-002 show possible duplicates before merging exists? · _answered_
+- Q-072 · What does DS-011 do when the status changed after the dialog opened? · _answered_
+- Q-073 · Where does DS-011 live in the app, and how are the staff named in the timeline? · _answered_
+- Q-074 · How does the search of DS-004 work? · _answered_
 

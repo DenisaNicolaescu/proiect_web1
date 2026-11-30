@@ -1,5 +1,6 @@
 // A sesizare as client and server see it (D-031): the statuses (D-015), the age filter (Q-011), the termen a person sees
 // (D-037), the Romanian texts of the mocks (docs/design/mocks/shared.js) and the shapes the public API sends (D-038).
+import type { StatusChange, TriageInfo } from './triage.js';
 import { workingDaysBetween } from './workdays.js';
 
 export const STATUSES = ['noua', 'confirmata', 'in-lucru', 'rezolvata', 'respinsa', 'fuzionata'] as const;
@@ -75,6 +76,12 @@ export interface SesizareDetail extends SesizareListItem {
   /** every comment, oldest first (Q-066) */
   comments: Comment[];
   viewer: Viewer | null;
+  /** every status change, oldest first (Bucata 11) */
+  history: StatusChange[];
+  /** when the current status began: the last change, or the report */
+  statusSince: string;
+  /** only for an Operator or Admin, otherwise null */
+  triage: TriageInfo | null;
 }
 /** The answers of PUT / DELETE /api/sesizari/:id/vote and /follow (Bucata 10) */
 export interface VoteResult { votes: number; voted: boolean }

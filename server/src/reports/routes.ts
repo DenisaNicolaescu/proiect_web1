@@ -1,5 +1,6 @@
-// Reporting on DS-003 (Bucata 9): POST /api/uploads and POST /api/sesizari write, only for a signed-in, confirmed Cetățean
-// (D-017, D-022, D-038); GET /api/sesizari/duplicate is the read-only suggestion "Există deja, votează-o" (D-005, D-030).
+// Reporting on DS-003 (Bucata 9): POST /api/sesizari writes, only for a signed-in, confirmed Cetățean (D-017, D-022, D-038);
+// POST /api/uploads also for an Operator or Admin, for the resolution photo of DS-011 (D-042 (1), Bucata 11);
+// GET /api/sesizari/duplicate is the read-only suggestion "Există deja, votează-o" (D-005, D-030).
 // The rules: D-042. A refused request carries a `code` (ReportErrorCode), from which the client picks the text of its mock.
 import { readFileSync } from 'node:fs';
 import { addWorkingDays, bucharestDay, charLength, PHOTO_MAX_BYTES, STREET_MAX, streetIndex, TEXT_LIMITS, type NewReport, type ReportErrorCode,
@@ -46,6 +47,10 @@ export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
   const citizen = (req: FastifyRequest, reply: FastifyReply) => writer(db, req, reply, now(), { notSignedIn: 'Intră în cont ca să raportezi.',
     notConfirmed: 'Verifică-ți emailul ca să poți raporta.', notCitizen: 'Ca să raportezi, folosește contul tău de cetățean.' });
 
+  // D-042 (1): a photo comes from a confirmed Cetățean (the report) or Operator or Admin (the resolution photo of DS-011)
+  const uploader = (req: FastifyRequest, reply: FastifyReply) => writer(db, req, reply, now(), { notSignedIn: 'Intră în cont ca să încarci o poză.',
+    notConfirmed: 'Verifică-ți emailul ca să poți raporta.' });
+
   // D-038: the photo is the raw body, never a form type, which a cross-site <form> could send without a CORS check. The parser
   // and its 10 MB live in a plugin of their own with only this route, so every other route keeps Fastify's 1 MB (D-042 (1)).
   const uploaders = new WeakMap<FastifyRequest, SessionUser>();
@@ -55,7 +60,7 @@ export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
       bodyLimit: PHOTO_MAX_BYTES,
       // Who and how often are checked before the body is read, so a refused request does not upload 10 MB first
       onRequest: async (req, reply) => {
-        const user = await citizen(req, reply);
+        const user = await uploader(req, reply);
         if (!user) return reply;
         const k = keys(user, req);
         if (!k.every(key => uploads.allowed(key)))
@@ -122,7 +127,7 @@ export function reportRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
       });
       if (id === null) return fail(reply, 400, 'upload_invalid', 'Poza nu mai e disponibilă. Încarc-o din nou.');
       accepted = true;
-      return reply.code(201).send(await getSesizare(db, id, at, user.id));
+      return reply.code(201).send(await getSesizare(db, id, at, user));
     } finally {
       if (!accepted) giveBack();
     }

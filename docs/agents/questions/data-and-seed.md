@@ -71,3 +71,12 @@
 - **Confirmed:** 2026-11-30
 - **Recorded as:** D-040
 - **Note (2026-11-30):** The separator is now `,` (RFC 4180), not `;`: on the owner's English Windows, Excel put every row in one column. The separator depends on each person's Windows settings, so the export uses the standard (D-040 (7)).
+
+## Q-070 · What does `data_rezolvarii` hold for a sesizare resolved, reopened or resolved twice?
+- **Status:** answered
+- **Confirmed:** 2026-12-01
+- **Blocks:** the `data_rezolvarii` column of the export (D-040 (8)), Bucata 11
+- **Who answers:** project owner
+- **Context:** D-040 (8) fills `data_rezolvarii` from the status history (Bucata 11), but a sesizare can be resolved, reopened and resolved again (D-015). Asked in the Bucata 11 plan (A3).
+- **Answer:** The time of the last change to rezolvată, ISO 8601 with the Bucharest offset (D-040 (4)), filled only while the status is rezolvată; empty for every other status, including after a reopening (owner, 2026-12-01).
+- **Date:** 2026-12-01

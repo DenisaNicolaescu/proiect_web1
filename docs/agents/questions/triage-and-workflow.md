@@ -4,6 +4,7 @@
 
 ## Q-023 · Which status changes are allowed from each status?
 - **Status:** answered
+- **Confirmed:** 2026-12-01
 - **Blocks:** the steps DS-011 offers, the status workflow on the server
 - **Who answers:** project owner
 - **Context:** The brief gives only "nouă → confirmată → în lucru → rezolvată / respinsă". DS-002 (approved) already shows #10 going straight from nouă to respinsă. Nothing says whether a closed sesizare can be reopened.
@@ -14,6 +15,7 @@
 
 ## Q-024 · Do followers get an email when a sesizare is merged or unmerged?
 - **Status:** answered
+- **Confirmed:** 2026-12-01
 - **Blocks:** the email note on DS-012, the notification job, DS-014
 - **Who answers:** project owner
 - **Context:** The brief asks for a grouped email at a status change; a merge moves the secondary sesizare to fuzionată, and an unmerge moves it back, but nothing says whether that sends an email.
@@ -23,6 +25,7 @@
 
 ## Q-025 · What does the triage queue show by default, and how are ties ordered?
 - **Status:** answered
+- **Confirmed:** 2026-12-01
 - **Blocks:** the default filter and the order of DS-004
 - **Who answers:** project owner
 - **Context:** The owner asked for the queue ordered by SLA: depășit first, then closest to the deadline. Many seed sesizări share the same SLA (five are 3 working days over), and closed sesizări (rezolvată, respinsă) have no SLA.
@@ -93,4 +96,40 @@
 - **Who answers:** project owner
 - **Context:** Raised by the security review of PR #11 (2026-12-01). The engagement routes check that a sesizare is not fuzionată (`open()`), then write in a separate statement, without a lock. No code merges sesizări yet, so it cannot happen today. Once Bucata 12 merges (D-005), a vote, comment or follow written between the check and the write could land on the secondary sesizare after its votes and comments were moved to the primary.
 - **Answer:** The merge locks the secondary sesizare's row (`SELECT … FOR UPDATE`) in its transaction, and each engagement write re-checks the status under the same lock in its own transaction; a write that finds it fuzionată gets the 409 `merged` it gets today (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-071 · Does DS-004 or DS-002 show possible duplicates before merging exists?
+- **Status:** answered
+- **Confirmed:** 2026-12-01
+- **Blocks:** "Posibil duplicat" on DS-004, "Posibile duplicate" in the Triaj panel of DS-002
+- **Who answers:** project owner
+- **Context:** Both open DS-012 (merge), which comes with Bucata 12; Q-050 hides a link to a view not built yet. Asked in the Bucata 11 plan (A4).
+- **Answer:** Neither is built in Bucata 11; both come with Bucata 12, with DS-012 (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-072 · What does DS-011 do when the status changed after the dialog opened?
+- **Status:** answered
+- **Confirmed:** 2026-12-01
+- **Blocks:** `POST /api/sesizari/:id/status`, a state of DS-011
+- **Who answers:** project owner
+- **Context:** Two operators can open DS-011 on the same sesizare; the second save would apply a step chosen from a status that is no longer current. The mock has no state for it. Asked in the Bucata 11 plan (A5).
+- **Answer:** The request carries the status the operator saw (`from`); the server refuses with 409 `stale_status` when it differs, and changes nothing. DS-011 gets a drawn state "Statusul sesizării s-a schimbat între timp", with the new status and "Reîncarcă", drawn in the mock and confirmed before Bucata 11b builds it (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-073 · Where does DS-011 live in the app, and how are the staff named in the timeline?
+- **Status:** answered
+- **Confirmed:** 2026-12-01
+- **Blocks:** the route of DS-011 (Bucata 11b), the `history` of `GET /api/sesizari/:id`
+- **Who answers:** project owner
+- **Context:** Assumptions 1, 3 and 4 of the Bucata 11 plan: the registry gives DS-011 no route; the DS-002 mock writes "de Operator" in the timeline; a sesizare can be resolved more than once.
+- **Answer:** (1) DS-011 is the view `/issues/:id/status`, with `?din=DS-004` when it is opened from the queue; it draws the dimmed origin behind itself as the mock does (PATTERN-003), so the page keeps one `<h1>`. (2) Every step by an Operator or Admin shows "Operator", without a name, as comments do (Q-064). (3) The gallery of DS-002 shows the photo of the last resolution as "La rezolvare"; each resolution in the timeline keeps its own photo (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-074 · How does the search of DS-004 work?
+- **Status:** answered
+- **Confirmed:** 2026-12-01
+- **Blocks:** the search field of DS-004 (Bucata 11b), `GET /api/triage`
+- **Who answers:** project owner
+- **Context:** Assumption 2 of the Bucata 11 plan. A search without diacritics on the server needs the `unaccent` extension.
+- **Answer:** The server filters by status, category and street (fixed values); the search runs in the client on the loaded list, as the mock does: `#14` or `14` finds the id, any other text the title, without diacritics and case (owner, 2026-12-01).
 - **Date:** 2026-12-01

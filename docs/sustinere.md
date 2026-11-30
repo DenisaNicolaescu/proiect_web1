@@ -248,7 +248,8 @@ nicio coloană cu autorul: interogarea nici nu citește tabelul `users`, deci un
 - `status` e numele în română („Nouă”, „În lucru”).
 - Un câmp care începe cu `=`, `+`, `-`, `@`, un tab sau un CR primește un apostrof în față, ca Excel să nu-l ruleze ca formulă
   (CSV injection, recomandarea OWASP): titlurile sunt scrise de cetățeni. GeoJSON-ul păstrează textul exact.
-- `data_rezolvarii` și `unita_cu` sunt goale până apar istoricul statusurilor (Bucata 11) și unirile (Bucata 12).
+- `data_rezolvarii` e momentul ultimei rezolvări, doar cât sesizarea e rezolvată; după o redeschidere e gol (Q-070, Bucata 11).
+  `unita_cu` e gol până apar unirile (Bucata 12).
 
 **Testele:**
 
@@ -473,3 +474,50 @@ Serverul și clientul folosesc `charLength` (`[...text].length`, `shared/src/aut
 | Numele: 50 de emoji trec, 51 nu | `server/test/auth.test.ts` |
 | Clientul numără la fel; `clipChars` nu rupe un emoji | `client/test/report.test.ts`, `client/test/engagement.test.ts`, `shared/test/text.test.ts` |
 
+---
+
+## „Cum schimbă operatorul statusul, cum redeschide o sesizare și cum arată coada de triaj?”
+
+**Unde e codul:** `server/src/triage/routes.ts` și `queries.ts` (Bucata 11a), pașii și ordinea cozii în `shared/src/triage.ts`,
+istoricul în `server/src/sesizari/queries.ts` (`listHistory`), tabelele `status_changes` și `notification_events` în
+`server/migrations/1764972000000_status-changes.sql`.
+
+**Pe scurt:**
+- Pașii (D-015): nouă → confirmată sau respinsă; confirmată → în lucru sau respinsă; în lucru → rezolvată sau respinsă;
+  rezolvată sau respinsă → confirmată (redeschidere). Fuzionată nu are pași. Tabelul e `NEXT_STATUS`, același în client și pe server.
+- `POST /api/sesizari/:id/status` cu JSON `{ from, to, reason, uploadId }`, doar pentru operator și admin confirmați (D-022).
+  Motivul (5–500 de caractere, D-028) e obligatoriu la respingere și la redeschidere; poza, la rezolvare.
+- Poza de rezolvare trece prin același `POST /api/uploads` ca la raportare (D-033), deci e micșorată și fără EXIF;
+  se vede doar prin sesizarea ei: `/api/sesizari/:id/status/:changeId/photo/thumb|large` (D-038).
+- Doi operatori deodată: rândul sesizării e blocat (`SELECT … FOR UPDATE`) până se salvează pasul, iar cererea spune ce status
+  a văzut operatorul (`from`). Al doilea primește 409 `stale_status` și nu schimbă nimic (Q-072).
+- La redeschidere, termenul pornește din nou din ziua redeschiderii, cu SLA-ul categoriei din ziua aceea (D-015, D-021 (2)).
+- În aceeași tranzacție se scrie câte un rând în `notification_events` pentru fiecare cetățean care urmărește sesizarea (D-032);
+  emailurile le trimite jobul din Bucata 13.
+- Coada (`GET /api/triage`, Q-025): implicit sesizările deschise; întâi cele cu SLA depășit (cele mai multe zile peste),
+  apoi cele mai puține zile rămase; la egalitate, mai multe persoane afectate, apoi #id mai mic; cele închise la final.
+  Filtrele (status, categorie, stradă) sunt valori fixe în schema Fastify; căutarea se face în browser (Q-074).
+- Detaliul (DS-002) aduce istoricul pașilor, cu „Operator” în loc de nume (Q-073), iar pentru operator și numărul de cetățeni
+  care primesc emailul și SLA-ul categoriei.
+
+**Testele:**
+
+| Ce dovedește | Testul |
+|---|---|
+| Fiecare pas permis trece, ceilalți sunt 400 | `server/test/triage.test.ts` (`… the steps`) |
+| Doar operatorul și adminul; JSON, nu formular | `server/test/triage.test.ts` |
+| Motivul: 5–500 de caractere, NUL refuzat | `server/test/triage.test.ts` (`the reason …`) |
+| Poza: obligatorie, a ta, nefolosită, sub 24 de ore; nu e ștearsă de curățenie | `server/test/triage.test.ts` (`the resolution photo …`) |
+| Doi operatori deodată: un pas salvat, celălalt 409 | `server/test/triage.test.ts` (`two changes sent at once …`) |
+| Redeschiderea: termen nou peste 30 noiembrie și 1 decembrie | `server/test/triage.test.ts` (`reopening …`) |
+| Rândurile pentru emailuri, doar cetățenii | `server/test/triage.test.ts` (`the rows of the notification job …`) |
+| Ordinea cozii | `shared/test/triage.test.ts`, `server/test/triage.test.ts` (`GET /api/triage …`) |
+| `data_rezolvarii` în export | `server/test/triage.test.ts` (`the export …`) |
+
+**Comenzile:**
+
+```bash
+npm run db:up
+npm test -w server -- test/triage.test.ts
+npm test -w shared -- test/triage.test.ts
+```

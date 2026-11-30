@@ -22,13 +22,14 @@ export async function duplicates(db: Db, p: { lat: number; lon: number }, catego
   return (await db.query<Duplicate>(DUPLICATE_SQL, [p.lon, p.lat, categoryId, now])).rows;
 }
 
-/** D-042 (4): the uploads over 24 hours old that no sesizare uses. The resolution photo of DS-011 (Bucata 11) must be added here.
+/** D-042 (4): the uploads over 24 hours old that nothing uses: no sesizare, and no status change (the resolution photo of DS-011).
     A row a report is claiming at that moment (locked by claimUpload) is skipped (SKIP LOCKED). If that report commits between
     this statement's snapshot and the delete, the foreign key refuses the delete (23503): the cleanup then waits for the next
     upload, and the upload itself goes on. */
 export const deleteOldUploads = (db: Db, now: Date) => db.query(
   `DELETE FROM photos WHERE id IN (SELECT p.id FROM photos p WHERE p.created_at < $1
-     AND NOT EXISTS (SELECT 1 FROM sesizari s WHERE s.photo_id = p.id) FOR UPDATE SKIP LOCKED)`,
+     AND NOT EXISTS (SELECT 1 FROM sesizari s WHERE s.photo_id = p.id)
+     AND NOT EXISTS (SELECT 1 FROM status_changes c WHERE c.photo_id = p.id) FOR UPDATE SKIP LOCKED)`,
   [new Date(now.getTime() - DAY_MS)]).catch((err: { code?: string }) => { if (err.code !== '23503') throw err; });
 
 export async function saveUpload(db: Db, userId: number, photo: ProcessedPhoto, now: Date): Promise<number> {
@@ -46,13 +47,14 @@ export async function reportContext(db: Db, subcategoryId: number, p: { lat: num
   return r;
 }
 
-/** D-042 (6), inside the report's transaction: the upload is this account's, at most 24 hours old and used by no sesizare.
-    The row is locked, so two reports with the same upload at once give one sesizare. */
+/** D-042 (6), inside the transaction of a report or a resolution (DS-011): the upload is this account's, at most 24 hours old
+    and used by no sesizare and no status change. The row is locked, so two requests with the same upload at once use it once. */
 export async function claimUpload(client: pg.ClientBase, uploadId: number, userId: number, now: Date): Promise<boolean> {
   const { rowCount } = await client.query(
     'SELECT 1 FROM photos WHERE id = $1 AND uploaded_by = $2 AND created_at >= $3 FOR UPDATE', [uploadId, userId, new Date(now.getTime() - DAY_MS)]);
   if (!rowCount) return false;
-  return !(await client.query('SELECT 1 FROM sesizari WHERE photo_id = $1', [uploadId])).rowCount;
+  return !(await client.query(
+    'SELECT 1 FROM sesizari WHERE photo_id = $1 UNION ALL SELECT 1 FROM status_changes WHERE photo_id = $1', [uploadId])).rowCount;
 }
 
 export type NewSesizare = {

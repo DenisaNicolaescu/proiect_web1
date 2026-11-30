@@ -1,4 +1,4 @@
-// Who may write: the checks shared by reporting (Bucata 9) and the vote, follow and comments of DS-002 (Bucata 10).
+// Who may write: the checks shared by reporting (Bucata 9), the vote, follow and comments of DS-002 (Bucata 10) and the triage (Bucata 11).
 // A refused request carries a `code`, from which the client picks the text of its mock (PATTERN-015).
 import type { SessionUser } from '@proiect/shared';
 import type { FastifyReply, FastifyRequest } from 'fastify';
@@ -11,15 +11,18 @@ const STATUS_TEXT: Record<number, string> = { 400: 'Bad Request', 401: 'Unauthor
 export const fail = (reply: FastifyReply, status: number, code: string, message: string) =>
   reply.code(status).send({ statusCode: status, error: STATUS_TEXT[status], code, message });
 
-/** The messages of a refusal; without notCitizen, an Operator or Admin may go on (comments, D-022). */
-export type Refusals = { notSignedIn: string; notConfirmed: string; notCitizen?: string };
+/** The messages of a refusal; without notCitizen, an Operator or Admin may go on (comments, D-022); with notStaff, only an
+    Operator or Admin may (the triage, Bucata 11). */
+export type Refusals = { notSignedIn: string; notConfirmed: string; notCitizen?: string; notStaff?: string };
 
-/** The signed-in, confirmed account (a Cetățean when `notCitizen` is given), or null with the reply already sent (D-017, D-022). */
+/** The signed-in, confirmed account (a Cetățean when `notCitizen` is given, an Operator or Admin when `notStaff` is), or null
+    with the reply already sent (D-017, D-022). */
 export async function writer(db: pg.Pool, req: FastifyRequest, reply: FastifyReply, now: Date, r: Refusals): Promise<SessionUser | null> {
   const user = await currentUser(db, req, now);
   if (!user) { await fail(reply, 401, 'not_signed_in', r.notSignedIn); return null; }
   if (!user.confirmed) { await fail(reply, 403, 'not_confirmed', r.notConfirmed); return null; }
   if (r.notCitizen && user.role !== 'cetatean') { await fail(reply, 403, 'not_citizen', r.notCitizen); return null; }
+  if (r.notStaff && user.role === 'cetatean') { await fail(reply, 403, 'not_staff', r.notStaff); return null; }
   return user;
 }
 
