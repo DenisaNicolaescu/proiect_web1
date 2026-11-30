@@ -67,6 +67,8 @@ export function returnTo(search: string): Return {
 
 /** The sign-in link of a view, carrying where it was opened from. */
 export const loginHref = (din: string, id?: number) => `/auth/login?din=${din}${id ? `&id=${id}` : ''}`;
+/** DS-007: "Intră în cont" and "Creează cont" are links (Q-059), keeping ?din. */
+export const authHref = (mode: 'login' | 'register', query: string) => `/auth/${mode}${query}`;
 
 /* ── Checks before sending (texts of DS-007 / DS-008) ────────────────── */
 export function passwordProblem(password: string): string | null {

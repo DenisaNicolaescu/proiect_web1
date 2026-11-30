@@ -8,7 +8,7 @@ import { COMMON_PASSWORD, PASSWORD_HINT, authCall, passwordProblem, returnTo, se
 import { AppBar } from '../components/AppBar';
 import { AuthField } from '../components/AuthField';
 import { Icon } from '../components/Icon';
-import { Link, navigate } from '../router';
+import { Link, navigate, withoutParam } from '../router';
 import { useDesktop } from '../useDesktop';
 import { useTitle } from './useTitle';
 
@@ -32,7 +32,7 @@ export function PasswordReset({ search }: { search: string }) {
   const [top, setTop] = useState<null | 'error' | { text: string }>(null);
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
-  useTitle(`${TITLES[card]} · Harta sesizărilor`);
+  useTitle(`${TITLES[card]} · Harta sesizărilor`, true); // Q-058
 
   // The page of the link: is it still valid, and for which address (it is not used up until the password is saved)
   const check = async () => {
@@ -68,8 +68,11 @@ export function PasswordReset({ search }: { search: string }) {
     setErr(null); setTop(null); setBusy(true);
     const r = await authCall('/reset', { token, password });
     setBusy(false);
-    if (r.ok) { setUser(null); setCard('success'); return; } // D-029: this session ended too
+    if (r.ok) { // D-029: this session ended too. Q-057: the used link leaves the address, so Reload does not show "expirat"
+      setUser(null); setCard('success'); navigate(`/auth/reset-password${withoutParam(search, 'token')}`, { replace: true }); return;
+    }
     if (r.status === 410) return setCard('expired');
+    if (r.status === 429 && r.message) return setTop({ text: r.message }); // D-041 (7): too many wrong links from this connection
     if (r.code === 'password_common') return setErr(COMMON_PASSWORD);
     if (r.code === 'password_short') return setErr(passwordProblem(password));
     setTop('error');
@@ -121,6 +124,7 @@ export function PasswordReset({ search }: { search: string }) {
     <div className="auth-card"><h1 className="auth-title">{TITLES.new}</h1>
       <p className="auth-sub">Pentru contul <strong>{account}</strong>.</p>
       {top === 'error' && errorMsg('Nu am putut salva parola', 'Verifică-ți conexiunea la internet și încearcă din nou. Parola a rămas în formular.')}
+      {top && top !== 'error' && <div className="msg msg-error" role="alert"><div className="msg-title"><Icon id="i-alert" />{top.text}</div></div>}
       <form className="auth-form" noValidate onSubmit={save} aria-busy={busy || undefined}>
         <AuthField id="pw-new" label="Parola nouă" type="password" auto="new-password" value={password} onChange={setPassword} disabled={busy}
           error={err} hint={PASSWORD_HINT} showPw={showPw} onTogglePw={() => setShowPw(s => !s)} maxLength={1024} />

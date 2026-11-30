@@ -143,9 +143,9 @@ summary.avatar[aria-current="page"] { border-color: var(--color-primary); backgr
 .auth-sub { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .auth-sub .i, .auth .hint .i { vertical-align: text-bottom; }
 .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--color-border-input); border-radius: var(--radius-md); overflow: hidden; }
-.auth-tabs button { min-height: var(--size-touch); border: 0; background: var(--color-surface); color: var(--color-text); font-size: var(--text-base); line-height: var(--lh-base); font-weight: 500; }
-.auth-tabs button + button { border-left: 1px solid var(--color-border-input); }
-.auth-tabs button[aria-selected="true"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
+.auth-tabs a { display: flex; align-items: center; justify-content: center; min-height: var(--size-touch); background: var(--color-surface); color: var(--color-text); text-decoration: none; font-size: var(--text-base); line-height: var(--lh-base); font-weight: 500; }
+.auth-tabs a + a { border-left: 1px solid var(--color-border-input); }
+.auth-tabs a[aria-current="page"] { background: var(--color-primary); color: var(--color-on-primary); font-weight: 600; }
 .auth-form { display: grid; gap: var(--space-4); }
 .auth .field { display: grid; gap: var(--space-1); min-width: 0; }
 .auth .field-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--space-2); }

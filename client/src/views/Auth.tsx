@@ -7,12 +7,12 @@
 import './Auth.css';
 import { NAME_MAX, type SessionUser } from '@proiect/shared';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { COMMON_PASSWORD, PASSWORD_HINT, authCall, nameProblem, passwordProblem, refreshSession, returnTo, setUser, signedInToast,
+import { COMMON_PASSWORD, PASSWORD_HINT, authCall, authHref, nameProblem, passwordProblem, refreshSession, returnTo, setUser, signedInToast,
   useSession, type Reply } from '../auth';
 import { AppBar } from '../components/AppBar';
 import { AuthField } from '../components/AuthField';
 import { Icon } from '../components/Icon';
-import { Link, navigate } from '../router';
+import { Link, navigate, withoutParam } from '../router';
 import { useDesktop } from '../useDesktop';
 import { useTitle } from './useTitle';
 
@@ -41,14 +41,15 @@ export function Auth({ pathname, search }: { pathname: string; search: string })
   const [resent, setResent] = useState(false);
   const [changed, setChanged] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF(s => ({ ...s, [k]: v }));
-  useTitle(`${card === 'form' ? (mode === 'register' ? 'Creează cont' : 'Intră în cont') : TITLES[card]} · Harta sesizărilor`);
+  useTitle(`${card === 'form' ? (mode === 'register' ? 'Creează cont' : 'Intră în cont') : TITLES[card]} · Harta sesizărilor`, true); // Q-058
 
   // The link of the confirmation email: used once, even when React runs the effect twice in development
   const confirming = useRef(false);
   const confirm = async () => {
     setCard('confirming');
     const r = await authCall('/confirm', { token });
-    if (r.ok) { setCard('confirmed'); void refreshSession(); }
+    // Q-057: the used link leaves the address, so Reload or Back does not show "expirat" to someone just confirmed
+    if (r.ok) { setCard('confirmed'); navigate(`${pathname}${withoutParam(search, 'confirmare')}`, { replace: true }); void refreshSession(); }
     else setCard(r.status === 410 || r.status === 400 ? 'expired' : 'confirmError');
   };
   useEffect(() => { if (token && !confirming.current) { confirming.current = true; void confirm(); } }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -74,7 +75,8 @@ export function Auth({ pathname, search }: { pathname: string; search: string })
     return () => clearTimeout(t);
   }, [top]);
 
-  const switchMode = (m: Mode) => { setErr({}); setTop(null); navigate(`/auth/${m}${ret.query}`, { replace: true }); };
+
+  const switchMode = (m: Mode) => { setErr({}); setTop(null); navigate(authHref(m, ret.query), { replace: true }); };
 
   const signedIn = (u: SessionUser) => { setUser(u); navigate(ret.href, { toast: signedInToast(u) }); };
 
@@ -218,13 +220,15 @@ export function Auth({ pathname, search }: { pathname: string; search: string })
       : top === 'ratelimit' && !reg ? <button type="submit" className="btn btn-primary btn-block" disabled><Icon id="i-lock" />Încearcă din nou peste 10 minute</button>
       : <button type="submit" className="btn btn-primary btn-block"><Icon id={top === 'error' ? 'i-refresh' : reg ? 'i-user' : 'i-login'} />
           {top === 'error' ? 'Încearcă din nou' : reg ? 'Creează contul' : 'Intră în cont'}</button>;
+    // Q-059: real links, so /auth/register can be opened in a new tab and found; the current one is aria-current
     const tab = (m: Mode, label: string) =>
-      <button type="button" role="tab" aria-selected={mode === m} disabled={busy} onClick={() => mode !== m && switchMode(m)}>{label}</button>;
+      <Link href={authHref(m, ret.query)} replace aria-current={mode === m ? 'page' : undefined} aria-disabled={busy || undefined}
+        onClick={e => { if (busy || mode === m) e.preventDefault(); else { setErr({}); setTop(null); } }}>{label}</Link>;
     body = (
       <div className="auth-card"><h1 className="auth-title">{reg ? 'Creează-ți cont' : 'Intră în cont'}</h1>
         <p className="auth-sub">{reg ? 'Cu un cont poți raporta, vota, comenta și urmări sesizările din Cartierul Tineretului.' : 'Ca să raportezi, să votezi, să comentezi și să urmărești sesizări.'}</p>
         <p className="return-note"><Icon id="i-back" /><span>După ce intri, te întorci la <strong>{ret.label.replace(/^Înapoi la /, '')}</strong>.</span></p>
-        <div className="auth-tabs" role="tablist" aria-label="Ai deja cont?">{tab('login', 'Intră în cont')}{tab('register', 'Creează cont')}</div>
+        <div className="auth-tabs">{tab('login', 'Intră în cont')}{tab('register', 'Creează cont')}</div>
         {!reg && topMsg}{reg && top && top !== 'wrong' && top !== 'ratelimit' && topMsg}
         <form className="auth-form" noValidate onSubmit={submit} aria-busy={busy || undefined}>
           {reg && <AuthField id="name" label="Nume" auto="name" value={f.name} onChange={set('name')} disabled={locked} error={err.name} maxLength={NAME_MAX + 20}

@@ -26,6 +26,14 @@ export function navigate(href: string, { replace = false, back, toast }: { repla
   listeners.forEach(fn => fn());
 }
 
+/** `search` without `key`: a link of an email that has been used leaves the address, so Reload does not use it again (Q-057). */
+export function withoutParam(search: string, key: string): string {
+  const p = new URLSearchParams(search);
+  p.delete(key);
+  const rest = p.toString();
+  return rest ? `?${rest}` : '';
+}
+
 /** history.state, kept in step with navigate and replaceHistoryState (the short message of Toast lives there). */
 export const useHistoryState = <T,>() => useSyncExternalStore(subscribe, () => history.state as T | null);
 export function replaceHistoryState(state: unknown) {
@@ -39,13 +47,13 @@ export function useLocation(): { pathname: string; search: string } {
   return q < 0 ? { pathname: path, search: '' } : { pathname: path.slice(0, q), search: path.slice(q) };
 }
 
-/** A link inside the app: a plain <a>, so a new tab and the keyboard work as usual. */
-export function Link({ href, back, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; back?: string }) {
+/** A link inside the app: a plain <a>, so a new tab and the keyboard work as usual. `replace` keeps no history entry. */
+export function Link({ href, back, replace, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string; back?: string; replace?: boolean }) {
   const click = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e);
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || rest.target) return;
     e.preventDefault();
-    navigate(href, { back });
+    navigate(href, { back, replace });
   };
   return <a href={href} onClick={click} {...rest} />;
 }

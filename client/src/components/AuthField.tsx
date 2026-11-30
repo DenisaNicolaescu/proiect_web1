@@ -1,7 +1,9 @@
 // A field of the account forms (DS-007, DS-008), from the mocks' field(): label, input, then the error or the hint under it,
-// tied with aria-describedby. A password field has "Arată" / "Ascunde" beside it.
+// tied with aria-describedby. A password field has "Arată" / "Ascunde" beside it, named after what it does now (Q-059).
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
+
+export const showPwLabel = (shown: boolean) => shown ? 'Ascunde parola' : 'Arată parola';
 
 type Props = {
   id: string; label: string; value: string; onChange: (v: string) => void; auto: string;
@@ -22,7 +24,7 @@ export function AuthField({ id, label, value, onChange, auto, type = 'text', hin
       <div className="field-top"><label htmlFor={id}>{label}</label>{top}</div>
       {pw ? (
         <div className="pw">{input}
-          <button type="button" className="btn btn-secondary btn-sm" aria-pressed={!!showPw} aria-controls={id} aria-label="Arată parola"
+          <button type="button" className="btn btn-secondary btn-sm" aria-pressed={!!showPw} aria-controls={id} aria-label={showPwLabel(!!showPw)}
             onClick={onTogglePw} disabled={disabled}><Icon id="i-confirmata" />{showPw ? 'Ascunde' : 'Arată'}</button>
         </div>
       ) : input}

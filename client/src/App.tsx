@@ -2,7 +2,7 @@
 // /auth/register, DS-008 at /auth/reset-password. Each later build part adds its own.
 import { useEffect } from 'react';
 import { IconSprite } from './components/Icon';
-import { issueParam, navigate, useLocation } from './router';
+import { issueParam, navigate, useLocation, withoutParam } from './router';
 import { Auth } from './views/Auth';
 import { MapList } from './views/MapList';
 import { PasswordReset } from './views/PasswordReset';
@@ -24,7 +24,8 @@ export function App() {
       {/* keyed by id: another sesizare starts from loading, never with the data of the previous one */}
       {issue !== null ? <SesizareDetail key={issue} rawId={issue} />
         : auth ? <Auth pathname={pathname} search={search} />
-        : reset ? <PasswordReset key={search} search={search} />
+        // keyed without ?token: taking the used link out of the address (Q-057) keeps "Parola ta e schimbată" on screen
+        : reset ? <PasswordReset key={withoutParam(search, 'token')} search={search} />
         : known ? <MapList search={search} /> : null}
     </>
   );
