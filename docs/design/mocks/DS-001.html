@@ -181,7 +181,7 @@
     const TOTAL_LONG = 128;
 
     // Default view = the whole neighbourhood. Desktop opens with one unclustered pin selected; the phone opens with none (tap a pin).
-    const STATES = [['success', 'Succes'], ['empty', 'Gol'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung']];
+    const STATES = [['success', 'Succes'], ['empty', 'Gol'], ['none', 'Nicio sesizare'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung']];
     const ROLES = ['vizitator', 'cetatean', 'operator', 'admin'];
     // rol / tema / marime / stare come from the URL (shared.js), so they stay the same from one mock to the next
     const S = mockState({ state: 'success', role: 'vizitator', size: 'phone', theme: 'light', view: 'map', sheet: false, legend: null, selected: null },
@@ -201,6 +201,14 @@
     const signedIn = () => signedInRole(S.role);
     const filtersActive = () => S.state === 'empty';
     const phone = () => S.size === 'phone';
+    // Q-053: the area has no sesizare at all and no filter is set. A Cetățean reports, a Vizitator signs in to report, an Operator or Admin gets no button (D-022)
+    const NONE_TITLE = 'Nicio sesizare încă', NONE_TEXT = 'Când cineva raportează o problemă în cartier, apare aici și pe hartă.';
+    function noneAction() {
+      if (triageRole(S.role)) return '';
+      const a = signedIn() ? `<a class="btn btn-primary" href="${mockHref('DS-003')}">${ic('i-plus')}Raportează o problemă</a>`
+        : `<a class="btn btn-primary" href="${mockHref('DS-007', { din: 'DS-003' })}">${ic('i-login')}Intră în cont ca să raportezi</a>`;
+      return `<div class="btns">${a}</div>`;
+    }
 
     /* ── App bar: shared.js → appbar() ───────────────────────────────────── */
 
@@ -260,6 +268,12 @@
           <p class="muted">Aici apar sesizările din Cartierul Tineretului care se potrivesc filtrelor. Șterge filtrele ca să le vezi pe toate.</p>
           <div class="btns"><button class="btn btn-primary">Șterge filtrele</button>${report}</div></div>`;
       }
+      if (S.state === 'none') {
+        return `<div class="msg msg-empty">
+          <span class="ico">${ic('i-pin', 'i-lg')}</span>
+          <div class="msg-title">${NONE_TITLE}</div>
+          <p class="muted">${NONE_TEXT}</p>${noneAction()}</div>`;
+      }
       return `<ul class="cards">${issues().map(card).join('')}</ul>`;
     }
 
@@ -267,6 +281,7 @@
       if (S.state === 'loading') return 'Se încarcă…';
       if (S.state === 'error') return 'Sesizările nu sunt disponibile acum';
       if (S.state === 'empty') return '0 sesizări din ' + TOTAL;
+      if (S.state === 'none') return '0 sesizări în aria cartierului';
       return plural(isLong() ? TOTAL_LONG : TOTAL, 'sesizare', 'sesizări') + ' în aria cartierului';
     }
 
@@ -416,6 +431,12 @@
         <div class="msg-title">Nicio sesizare pentru filtrele alese</div>
         <p class="muted">Șterge filtrele ca să vezi toate sesizările din cartier.</p>
         <div class="btns"><button class="btn btn-primary">Șterge filtrele</button></div></div>`;
+      // Desktop: the full message lives in the list. Phone: on the map, without a button, since the button below the map already reports or signs in
+      if (S.state === 'none' && !phone()) return `<div class="map-note">${ic('i-pin')}${NONE_TITLE}</div>`;
+      if (S.state === 'none') return `<div class="map-empty msg msg-empty">
+        <span class="ico">${ic('i-pin', 'i-lg')}</span>
+        <div class="msg-title">${NONE_TITLE}</div>
+        <p class="muted">${NONE_TEXT}</p></div>`;
       return '';
     }
 
@@ -450,7 +471,7 @@
     function sheet() {
       if (!S.sheet) return '';
       const f = filterFields();
-      const n = filtersActive() ? 0 : (isLong() ? TOTAL_LONG : TOTAL);
+      const n = filtersActive() || S.state === 'none' ? 0 : (isLong() ? TOTAL_LONG : TOTAL);
       return `<div class="scrim" data-act="sheet"></div>
         <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-h">
           <div class="sheet-head"><h2 id="sheet-h">Filtre</h2><button class="btn btn-icon btn-ghost" data-act="sheet" aria-label="Închide filtrele">${ic('i-x')}</button></div>
@@ -463,6 +484,7 @@
     const STATE_NOTES = {
       success: 'Sesizările s-au încărcat. Pe hartă: grupuri (clustere) și pin-uri cu iconița statusului; pin-urile cu termen depășit au un semn roșu „!”. Atinge un pin ca să vezi previzualizarea; cardul din listă se evidențiază.',
       empty: 'Filtrele active (Bicicliști + Rezolvată) nu au rezultate. Mesajul complet e în listă: spune ce ar apărea și oferă „Șterge filtrele”; doar cetățeanul primește și „Raportează o problemă” (D-022). Pe desktop harta arată doar un mesaj scurt; pe telefon, în vederea hartă, mesajul complet e pe hartă (lista nu se vede).',
+      none: 'Aria nu are încă nicio sesizare și niciun filtru nu e ales (Q-053). Mesajul spune ce va apărea; cetățeanul primește „Raportează o problemă”, vizitatorul „Intră în cont ca să raportezi” (duce la DS-007, apoi la raportare), operatorul și adminul niciun buton (D-022). Fără „Șterge filtrele”. Pe desktop harta arată poligonul și un mesaj scurt; pe telefon, în vederea hartă, mesajul e pe hartă fără buton, pentru că butonul de jos face deja același lucru. Exportul rămâne disponibil (fișiere fără sesizări).',
       loading: 'Lista are scheleturi cu forma finală a cardurilor; harta arată deja poligonul și un mesaj de încărcare. Fără animație: DESIGN.md nu are tokeni de durată.',
       error: 'Cererea pentru sesizări a eșuat. Mesajul complet e în listă: spune ce s-a întâmplat și ce să faci, cu „Încearcă din nou”. Pe desktop harta arată doar o etichetă scurtă; pe telefon, în vederea hartă, mesajul complet e pe hartă. Exportul rămâne disponibil.',
       long: 'Titluri lungi (tăiate la 2 rânduri, întregi în atributul title și în detaliu), categoria cea mai lungă, intersecții, ID de 3 cifre, 1.248 de voturi, „Niciun vot încă”, termen depășit cu 48 de zile lucrătoare, 128 de sesizări. Harta păstrează cele 22 de pin-uri reale, cu textele lungi acolo unde ID-ul coincide.',

@@ -367,10 +367,15 @@ describe('GET /api/sesizari/duplicate (D-005, D-023, D-030)', () => {
     expect(await dupIds()).toEqual([202, 201]);
   });
 
-  test('an item carries what the card shows: id, title, status, subcategory, street, distance in metres', async () => {
+  test('an item carries what the card shows: id, title, status, subcategory, street, distance in metres, and its pin (Bucata 9b)', async () => {
     await place(205, 15);
-    expect((await duplicates({ ...OSLO, categorie: groapa.category_id })).json()).toEqual({ items: [
-      { id: 205, title: 'Sesizarea de test 205', status: 'noua', subcategory: 'Groapă', street: 'Strada Oslo', distance: 15 }] });
+    const { items } = (await duplicates({ ...OSLO, categorie: groapa.category_id })).json() as { items: Record<string, unknown>[] };
+    expect(items).toEqual([{ id: 205, title: 'Sesizarea de test 205', status: 'noua', subcategory: 'Groapă', street: 'Strada Oslo', distance: 15,
+      lat: expect.any(Number), lon: expect.any(Number) }]);
+    // 15 m east of the pin: the same latitude, a longitude a little greater
+    expect(items[0]!.lat).toBeCloseTo(OSLO.lat, 6);
+    expect(items[0]!.lon as number).toBeGreaterThan(OSLO.lon);
+    expect(items[0]!.lon as number).toBeLessThan(OSLO.lon + 0.0003);
   });
 
   test('only open sesizări (nouă, confirmată, în lucru), never rezolvate, respinse or fuzionate (D-030 (2))', async () => {

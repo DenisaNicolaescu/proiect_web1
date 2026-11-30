@@ -95,6 +95,7 @@ html, body, #root { height: 100%; }
 .leaflet-host { position: absolute; inset: 0; z-index: 0; color: var(--color-text); font-family: var(--font-sans); }
 .leaflet-host .leaflet-control-attribution { font-size: var(--text-xs); line-height: var(--lh-xs); }
 .area { stroke: var(--color-primary); stroke-width: 3; stroke-dasharray: 8 6; fill: var(--color-primary); fill-opacity: 0.06; }
+.street-hl { stroke: var(--color-primary); stroke-width: 8; stroke-opacity: 0.55; stroke-linecap: round; fill: none; }
 .pin-icon, .cluster-icon { display: grid; place-items: center; background: none; border: 0; border-radius: var(--radius-full); }
 .pin { width: var(--space-8); height: var(--space-8); border-radius: var(--radius-full); display: grid; place-items: center;
   background: var(--sc); color: var(--color-on-primary); border: calc(var(--space-1) / 2) solid var(--color-surface); box-shadow: var(--shadow-md); position: relative; }
@@ -180,3 +181,7 @@ summary.avatar[aria-current="page"] { border-color: var(--color-primary); backgr
 /* Over a screen that keeps its own layout (the map, DS-001): floats under the header */
 .toast-float { position: absolute; z-index: 1100; top: calc(var(--size-touch) + var(--space-6)); left: 0; right: 0; }
 .is-desktop .toast-float { top: calc(var(--size-touch) + var(--space-4)); }
+
+/* ── A view a work account does not use (DS-003 for an Operator or Admin, D-022): shared.css → .noaccess ── */
+.noaccess { padding: var(--space-6) var(--space-4); }
+.noaccess .msg-title { font-size: var(--text-lg); line-height: var(--lh-lg); }

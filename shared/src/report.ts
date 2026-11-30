@@ -25,7 +25,7 @@ export interface NewReport {
   reper?: string | null; anonymous?: boolean; website?: string;
 }
 
-/** One card of "Există deja, votează-o" (GET /api/sesizari/duplicate): distance in whole metres. */
-export interface Duplicate { id: number; title: string; status: Status; subcategory: string; street: string; distance: number }
+/** One card of "Există deja, votează-o" (GET /api/sesizari/duplicate): distance in whole metres; lat and lon for its pin on the map. */
+export interface Duplicate { id: number; title: string; status: Status; subcategory: string; street: string; distance: number; lat: number; lon: number }
 
 export interface Subcategory { id: number; categoryId: number; name: string }

@@ -1,6 +1,6 @@
 // DS-001 · Hartă și listă, read-only (Bucata 6), built from docs/design/mocks/DS-001.html. The filters live in the URL
 // (filters.ts); the header signs in and out (Bucata 8), with the short message over the map (Toast float, Q-028, Q-036);
-// "Raportează" stays hidden until its build part (Q-050). The export (Bucata 7, D-025) downloads every sesizare whatever the filters, so it shows in every state. Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
+// on a phone, "Raportează" (a Cetățean) or "Intră în cont ca să raportezi" (a Vizitator) floats over the map and the list (Bucata 9b, D-022). The export (Bucata 7, D-025) downloads every sesizare whatever the filters, so it shows in every state. Desktop: list and map side by side; phone: one at a time, the filters in a bottom sheet.
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import './MapList.css';
 import L from 'leaflet';
@@ -9,18 +9,18 @@ import { AGE_FILTERS, FILTER_STATUSES, STATUS_NAMES, ageText, bucharestDay, plur
   type FilterStatus, type SesizareList, type SesizareListItem } from '@proiect/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { thumbUrl, useApi } from '../api';
+import { loginHref, useSession } from '../auth';
 import { AppBar } from '../components/AppBar';
 import { Toast } from '../components/Toast';
 import { Icon } from '../components/Icon';
 import { createMap, reduceMotion } from '../components/map';
 import { StatusBadge, TermenBadge, statusIcon, termenAria } from '../components/Status';
-import { DEFAULT_FILTERS, activeCount, apiQuery, readFilters, writeFilters, type Filters } from '../filters';
+import { DEFAULT_FILTERS, activeCount, apiQuery, listState, readFilters, writeFilters, type Filters, type ListState } from '../filters';
 import { today } from '../format';
 import { Link, navigate } from '../router';
 import { useDesktop } from '../useDesktop';
 import { MAP_TITLE, useTitle } from './useTitle';
 
-type ListState = 'ok' | 'empty' | 'loading' | 'error';
 const svg = (id: string) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const NO_ITEMS: SesizareListItem[] = []; // one array, so the map does not redraw its pins at every render
 // "acum 3 zile" as text, the instant in <time datetime> for machines (review of PR #6)
@@ -52,7 +52,7 @@ export function MapList({ search }: { search: string }) {
 
   const items = list.load.status === 'ok' ? list.load.data.items : [];
   const total = list.load.status === 'ok' ? list.load.data.total : 0;
-  const state: ListState = list.load.status === 'ok' ? (items.length ? 'ok' : 'empty') : list.load.status === 'loading' ? 'loading' : 'error';
+  const state = listState(list.load, filters);
   const selectedItem = items.find(i => i.id === selected) ?? null;
   const setFilters = (f: Filters) => navigate(`/${writeFilters(f)}`, { replace: true });
   const back = `/${writeFilters(filters)}`;
@@ -61,7 +61,7 @@ export function MapList({ search }: { search: string }) {
   const listBody = <ListContent state={state} items={items} selected={selected} filters={filters} categories={categories}
     back={back} onChange={setFilters} onRetry={list.retry} />;
   const countLine = state === 'loading' ? 'Se încarcă…' : state === 'error' ? 'Sesizările nu sunt disponibile acum'
-    : state === 'empty' ? `0 sesizări din ${total}` : `${plural(items.length, 'sesizare', 'sesizări')} în aria cartierului`;
+    : state === 'empty' ? `0 sesizări din ${total}` : `${plural(items.length, 'sesizare', 'sesizări')} în aria cartierului`; // "none": 0 sesizări în aria cartierului
   const popup = selectedItem && <Preview item={selectedItem} back={back} desktop={desktop} onClose={() => setSelected(null)} />;
   const map = <MapPane items={state === 'ok' ? items : NO_ITEMS} selected={selected} onSelect={setSelected} desktop={desktop} hidden={!desktop && view !== 'map'}
     state={state} legendOpen={legendOpen} onLegend={() => setLegend(!legendOpen)} onClear={() => setFilters(DEFAULT_FILTERS)}
@@ -106,7 +106,7 @@ export function MapList({ search }: { search: string }) {
           </section>
         )}
         {map}
-        {view === 'map' && popup && <div className="bottom-stack over-map">{popup}</div>}
+        <div className={`bottom-stack${view === 'map' ? ' over-map' : ''}`}><ReportFab />{view === 'map' && popup}</div>
       </main>
       {sheet && <FilterSheet filters={filters} categories={categories} count={state === 'ok' ? items.length : 0} onChange={setFilters}
         onClose={() => { setSheet(false); document.getElementById('filters-btn')?.focus(); }} />}
@@ -205,7 +205,40 @@ function ListContent({ state, items, selected, filters, categories, back, onChan
       </div>
     </>
   );
+  if (state === 'none') return (
+    <div className="msg msg-empty">
+      <span className="ico"><Icon id="i-pin" size="lg" /></span>
+      <div className="msg-title">{NONE_TITLE}</div>
+      <p className="muted">{NONE_TEXT}</p>
+      <NoneAction />
+    </div>
+  );
   return <ul className="cards">{items.map(i => <Card key={i.id} item={i} current={selected === i.id} back={back} />)}</ul>;
+}
+
+// The phone's report button (the mock's fab): a Cetățean reports, a Vizitator signs in to report; none for a work account (D-022)
+function ReportFab() {
+  const session = useSession();
+  if (session.status !== 'ready' || (session.user && session.user.role !== 'cetatean')) return null;
+  return session.user
+    ? <Link className="btn btn-primary fab" href="/report"><Icon id="i-plus" size="lg" />Raportează</Link>
+    : <Link className="btn btn-primary fab" href={loginHref('DS-003')}><Icon id="i-login" />Intră în cont ca să raportezi</Link>;
+}
+
+// Q-053: the area has no sesizare at all and no filter is set. A Cetățean reports, a Vizitator signs in to report (PATTERN-004),
+// an Operator or Admin gets no button (D-022); none either while the session is being asked.
+const NONE_TITLE = 'Nicio sesizare încă', NONE_TEXT = 'Când cineva raportează o problemă în cartier, apare aici și pe hartă.';
+function NoneAction() {
+  const session = useSession();
+  if (session.status !== 'ready') return null;
+  const { user } = session;
+  if (user && user.role !== 'cetatean') return null;
+  return (
+    <div className="btns">
+      {user ? <Link className="btn btn-primary" href="/report"><Icon id="i-plus" />Raportează o problemă</Link>
+        : <Link className="btn btn-primary" href={loginHref('DS-003')}><Icon id="i-login" />Intră în cont ca să raportezi</Link>}
+    </div>
+  );
 }
 
 function ActiveFilters({ filters, categories, onChange }: { filters: Filters; categories: Category[]; onChange: (f: Filters) => void }) {
@@ -408,6 +441,15 @@ function MapOverlay({ state, desktop, onClear, onRetry }: { state: ListState; de
       <div className="msg-title">Nicio sesizare pentru filtrele alese</div>
       <p className="muted">Șterge filtrele ca să vezi toate sesizările din cartier.</p>
       <div className="btns"><button type="button" className="btn btn-primary" onClick={onClear}>Șterge filtrele</button></div>
+    </div>
+  );
+  // Desktop: the full message lives in the list. Phone: on the map, without a button: the button under the map reports or signs in (the mock)
+  if (state === 'none' && desktop) return <div className="map-note"><Icon id="i-pin" />{NONE_TITLE}</div>;
+  if (state === 'none') return (
+    <div className="map-empty msg msg-empty">
+      <span className="ico"><Icon id="i-pin" size="lg" /></span>
+      <div className="msg-title">{NONE_TITLE}</div>
+      <p className="muted">{NONE_TEXT}</p>
     </div>
   );
   return null;

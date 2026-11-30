@@ -353,7 +353,7 @@ contul confirmat.
   indexul și include exact 50 m; a doua condiție scoate exact 50 m, fiindcă brieful spune „sub 50 m”. Cele mai apropiate apar primele.
 - 30 de zile înseamnă 720 de ore, nu `interval '30 days'`, care într-un fus orar cu oră de vară ar ieși cu o oră mai mult sau mai puțin.
 - **Cât costă** (măsurat de `npm run measure`: 10.000 de sesizări generate în poligon, `EXPLAIN ANALYZE`): cu indexul GIST
-  aproximativ 0,8 ms (Bitmap Index Scan), fără index aproximativ 10,6 ms (Seq Scan pe toate rândurile). Numerele exacte și
+  sub 1 ms (Bitmap Index Scan, 0,6 ms la ultima rulare), fără index de aproximativ 10 ori mai mult (Seq Scan pe toate rândurile, 7,0 ms). Numerele exacte și
   planurile complete sunt în `docs/masuratori.md`.
 - Tot acolo: lista `GET /api/sesizari` (DS-001, fără paginare) are 2.736 KB de JSON la 10.000 de sesizări (374 KB cu gzip).
 
@@ -370,4 +370,39 @@ contul confirmat.
 ```bash
 npm test -w server -- test/reports.test.ts test/measure.test.ts
 npm run measure                                             # rescrie docs/masuratori.md
+```
+
+## „Cum raportezi o problemă și cum ții pinul și strada împreună?”
+
+**Unde e codul:** vederea `client/src/views/Report.tsx` (DS-003, copiată din `docs/design/mocks/DS-003.html`), logica
+formularului fără vedere în `client/src/report.ts`, străzile și aria în `shared/src/streets.ts` (aceleași pe client și pe server).
+
+**Pe scurt:**
+- Poza se încarcă prima (`POST /api/uploads`, corp brut, cu bară de progres), apoi sesizarea trimite doar id-ul pozei (D-033, D-042).
+  Serverul răspunde cu miniatura și cu GPS-ul din poză; formularul întreabă „Am găsit locația din poză, o folosești?”.
+- Pinul e singura sursă a locației (D-014). Când pinul se mută în arie, câmpul „Stradă” primește strada cea mai apropiată („Dedusă din pin”);
+  o stradă scrisă de mână rămâne dacă pinul e la cel mult 10 m de ea și centrează harta pe ea, fără să mute pinul.
+- „Stradă” are sugestii (săgeți, Enter, Escape); textul se verifică abia la ieșirea din câmp: „str oslo” devine „Strada Oslo”,
+  „str londra” dă „Strada nu e în aria Cartierului Tineretului.”, un nume necunoscut dă „Nu am găsit strada…”.
+- La categorie, pinul cere `GET /api/sesizari/duplicate`: „Există deja, votează-o”, cu pinii duplicatelor pe hartă.
+- Limitele D-028 se verifică și pe client (Q-060); refuzurile serverului apar cu mesajul lui, lângă câmpul lor (Q-062).
+- Vizitatorul vede „Intră în cont ca să raportezi” și revine la raportare după intrare (PATTERN-004); contul neconfirmat vede formularul blocat;
+  operatorul și adminul nu raportează (D-022).
+- Pe DS-001, când aria nu are nicio sesizare și niciun filtru, apare „Nicio sesizare încă” (Q-053).
+
+**Testele:**
+
+| Ce dovedește | Testul |
+|---|---|
+| Pinul dă strada, strada scrisă rămâne la 10 m, mesajele străzii | `client/test/report.test.ts` |
+| Câmpurile goale și prea scurte, corpul trimis, unde apare un refuz | `client/test/report.test.ts` |
+| „Nicio sesizare încă” doar fără sesizări și fără filtre | `client/test/filters.test.ts` |
+| Un duplicat are și pinul lui | `server/test/reports.test.ts` (`an item carries what the card shows…`) |
+| Fiecare stare a DS-003 are un singur `<h1>` | `npm run screens` (`client/screens.config.ts`) |
+
+**Comenzile:**
+
+```bash
+npm test -w client -- test/report.test.ts test/filters.test.ts
+npm run screens
 ```
