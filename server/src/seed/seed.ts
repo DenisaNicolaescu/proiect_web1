@@ -42,7 +42,7 @@ export async function seedDatabase(client: pg.ClientBase, opts: SeedOptions): Pr
 
   const reports = parseField(readFileSync(fieldFile, 'utf8'));
   const point = 'ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography';
-  // The names and the pins are checked first (review of PR #5): a mistake in Field.md shows at once, not after the photos
+  // The names, the pins and the streets are checked first (review of PR #5): a mistake in Field.md shows at once, not after the photos
   const subs: { id: number; sla_days: number }[] = [];
   for (const r of reports) {
     const label = `#${String(r.id).padStart(2, '0')}`;
@@ -53,6 +53,9 @@ export async function seedDatabase(client: pg.ClientBase, opts: SeedOptions): Pr
     const { rows: [area] } = await client.query<{ inside: boolean }>(
       `SELECT ST_Covers(geom, ${point}) AS inside FROM neighbourhood_area`, [r.lon, r.lat]);
     if (!area?.inside) throw new Error(`Sesizarea ${label}: pinul e în afara ariei cartierului (D-009).`);
+    // D-036 (3): the street is one of the 16 of the area, as for a report (D-014 (4))
+    const { rowCount } = await client.query('SELECT 1 FROM streets WHERE in_area AND name = $1', [r.street]);
+    if (!rowCount) throw new Error(`Sesizarea ${label}: „${r.street}” nu e una dintre cele 16 străzi ale ariei (D-014).`);
     subs.push(sub);
   }
 
@@ -86,9 +89,9 @@ export async function seedDatabase(client: pg.ClientBase, opts: SeedOptions): Pr
       const { rows: [p] } = await client.query<{ id: number }>(
         'INSERT INTO photos (large, thumb) VALUES ($1, $2) RETURNING id', [photo.large, photo.thumb]);
       await client.query(
-        `INSERT INTO sesizari (id, author_id, subcategory_id, title, description, street, location, photo_id, reported_at, due_on)
-         VALUES ($3, $4, $5, $6, $7, $8, ${point}, $9, $10, $11)`,
-        [r.lon, r.lat, r.id, author, sub.id, r.title, r.description, r.street, p!.id, r.reportedAt,
+        `INSERT INTO sesizari (id, author_id, subcategory_id, title, description, street, reper, location, photo_id, reported_at, due_on)
+         VALUES ($3, $4, $5, $6, $7, $8, $9, ${point}, $10, $11, $12)`,
+        [r.lon, r.lat, r.id, author, sub.id, r.title, r.description, r.street, r.reper, p!.id, r.reportedAt,
           addWorkingDays(bucharestDay(r.reportedAt), sub.sla_days)]);
       await client.query('INSERT INTO votes (sesizare_id, user_id, created_at) VALUES ($1, $2, $3)', [r.id, author, r.reportedAt]);
       await client.query('INSERT INTO follows (sesizare_id, user_id, created_at) VALUES ($1, $2, $3)', [r.id, author, r.reportedAt]);

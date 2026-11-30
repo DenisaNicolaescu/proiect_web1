@@ -746,3 +746,15 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Am confirmat din nou D-034, cu cifra de 8,4 MB.
   - `admin:create` cere acum parola de două ori și refuză dacă cele două nu se potrivesc. Are și test.
   - `db:seed` și `admin:create` le rulez eu, cu datele mele. Am cerut push și PR spre `main`, fără merge local.
+
+- **Continuare (30 noiembrie 2026) — revizia PR #5 și corecturile ei:**  
+  - Am rulat eu `db:seed` și `admin:create` pe baza mea: 22 de sesizări din originalele `.heic`, în 57 s, plus adminul.
+  - Am cerut trei revizii în paralel ale PR #5, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO. Niciuna n-a găsit o problemă care să blocheze merge-ul.
+  - Corecturi în același PR:
+    - `verifyPassword` acceptă doar costurile scrypt pe care le-ar fi putut scrie codul (N, r, p în limite) și întoarce `false` la un hash stricat. Testele au picat întâi; unul ținea scrypt ocupat 5 s;
+    - seed-ul verifică întâi categoria, pinul și strada, abia apoi procesează pozele;
+    - #20 are descrierea corectată: fără trimiterea la altă sesizare, fără greșeli, cu diacritice. Textul e identic în Field.md și în `seed.js`;
+    - #09 și #12: în câmpul de stradă e strada cea mai apropiată de pin, ca în D-014 (6), iar cealaltă e în reper: „Strada Lisabona”, „intersecția cu Strada Orhideelor”; „Strada Klagenfurt”, „intersecția cu Strada Oslo”. Am aprobat schimbarea lui D-036 (3) și a lui D-014 (9) și le-am confirmat după editare;
+    - în `BUILD-PLAN.md` am notat:
+      - Bucata 6 și Bucata 9: listele nu citesc poza mare;
+      - Bucata 8 și Bucata 9: limite de lungime pentru `users.name` și `sesizari.street`, cu validare și escapare la afișare.

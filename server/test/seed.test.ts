@@ -55,7 +55,9 @@ describe('seedDatabase', () => {
 
     const { rows } = await client.query(`SELECT id, status, author_id, anonymous, reper FROM sesizari ORDER BY id`);
     expect(rows.map(r => r.id)).toEqual(IDS);
-    for (const r of rows) expect(r).toMatchObject({ status: 'noua', author_id: author.id, anonymous: false, reper: null });
+    // D-036 (3): only #9 and #12 have a reper (the other street of their intersection)
+    for (const r of rows)
+      expect(r).toMatchObject({ status: 'noua', author_id: author.id, anonymous: false, reper: [9, 12].includes(r.id) ? expect.any(String) : null });
 
     const { rows: links } = await client.query(`
       SELECT (SELECT count(*) FROM votes v WHERE v.sesizare_id = s.id AND v.user_id = $1)::int AS votes,

@@ -1,7 +1,7 @@
 /* docs/design/mocks/seed.js — the data every mock shares (rule: DESIGN.md → Linking mocks).
    The 22 sesizări of Field.md inside aria cartierului (D-009; #06 and #24 are excluded), newest first (Q-015).
    Also the 16 streets of the area and the 6 around it (STRAZI, D-014), from OpenStreetMap.
-   From Field.md: id, GPS, title, category, subcategory, street, time (all on 15 nov 2026) and the description, verbatim.
+   From Field.md: id, GPS, title, category, subcategory, street, reper (only #9 and #12, D-036), time (all on 15 nov 2026) and the description, verbatim.
    Example values for the mocks (not in Field.md): st (status), sla, votes and resolvedOn (the date of the last resolution, the same 23 nov 2026 as DS-002's timeline; DS-005 computes the resolution time from it). Today in the mocks = 25 nov 2026.
    sla: {left:n} = in time (working days left), {over:n} = termen depășit; none for rezolvată / respinsă.
    Author: every seed sesizare was documented on the field by one seed account, "Denisa N." (the project owner's choice, 2026-11-26). */
@@ -23,7 +23,7 @@ const SEED = [
     { id: 21, lat: 45.81651, lon: 24.13238, title: 'Autoturism parcat neregulamentar complet pe trotuar', cat: 'Trafic auto, semne de circulație și parcări', sub: 'Parcare neregulamentară', street: 'Strada Viena', st: 'noua', sla: { over: 3 }, votes: 3, time: '13:01',
       desc: 'Autoturism staționat integral pe trotuarul îngust, blocând complet trecerea pietonilor și a cărucioarelor și obligându-i să circule pe carosabil.' },
     { id: 20, lat: 45.81658, lon: 24.13263, title: 'Autoutilitară parcată pe trotuar în intersecție', cat: 'Trafic auto, semne de circulație și parcări', sub: 'Parcare neregulamentară', street: 'Strada Rembrandt', st: 'rezolvata', resolvedOn: '2026-11-23', votes: 6, time: '13:00',
-      desc: 'Sesizare din unghi suplimentar pentru autoutilitara staționată pe trotuar in intesectie, facand asigurarea soferilor aproape imposibila, la fel si trecerea pietonilor pe trotuar, fiind foratati sa mearga pe carosabil.' },
+      desc: 'Autoutilitară staționată pe trotuar în intersecție, făcând asigurarea șoferilor aproape imposibilă, la fel și trecerea pietonilor pe trotuar, fiind forțați să meargă pe carosabil.' },
     { id: 19, lat: 45.81652, lon: 24.13270, title: 'Trotuar degradat și invadat de buruieni', cat: 'Străzi și iluminat', sub: 'Trotuar deteriorat', street: 'Strada Rembrandt', st: 'noua', sla: { left: 22 }, votes: 2, time: '13:00',
       desc: 'Trotuar pietonal foarte deteriorat, cu asfaltul distrus și vegetație/buruieni crescute pe aproape toată suprafața de mers din fața gardului.' },
     { id: 18, lat: 45.81488, lon: 24.13294, title: 'Câine de talie mare lăsat liber pe stradă', cat: 'Animale pe domeniu public', sub: 'Animal fără lesă', street: 'Strada Klagenfurt', st: 'rezolvata', resolvedOn: '2026-11-23', votes: 3, time: '12:57',
@@ -38,13 +38,13 @@ const SEED = [
       desc: 'Asfaltul trotuarului prezintă fisuri multiple, tasări pronunțate și buruieni crescute prin crăpături pe o lungime de câțiva metri, îngreunând deplasarea pietonilor. Pe porțiune crește și vegetație uscată.' },
     { id: 13, lat: 45.81434, lon: 24.13326, title: 'Groapă cu pietriș desprins', cat: 'Străzi și iluminat', sub: 'Groapă', street: 'Strada Oslo', st: 'in-lucru', sla: { left: 22 }, votes: 7, time: '12:49',
       desc: 'Groapă adâncă pe carosabil cu stratul de asfalt măcinat și pietre, însoțită de fisuri' },
-    { id: 12, lat: 45.81460, lon: 24.13264, title: 'Canal astupat de noroi și adâncit în asfalt', cat: 'Străzi și iluminat', sub: 'Capac canalizare lipsă / defect', street: 'Strada Oslo / Strada Klagenfurt', st: 'noua', sla: { left: 22 }, votes: 6, time: '12:48',
+    { id: 12, lat: 45.81460, lon: 24.13264, title: 'Canal astupat de noroi și adâncit în asfalt', cat: 'Străzi și iluminat', sub: 'Capac canalizare lipsă / defect', street: 'Strada Klagenfurt', reper: 'intersecția cu Strada Oslo', st: 'noua', sla: { left: 22 }, votes: 6, time: '12:48',
       desc: 'Capac de canal acoperit aproape complet cu noroi si adancit, fiind aproape imposibil de depistat groapa pe care a format-o' },
     { id: 11, lat: 45.81479, lon: 24.13206, title: 'Autoutilitară parcată parțial pe trotuar lângă cutiile de utilități', cat: 'Trafic auto, semne de circulație și parcări', sub: 'Parcare neregulamentară', street: 'Strada Oslo', st: 'confirmata', sla: { over: 3 }, votes: 5, time: '12:47',
       desc: 'Autoutilitară parcata pe trotuar într-un punct deja îngustat de firidele de gaze/electricitate, lăsând un spațiu foarte strâmt pentru pietoni și blocând trecerea cu căruciorul.' },
     { id: 10, lat: 45.81498, lon: 24.13156, title: 'Asfalt măcinat lângă bordură', cat: 'Străzi și iluminat', sub: 'Groapă', street: 'Strada Oslo', st: 'respinsa', votes: 1, time: '12:46',
       desc: 'Asfaltul de lângă bordură este măcinat cu pietriș/asfalt desprins, iar denivelarea carosabilului prezinta un pericol pentru autovehiculele care circula in zona sau a pietonilor care coboara/urca din/in autobuz.' },
-    { id: 9, lat: 45.81583, lon: 24.13289, title: 'Indicator stradal ruginit și deteriorat', cat: 'Trafic auto, semne de circulație și parcări', sub: 'Semn de circulație lipsă sau deteriorat', street: 'Strada Orhideelor / Strada Lisabona', st: 'in-lucru', sla: { over: 3 }, votes: 2, time: '12:44',
+    { id: 9, lat: 45.81583, lon: 24.13289, title: 'Indicator stradal ruginit și deteriorat', cat: 'Trafic auto, semne de circulație și parcări', sub: 'Semn de circulație lipsă sau deteriorat', street: 'Strada Lisabona', reper: 'intersecția cu Strada Orhideelor', st: 'in-lucru', sla: { over: 3 }, votes: 2, time: '12:44',
       desc: 'Plăcuța indicatoare cu numele străzii („STR. ORHIDEELOR”) este ruginită, decolorată și parțial îndoită/deteriorată, fiind greu lizibilă.' },
     { id: 8, lat: 45.81570, lon: 24.13334, title: 'Teren neîntreținut cu vegetație uscată și grămezi de pietriș', cat: 'Parcuri și spații verzi', sub: 'Spațiu verde neîngrijit', street: 'Strada Orhideelor', st: 'noua', sla: { left: 7 }, votes: 1, time: '12:43',
       desc: 'Parcelă neîmprejmuită la nivelul trotuarului, invadată de buruieni și vegetație uscată înaltă, cu grămezi de pietris lasate aproape de trotuar' },

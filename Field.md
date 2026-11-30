@@ -83,7 +83,8 @@ Fisier foto: docs/field_photos/sesizare_08.heic"
 09. Indicator stradal ruginit și deteriorat
 Categorie: Trafic auto, semne de circulație și parcări
 Subcategorie: Semn de circulație lipsă sau deteriorat
-Locatie: Strada Orhideelor / Strada Lisabona
+Locatie: Strada Lisabona
+Reper: intersecția cu Strada Orhideelor
 Coordonate GPS: 45,81583° N, 24,13289° E
 Data si ora: 15 noiembrie 2026 la ora 12:44
 Descriere: Plăcuța indicatoare cu numele străzii („STR. ORHIDEELOR”) este ruginită, decolorată și parțial îndoită/deteriorată, fiind greu lizibilă.
@@ -110,7 +111,8 @@ Fisier foto: docs/field_photos/sesizare_11.heic"
 12. Canal astupat de noroi și adâncit în asfalt
 Categorie: Străzi și iluminat
 Subcategorie: Capac canalizare lipsă / defect
-Locatie: Strada Oslo / Strada Klagenfurt
+Locatie: Strada Klagenfurt
+Reper: intersecția cu Strada Oslo
 Coordonate GPS: 45,81460° N, 24,13264° E
 Data si ora: 15 noiembrie 2026 la ora 12:48
 Descriere: Capac de canal acoperit aproape complet cu noroi si adancit, fiind aproape imposibil de depistat groapa pe care a format-o
@@ -186,7 +188,7 @@ Subcategorie: Parcare neregulamentară
 Locatie: Strada Rembrandt
 Coordonate GPS: 45,81658° N, 24,13263° E
 Data si ora: 15 noiembrie 2026 la ora 13:00
-Descriere: Sesizare din unghi suplimentar pentru autoutilitara staționată pe trotuar in intesectie, facand asigurarea soferilor aproape imposibila, la fel si trecerea pietonilor pe trotuar, fiind foratati sa mearga pe carosabil.
+Descriere: Autoutilitară staționată pe trotuar în intersecție, făcând asigurarea șoferilor aproape imposibilă, la fel și trecerea pietonilor pe trotuar, fiind forțați să meargă pe carosabil.
 Fisier foto: docs/field_photos/sesizare_20.heic"
 
 21. Autoturism parcat neregulamentar complet pe trotuar

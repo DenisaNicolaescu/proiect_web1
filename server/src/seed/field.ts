@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 export const FIELD_FILE = fileURLToPath(new URL('../../../Field.md', import.meta.url));
 
 export type FieldReport = {
-  id: number; title: string; category: string; subcategory: string; street: string;
+  id: number; title: string; category: string; subcategory: string; street: string; reper: string | null;
   lat: number; lon: number; reportedAt: Date; description: string;
 };
 
@@ -46,6 +46,9 @@ export function parseField(text: string): FieldReport[] {
       if (found.length !== 1) throw new Error(`Field.md, sesizarea ${label}: lipsește rândul „${name}:” (sau apare de mai multe ori).`);
       return found[0]!.slice(name.length + 2).trim();
     };
+    // D-036 (3): "Reper:" is optional (an intersection, D-014 (8)); at most once
+    const reper = lines.filter(l => l.startsWith('Reper: '));
+    if (reper.length > 1) throw new Error(`Field.md, sesizarea ${label}: rândul „Reper:” apare de mai multe ori.`);
     const gps = coordinates(line('Coordonate GPS'));
     if (!gps) throw new Error(`Field.md, sesizarea ${label}: „Coordonate GPS” nu e de forma „45,81419° N, 24,13381° E”.`);
     const reportedAt = dateTime(line('Data si ora'));
@@ -53,7 +56,7 @@ export function parseField(text: string): FieldReport[] {
     if (/^(Categorie|Subcategorie|Locatie):/.test(lines[0] ?? '') === false)
       throw new Error(`Field.md, sesizarea ${label}: titlul trebuie să fie pe un singur rând.`);
     return {
-      id, title: first.slice(4).trim(), category: line('Categorie'), subcategory: line('Subcategorie'), street: line('Locatie'),
+      id, title: first.slice(4).trim(), category: line('Categorie'), subcategory: line('Subcategorie'), street: line('Locatie'), reper: reper[0]?.slice(7).trim() || null,
       lat: gps[0], lon: gps[1], reportedAt, description: line('Descriere'),
     };
   });
