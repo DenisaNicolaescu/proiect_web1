@@ -61,3 +61,13 @@
 - **Rejected:** A git-ignored folder on the server's disk; waiting for Q-044 and an object storage (R2).
 - **Evidence:** Answer A3 (a) of the Bucata 5 plan (2026-11-30); Q-044; D-033.
 - **Source:** interview · confidence high
+
+## D-038 · The public API is read-only under /api, and photos are served only through their sesizare
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** The server's endpoints live under `/api`. A photo is served only through its sesizare (`/api/sesizari/:id/photo/thumb` and `/large`), never by the id of its `photos` row, so a photo uploaded before its sesizare exists (D-033) cannot be fetched. Photos are sent with `Cache-Control: public, max-age=86400` (one day, not immutable: a photo that must be taken down, e.g. for faces or number plates, leaves the caches within a day). No endpoint takes a free date from the client: the age filter is one of the intervals of Q-011, so the working-days functions see only dates from the database (review of PR #2). Lists never read `photos.large` (review of PR #5).
+- **Why:** The first endpoints (Bucata 6); D-033 creates photos that no sesizare refers to yet; `orthodoxEaster` throws outside 1900–2099.
+- **Rejected:** Serving photos by photo id; caching photos for a year as immutable.
+- **Evidence:** User approval of D-038 and of the one-day cache (2026-11-30); D-033; D-034; Q-011.
+- **Source:** interview · confidence high

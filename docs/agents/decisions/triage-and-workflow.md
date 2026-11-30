@@ -91,3 +91,13 @@
 - **Rejected:** A job on a fixed 5-minute clock; a queue that needs Redis.
 - **Evidence:** User approval of point 20 (2026-11-29); D-015; D-020.
 - **Source:** interview · confidence high
+
+## D-037 · The termen shown counts today
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** Extends D-024 for the text a person sees. "Mai sunt N zile lucrătoare" (N = 1: "Mai este 1 zi lucrătoare") counts the working days from today to the termen, today included when it is a working day, so the due day shows 1. From the day after the termen, "Termen depășit cu N zile lucrătoare" with N = the working days after the termen up to today, at least 1 (a weekend right after the termen counts as 1). Today is the calendar day in `Europe/Bucharest` (D-024 (4)). Rezolvată, respinsă and fuzionată sesizări show no termen. Operators and Admins see the same numbers as "SLA" (CONTEXT.md). One function in `shared/` (D-031) computes it.
+- **Why:** D-024 counts the days after a day, which gives 0 on the due day and 0 on a weekend right after it; neither reads well to a neighbour.
+- **Rejected:** A separate text "azi e ultima zi"; showing the raw 0.
+- **Evidence:** Q-049 answer and user approval of D-037 (2026-11-30); D-024; `docs/design/mocks/shared.js` (`slaBadge`).
+- **Source:** interview · confidence high

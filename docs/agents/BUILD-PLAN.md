@@ -12,7 +12,7 @@
 | 3 | Schema bazei de date (migrări node-pg-migrate): poligonul, străzile, 14 categorii cu SLA | gata (PR #3) |
 | 4 | Modulul de poze: GPS citit, redimensionare, EXIF șters, HEIC | gata (PR #4) |
 | 5 | Seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`); seed-ul nu aplică limita de 10 MB, ca să intre originalul #23 (13 MB); toate celelalte verificări rămân (Q-047). Azi limita e verificată în `processPhoto`, deci bucata o separă pentru seed | gata (branch `feat/seed`) |
-| 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2); listele citesc doar miniatura, niciodată poza mare din `photos` (revizia PR #5) | |
+| 6 | API public; DS-001 și DS-002 doar pentru citire; validarea limitează intervalul de date (vezi review PR #2); listele citesc doar miniatura, niciodată poza mare din `photos` (revizia PR #5). Linkurile spre view-uri încă neconstruite sunt ascunse până la bucata lor (Q-050) | în lucru (branch `feat/public-map`) |
 | 7 | Export CSV / GeoJSON (D-025) | |
 | 8 | Autentificare: DS-007, DS-008, sesiuni, Mailpit; limită de lungime pentru `users.name`, validată pe server și escapată la afișare (revizia PR #5) | |
 | 9 | Raportare DS-003: `POST /uploads` (D-033) cu locul pozelor, duplicate strict sub 50 m, măsurătoarea pe 10.000 de sesizări; limită în pixeli pentru HEIC la `POST /uploads` (`heic-decode` nu are una, observația din Bucata 4); `processPhoto` întoarce lățimea și înălțimea pozei mari, pentru `<img>` (revizia PR #4); listele nu citesc poza mare din `photos`; limită de lungime pentru `sesizari.street`, validare și escapare la afișare (revizia PR #5) — twist | |
@@ -23,4 +23,4 @@
 | 14 | DS-009 și DS-010 | |
 | 15 | Admin: DS-006 și DS-013 | |
 | 16 | Statistici DS-005, calculate din date | |
-| 17 | Deploy live (Q-044, `/health`), o săptămână de triaj, `docs/sustinere.md` | |
+| 17 | Deploy live (Q-044, `/health`), o săptămână de triaj, `docs/sustinere.md`; serverul servește clientul și răspunde cu HTTP 404 real la paginile negăsite (DS-002 „Negăsită”, Q-052) | |
