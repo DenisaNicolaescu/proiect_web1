@@ -137,6 +137,51 @@ describe('POST /api/uploads (D-033, D-042)', () => {
     expect((await upload(photo, { cookie: ion, ip: '10.0.2.2' })).statusCode).toBe(201);
   });
 
+  test('the 10 MB raw body is only for /api/uploads: the other POST routes refuse a body over 1 MB (415 raw, 413 JSON)', async () => {
+    const raw = Buffer.alloc(1024 * 1024 + 1);
+    const json = JSON.stringify({ email: 'a'.repeat(1024 * 1024) });
+    for (const url of ['/api/auth/register', '/api/auth/login', '/api/auth/logout', '/api/auth/confirm', '/api/auth/confirm/resend',
+      '/api/auth/email', '/api/auth/reset/request', '/api/auth/reset', '/api/sesizari']) {
+      const asRaw = await app.inject({ method: 'POST', url, payload: raw, headers: { 'content-type': 'application/octet-stream', cookie: ana } });
+      expect(asRaw.statusCode, `${url} raw`).toBe(415);
+      const asJson = await app.inject({ method: 'POST', url, payload: json, headers: { 'content-type': 'application/json', cookie: ana } });
+      expect(asJson.statusCode, `${url} JSON`).toBe(413);
+    }
+  });
+
+  test('an old upload that a report is claiming at that moment is skipped by the cleanup, not a 500 (D-042 (4), (6))', async () => {
+    const { rows: [p] } = await client.query<{ id: number }>(
+      'INSERT INTO photos (large, thumb, uploaded_by, created_at) VALUES ($1, $1, $2, $3) RETURNING id',
+      [Buffer.from('x'), anaId, new Date(START - DAY + SEC)]);
+    now += 2 * SEC; // the photo is now just over 24 hours old
+    const reporter = await db.connect();
+    try {
+      // The report's transaction: the row locked (claimUpload), its sesizare written, not yet committed
+      await reporter.query('BEGIN');
+      await reporter.query('SELECT 1 FROM photos WHERE id = $1 FOR UPDATE', [p!.id]);
+      await reporter.query(
+        `INSERT INTO sesizari (author_id, subcategory_id, title, description, street, location, photo_id, due_on)
+         VALUES ($1, $2, 'Titlu bun', 'Descriere destul de lungă.', 'Strada Oslo', ST_SetSRID(ST_MakePoint($3, $4), 4326)::geography, $5, '2026-12-31')`,
+        [anaId, groapa.id, OSLO.lon, OSLO.lat, p!.id]);
+      const pending = upload(await jpeg(400, 300), { cookie: ion });
+      // Wait until the upload is done or its cleanup waits on the report's lock, then commit the report
+      let done = false;
+      void pending.then(() => { done = true; }, () => { done = true; });
+      for (let i = 0; i < 100 && !done; i++) {
+        const { rowCount } = await client.query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE 'DELETE FROM photos%'");
+        if (rowCount) break;
+        await new Promise(r => setTimeout(r, 25));
+      }
+      await reporter.query('COMMIT');
+      expect((await pending).statusCode).toBe(201);
+    } finally {
+      await reporter.query('ROLLBACK').catch(() => {});
+      reporter.release();
+    }
+    expect((await client.query('SELECT 1 FROM photos WHERE id = $1', [p!.id])).rowCount).toBe(1);
+  });
+
   test('an upload first deletes the uploads over 24 hours old that no sesizare uses (D-042 (4))', async () => {
     const old = await uploadId();
     const used = await uploadId();
@@ -266,6 +311,20 @@ describe('POST /api/sesizari (DS-003, D-006, D-014, D-028, D-042)', () => {
     expect((await report({}, { ip: '10.0.3.99' })).json()).toMatchObject({ statusCode: 429, code: 'too_many_requests' });
     now += 10 * MIN + SEC;
     expect((await report({}, { ip: '10.0.3.99' })).statusCode).toBe(201);
+  });
+
+  test('7 reports sent at once by one account: only 5 sesizări, the other 2 are 429 (D-006, D-042 (8))', async () => {
+    const photos: number[] = [];
+    for (let i = 0; i < 7; i++) photos.push(await uploadId(ana, `10.0.5.${i}`));
+    const res = await Promise.all(photos.map((photo, i) => report({ uploadId: photo }, { ip: `10.0.5.${i}` })));
+    expect(res.map(r => r.statusCode).sort()).toEqual([201, 201, 201, 201, 201, 429, 429]);
+    expect(await sesizari()).toBe(5);
+  });
+
+  test('5 reports refused at once give their places back: then 5 sesizări are still accepted (D-042 (8))', async () => {
+    const refused = await Promise.all([0, 1, 2, 3, 4].map(i => report({ uploadId: 999999 }, { ip: `10.0.6.${i}` })));
+    expect(refused.map(r => r.json().code)).toEqual(Array(5).fill('upload_invalid'));
+    for (let i = 0; i < 5; i++) expect((await report({}, { ip: `10.0.6.${10 + i}` })).statusCode).toBe(201);
   });
 
   test('5 sesizări in 10 minutes per IP, whatever the account', async () => {
