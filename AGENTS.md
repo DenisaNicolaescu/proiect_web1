@@ -99,7 +99,7 @@ npm run db:up                      # npm run db:down to stop
 # Schema: the SQL migrations of server/migrations, then the polygon and streets from docs/design/*.geojson (DATABASE_URL)
 npm run db:migrate
 # Seed (D-027, D-036): the 22 field sesizări on a database without sesizări (SEED_EMAIL, SEED_PASSWORD in .env; about
-# 1 min with the .heic originals, which are local only); the first Admin (ADMIN_EMAIL in .env; asks the name and the password)
+# 1 min with the .heic originals, which are local only); the first Admin (ADMIN_EMAIL in .env; asks the name and the password twice)
 npm run db:seed
 npm run admin:create
 # Run: server on PORT, client on the Vite dev server (two terminals)

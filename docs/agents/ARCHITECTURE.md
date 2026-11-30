@@ -45,7 +45,7 @@ shared package, on PostgreSQL + PostGIS. So far: the reference tables of the dat
 | `DATABASE_URL`, `TEST_DATABASE_URL` | `.env` | Server, server tests | `server/vitest.config.ts` loads `.env` |
 | `SMTP_HOST`, `SMTP_PORT`, `MAIL_UI_PORT` | `.env` | Server (later), docker compose | Mailpit (Q-003) |
 | `SEED_EMAIL`, `SEED_PASSWORD` | `.env` | `npm run db:seed` | The account "Denisa N." (D-027 (2)); never in the repo |
-| `ADMIN_EMAIL` | `.env` | `npm run admin:create` | The name and the password are asked when it runs (D-027 (3)) |
+| `ADMIN_EMAIL` | `.env` | `npm run admin:create` | The name and the password (twice) are asked when it runs (D-027 (3)) |
 
 ## Build, deploy, runtime
 Local only: `npm run db:up`, `npm run db:migrate`, `npm run db:seed`, `npm run admin:create`, `npm run dev:server`, `npm run dev:client` (AGENTS.md section 2). `npm run build`

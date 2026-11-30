@@ -739,3 +739,10 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - **seed-ul cu originalele s-a oprit la #20**: GPS-ul pozei e la 204 m de Field.md. Fișierul `docs/field_photos/sesizare_20.heic` de pe WSL este cel vechi, din commit-ul 59242c1, adică poza lui #11 (Q-019), nu cea înlocuită pe 26 noiembrie. Verificarea de 10 m a prins-o;
     - fără #20, celelalte 21 de originale trec: toate sunt la sub 10 m, inclusiv #23 (13 MB). Seed-ul a durat 61 s, cu maximum 845 MB de memorie. Pozele au 8,4 MB, nu circa 5 MB cum scria în D-034, așa că am corectat cifra;
     - în Node 26, `readline` nu mai are funcția internă cu care ascundeam parola, așa că `admin:create` citește parola direct din terminal.
+
+- **Continuare (30 noiembrie 2026) — Field.md, #20 și parola adminului:**  
+  - Am pus originalul corect pentru #20 în `docs/field_photos/`: GPS-ul lui e la 0,18 m de Field.md, la ora 13:00.
+  - Am aprobat diff-ul pe Field.md, cu o condiție: la #08, #14, #16, #18, #21 și #23, detaliul scos din titlu trebuie să apară în descriere. Doar la #14 lipsea („vegetație uscată”), așa că l-am adăugat la sfârșitul descrierii.
+  - Am confirmat din nou D-034, cu cifra de 8,4 MB.
+  - `admin:create` cere acum parola de două ori și refuză dacă cele două nu se potrivesc. Are și test.
+  - `db:seed` și `admin:create` le rulez eu, cu datele mele. Am cerut push și PR spre `main`, fără merge local.

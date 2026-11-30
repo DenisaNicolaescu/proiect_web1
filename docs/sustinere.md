@@ -151,7 +151,7 @@ primește #25 (D-036). Fiecare poză trece prin `processPhoto`, ca o poză înc�
 `.heic`, al cărui GPS trebuie să fie la cel mult 10 m de Field.md; dintr-o clonă, JPEG-ul fără EXIF din repo, fără pasul
 de GPS. Doar limita de 10 MB nu se aplică seed-ului, ca să intre #23 (13 MB, Q-047). Toate pozele se procesează
 **înainte** de a scrie ceva, apoi totul se scrie într-o singură tranzacție: la orice eroare, baza rămâne goală.
-Primul admin vine din `npm run admin:create`, care citește emailul din `.env` și cere numele și parola (parola nu se afișează).
+Primul admin vine din `npm run admin:create`, care citește emailul din `.env` și cere numele și parola, de două ori (parola nu se afișează; dacă cele două nu se potrivesc, adminul nu se creează).
 
 **Detalii:**
 - Termenul se calculează la raportare și se păstrează (`due_on`): ziua din București a raportării plus SLA-ul categoriei,
@@ -173,7 +173,7 @@ Primul admin vine din `npm run admin:create`, care citește emailul din `.env` �
 | Un GPS la peste 10 m oprește seed-ul și nu scrie nimic | `an original whose GPS is over 10 m…` |
 | A doua rulare e refuzată | `a second run is refused…` |
 | Field.md: 22 de sesizări, ora din București, fiecare categorie există în bază | `field.test.ts` |
-| Adminul: confirmat, emailul cu litere mici, fără dubluri, parola de cel puțin 8 caractere | `admin.test.ts`, `password.test.ts` |
+| Adminul: confirmat, emailul cu litere mici, fără dubluri, parola de cel puțin 8 caractere, scrisă de două ori la fel | `admin.test.ts`, `password.test.ts` |
 
 **Comenzile** (din rădăcina repo-ului, cu `npm run db:up` și `npm run db:migrate`):
 

@@ -1,8 +1,8 @@
-// npm run admin:create: reads ADMIN_EMAIL from .env, asks for the name and the password (hidden) and creates the first Admin
+// npm run admin:create: reads ADMIN_EMAIL from .env, asks for the name and the password (hidden, twice) and creates the first Admin
 // in the database of DATABASE_URL (D-027 (3)). Nothing is written to the repo or the log.
 import { createInterface } from 'node:readline/promises';
 import pg from 'pg';
-import { createAdmin } from './admin.js';
+import { checkRepeatedPassword, createAdmin } from './admin.js';
 
 // Reads one line from the terminal in raw mode, so what is typed is never shown; Backspace deletes, Ctrl+C stops.
 function askHidden(prompt: string): Promise<string> {
@@ -45,6 +45,13 @@ const rl = createInterface({ input: process.stdin, output: process.stdout });
 const name = await rl.question(`Numele adminului (${email}): `);
 rl.close();
 const password = await askHidden('Parola (nu se afișează): ');
+const repeated = await askHidden('Scrie parola încă o dată: ');
+try {
+  checkRepeatedPassword(password, repeated);
+} catch (err) {
+  console.error((err as Error).message);
+  process.exit(1);
+}
 
 const client = new pg.Client({ connectionString: url });
 await client.connect();
