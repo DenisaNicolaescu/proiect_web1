@@ -2,7 +2,7 @@
 // reads only the `thumb` column (review of PR #5). Dates the client sends are never used: the age filter is an enum (Q-011).
 // Votes count Cetățean accounts only: a vote kept from before a promotion to Operator or Admin does not count (D-022).
 import { bucharestDay, termen, type AgeFilter, type Category, type FilterStatus, type SesizareDetail, type SesizareList,
-  type SesizareListItem, type Status } from '@proiect/shared';
+  type SesizareListItem, type Status, type Subcategory } from '@proiect/shared';
 import type pg from 'pg';
 
 export type ListFilters = { categorie?: number; status?: FilterStatus[]; raportata?: AgeFilter };
@@ -29,7 +29,7 @@ const item = (r: Row, today: string): SesizareListItem => ({
 });
 
 /** DS-001: every sesizare but the fuzionate (D-005), newest first (Q-015); total counts them without the filters. */
-export async function listSesizari(db: pg.Pool, f: ListFilters, now: Date): Promise<SesizareList> {
+export async function listSesizari(db: pg.Pool | pg.ClientBase, f: ListFilters, now: Date): Promise<SesizareList> {
   const today = bucharestDay(now);
   const { rows } = await db.query<Row>(
     `${SELECT} ${FROM}
@@ -41,13 +41,16 @@ export async function listSesizari(db: pg.Pool, f: ListFilters, now: Date): Prom
   return { total: count!.total, items: rows.map(r => item(r, today)) };
 }
 
-/** DS-002: the author's name, never the email; null for an anonymous sesizare (D-006, Q-018). */
+/** DS-002: the author's name, never the email; null for an anonymous sesizare (D-006, Q-018). The size of the large photo,
+    for <img>, without reading it (D-042 (9)). */
 export async function getSesizare(db: pg.Pool, id: number, now: Date): Promise<SesizareDetail | null> {
-  const { rows: [r] } = await db.query<Row & { description: string; reper: string | null; author: string | null }>(
-    `${SELECT}, s.description, s.reper, CASE WHEN s.anonymous THEN NULL ELSE u.name END AS author
-     ${FROM} JOIN users u ON u.id = s.author_id WHERE s.id = $1`, [id]);
+  const { rows: [r] } = await db.query<Row & { description: string; reper: string | null; author: string | null;
+    width: number | null; height: number | null }>(
+    `${SELECT}, s.description, s.reper, CASE WHEN s.anonymous THEN NULL ELSE u.name END AS author, p.width, p.height
+     ${FROM} JOIN users u ON u.id = s.author_id JOIN photos p ON p.id = s.photo_id WHERE s.id = $1`, [id]);
   if (!r) return null;
-  return { ...item(r, bucharestDay(now)), description: r.description, reper: r.reper, author: r.author };
+  return { ...item(r, bucharestDay(now)), description: r.description, reper: r.reper, author: r.author,
+    photoWidth: r.width, photoHeight: r.height };
 }
 
 /** One JPEG of a sesizare's photo (D-034), read through the sesizare (D-038): only the column asked for. */
@@ -61,5 +64,11 @@ export async function getPhoto(db: pg.Pool, id: number, size: 'thumb' | 'large')
 /** The categories by SLA, then by id (Q-046). */
 export async function listCategories(db: pg.Pool): Promise<Category[]> {
   const { rows } = await db.query<Category>('SELECT id, name, sla_days AS "slaDays" FROM categories ORDER BY sla_days, id');
+  return rows;
+}
+
+/** DS-003: every subcategory with its category, by id (Q-046). */
+export async function listSubcategories(db: pg.Pool): Promise<Subcategory[]> {
+  const { rows } = await db.query<Subcategory>('SELECT id, category_id AS "categoryId", name FROM subcategories ORDER BY id');
   return rows;
 }

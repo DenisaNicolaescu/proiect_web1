@@ -154,7 +154,7 @@ const VALID = { lat: OSLO.lat, lon: OSLO.lon, title: '  Groapă adâncă pe caro
 let groapa: { id: number; category_id: number; sla_days: number };
 beforeAll(async () => { groapa = await sub('Străzi și iluminat', 'Groapă'); });
 
-type Report = Partial<typeof VALID> & { uploadId?: number; subcategoryId?: number; website?: string; reper?: string | null };
+type Report = Omit<Partial<typeof VALID>, 'reper'> & { uploadId?: number; subcategoryId?: number; website?: string; reper?: string | null };
 const report = async (over: Report = {}, { cookie = ana, ip = '10.0.0.1' }: Opts = {}) => {
   const payload = { ...VALID, subcategoryId: groapa.id, ...over };
   if (payload.uploadId === undefined) payload.uploadId = await uploadId(cookie === '' ? ana : cookie, ip);
@@ -286,10 +286,10 @@ const place = async (id: number, metres: number, { status = 'noua', ago = HOUR, 
   await client.query(
     `INSERT INTO sesizari (id, author_id, subcategory_id, title, description, street, location, status, photo_id, reported_at, due_on)
      VALUES ($1, $2, $3, $4, 'Descrierea sesizării de test.', 'Strada Oslo',
-       ST_Project(ST_SetSRID(ST_MakePoint($5, $6), 4326)::geography, $7, radians(90)), $8, $9, $10, '2026-12-31')`,
+       ST_Project(ST_SetSRID(ST_MakePoint($5, $6), 4326)::geography, $7::float8, radians(90)), $8, $9, $10, '2026-12-31')`,
     [id, anaId, s, `Sesizarea de test ${id}`, OSLO.lon, OSLO.lat, metres, status, p!.id, new Date(START - ago)]);
 };
-const duplicates = async (q: Record<string, string | number>) => {
+const duplicates = async (q: Record<string, string | number | undefined>) => {
   const res = await app.inject({ method: 'GET', url: '/api/sesizari/duplicate', query: Object.fromEntries(Object.entries(q).map(([k, v]) => [k, String(v)])) });
   return res;
 };

@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "migrate": "tsx --env-file-if-exists=../.env src/db/migrate-cli.ts",
     "seed": "tsx --env-file-if-exists=../.env src/seed/seed-cli.ts",
-    "admin:create": "tsx --env-file-if-exists=../.env src/accounts/admin-cli.ts"
+    "admin:create": "tsx --env-file-if-exists=../.env src/accounts/admin-cli.ts",
+    "measure": "tsx --env-file-if-exists=../.env src/measure/measure-cli.ts"
   },
   "dependencies": {
     "@proiect/shared": "*",

@@ -25,7 +25,7 @@ const DETAILS: SesizareDetail[] = parseField(readFileSync(FIELD_FILE, 'utf8'))
     const status: Status = 'noua';
     return { id: r.id, title: r.title, status, category: r.category, subcategory: r.subcategory, street: r.street, lat: r.lat, lon: r.lon,
       reportedAt: r.reportedAt.toISOString(), termen: termen(status, addWorkingDays(bucharestDay(r.reportedAt), sla), TODAY), votes: 1,
-      description: r.description, reper: r.reper, author: 'Denisa N.' };
+      description: r.description, reper: r.reper, author: 'Denisa N.', photoWidth: 960, photoHeight: 1280 }; // the committed photos are 960 × 1280
   });
 
 const LONG: Partial<SesizareDetail>[] = [

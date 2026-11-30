@@ -27,10 +27,16 @@ export function signInLimit(now: () => Date, { max = 5, windowMs = 10 * 60_000, 
   };
 }
 
-/** D-041 (4): at most `max` requests per key in a sliding hour; `hit` counts the request and says whether it may go on. */
+/** D-041 (4): at most `max` requests per key in a sliding hour; `hit` counts the request and says whether it may go on.
+    D-006, D-042: the reporting limits use other windows; `allowed` asks without counting, for a limit that counts only what
+    was accepted (D-042 (8)) or that must ask every key before counting any. */
 export function hourlyLimit(now: () => Date, max: number, windowMs = 60 * 60_000) {
   const hits = new Map<string, number[]>();
   return {
+    allowed(key: string): boolean {
+      const t = now().getTime();
+      return (hits.get(key) ?? []).filter(h => h > t - windowMs).length < max;
+    },
     hit(key: string): boolean {
       const t = now().getTime();
       if (hits.size > 10_000) for (const [k, list] of hits) if (list.every(h => h <= t - windowMs)) hits.delete(k);
