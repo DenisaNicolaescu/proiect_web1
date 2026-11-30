@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { addWorkingDays, bucharestDay, termen, type Category, type SesizareDetail, type SesizareList, type Status } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
-export type ApiMode = 'date' | 'gol' | 'eroare' | 'incarcare' | 'lung';
+export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
 export const FIXED_NOW = new Date('2026-11-25T10:00:00Z');
 const TODAY = bucharestDay(FIXED_NOW);
 const MOCK_PHOTOS = fileURLToPath(new URL('../docs/design/mocks/photos/', import.meta.url));
@@ -91,7 +91,7 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
     return d ? { status: 200, json: d } : { status: 404, json: { statusCode: 404, error: 'Not Found' } };
   }
   if (path === '/api/sesizari') {
-    const list: SesizareList = mode === 'gol' ? { total: DETAILS.length, items: [] }
+    const list: SesizareList = mode === 'gol' ? { total: DETAILS.length, items: [] } : mode === 'nimic' ? { total: 0, items: [] }
       : mode === 'lung' ? { total: 128, items: longItems().map(item) } : { total: DETAILS.length, items: DETAILS.map(item) };
     return { status: 200, json: list };
   }

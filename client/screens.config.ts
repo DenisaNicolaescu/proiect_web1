@@ -7,8 +7,8 @@ export interface ScreenState {
   name: string;
   /** path on the Vite dev server, e.g. "/issues/9" */
   path: string;
-  /** what /api/** answers (scripts/fixtures.ts): the field sesizări (default), none, an error, never (loading), long texts */
-  api?: 'date' | 'gol' | 'eroare' | 'incarcare' | 'lung';
+  /** what /api/** answers (scripts/fixtures.ts): the field sesizări (default), none for the filters, none at all, an error, never (loading), long texts */
+  api?: 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
   /** who GET /api/auth/me says is signed in (scripts/fixtures.ts); default: a vizitator */
   session?: 'vizitator' | 'cetatean' | 'neconfirmat';
   /** what is done on the page after it loads, in order, to reach a state a URL alone does not show (typing, a click).
@@ -28,6 +28,8 @@ export const screens: Screen[] = [
   { id: 'DS-001', states: [
     { name: 'implicit', path: '/' },
     { name: 'gol', path: '/?categorie=10&status=rezolvata', api: 'gol' },
+    { name: 'nicio sesizare', path: '/', api: 'nimic' },
+    { name: 'nicio sesizare, cetățean', path: '/', api: 'nimic', session: 'cetatean' },
     { name: 'incarcare', path: '/', api: 'incarcare' },
     { name: 'eroare', path: '/', api: 'eroare' },
     { name: 'text lung', path: '/', api: 'lung' },
