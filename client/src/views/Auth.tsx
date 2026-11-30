@@ -231,7 +231,8 @@ export function Auth({ pathname, search }: { pathname: string; search: string })
         <div className="auth-tabs">{tab('login', 'Intră în cont')}{tab('register', 'Creează cont')}</div>
         {!reg && topMsg}{reg && top && top !== 'wrong' && top !== 'ratelimit' && topMsg}
         <form className="auth-form" noValidate onSubmit={submit} aria-busy={busy || undefined}>
-          {reg && <AuthField id="name" label="Nume" auto="name" value={f.name} onChange={set('name')} disabled={locked} error={err.name} maxLength={NAME_MAX + 20}
+          {/* maxlength counts UTF-16 units (an emoji is two): 2 × lets every valid name in; nameProblem counts characters (D-028) */}
+          {reg && <AuthField id="name" label="Nume" auto="name" value={f.name} onChange={set('name')} disabled={locked} error={err.name} maxLength={2 * (NAME_MAX + 20)}
             hint="Apare la sesizările și comentariile tale. Poți folosi doar prenumele și inițiala, de ex. „Ana P.”. Poți raporta și anonim." />}
           <AuthField id="email" label="Email" type="email" auto="email" value={f.email} onChange={set('email')} disabled={locked} error={err.email} maxLength={254}
             hint={reg ? 'Îți trimitem un link ca să-ți confirmi adresa. O adresă poate avea un singur cont.' : undefined} />

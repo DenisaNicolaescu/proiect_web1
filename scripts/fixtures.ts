@@ -4,8 +4,8 @@
 // The "lung" state takes the long texts of docs/design/mocks/DS-001.html: example data, for the screenshot only, never seeded.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DUP_METRES, addWorkingDays, bucharestDay, termen, type Category, type Duplicate, type NewReport, type SesizareDetail, type SesizareList, type Status,
-  type Subcategory } from '@proiect/shared';
+import { DUP_METRES, addWorkingDays, bucharestDay, termen, type Category, type Comment, type Duplicate, type NewReport, type SesizareDetail, type SesizareList,
+  type Status, type Subcategory } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
 export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
@@ -31,7 +31,7 @@ const DETAILS: SesizareDetail[] = parseField(readFileSync(FIELD_FILE, 'utf8'))
     return { id: r.id, title: r.title, status, category: r.category, subcategory: r.subcategory, street: r.street, lat: r.lat, lon: r.lon,
       reportedAt: r.reportedAt.toISOString(), termen: termen(status, addWorkingDays(bucharestDay(r.reportedAt), sla), TODAY), votes: 1,
       description: r.description, reper: r.reper, author: 'Denisa N.', photoWidth: 960, photoHeight: 1280, // the committed photos are 960 × 1280
-      comments: [], viewer: null }; // the comments and the viewer per session come with Bucata 10b
+      comments: [], viewer: null }; // no comments, as the seed; the viewer follows the session (detailAnswer, Bucata 10b)
   });
 
 const LONG: Partial<SesizareDetail>[] = [
@@ -41,6 +41,18 @@ const LONG: Partial<SesizareDetail>[] = [
   { id: 12, category: 'Trafic auto, semne de circulație și parcări', subcategory: 'Semn de circulație lipsă sau deteriorat', votes: 0, termen: { over: 12 } },
   { id: 20, title: 'Autoutilitară parcată pe trotuar în intersecție, făcând asigurarea șoferilor aproape imposibilă', status: 'respinsa', termen: null },
 ];
+// The comments of #17 in the long state: the mock's example texts, oldest first, one of them long (Q-066)
+const MORE = ['Și eu m-am împiedicat aseară de cablu.', 'Problema e tot acolo și astăzi, la prânz.',
+  'Am vorbit cu vecinii de pe stradă: toți ocolesc porțiunea pe carosabil, inclusiv cei cu cărucioare, pentru că pe trotuar nu se mai poate trece în siguranță, mai ales seara când nu se vede nimic.',
+  'Mulțumim pentru actualizare.', 'Când se intervine?', 'Am atașat detalii în descriere.'];
+const at = (day: number, k = 0) => new Date(Date.UTC(2026, 10, day, 8, 15 + k)).toISOString();
+const LONG_COMMENTS: Comment[] = [
+  { id: 1, author: 'Denisa N.', byOperator: false, text: 'Am trecut din nou pe aici azi: problema e tot acolo.', createdAt: at(16) },
+  { id: 2, author: 'Operator', byOperator: true, text: 'Am verificat la fața locului și am confirmat sesizarea. Mulțumim!', createdAt: at(17) },
+  ...Array.from({ length: 13 }, (_, k) => ({ id: k + 3, author: k % 3 === 2 ? 'Operator' : 'Denisa N.', byOperator: k % 3 === 2, text: MORE[k % MORE.length]!,
+    createdAt: at(17 + Math.floor(k / 2), k + 1) })),
+];
+LONG[0]!.comments = LONG_COMMENTS;
 const longItems = () => LONG.map(l => ({ ...DETAILS.find(d => d.id === l.id)!, ...l }));
 const item = ({ description: _d, reper: _r, author: _a, ...rest }: SesizareDetail) => rest;
 
@@ -111,6 +123,36 @@ function reportAnswer(path: string, url: URL, mode: ApiMode, { body }: ApiReques
   return { status: 201, json };
 }
 
+// Bucata 10b: the vote, follow and comments of DS-002. The account of the cetățean and neconfirmat sessions is Ana Popescu, the
+// author of #4 in the screenshots (example data, so a state shows "Sesizarea ta", Q-016); the seed's author is Denisa N. A vote
+// on #10 and a follow on #10 fail (500), a vote on #12 is over the D-006 limit; a comment follows its text, as DS-003 its title.
+const OWN = 4, FAILS = 10, LIMITED = 12;
+function detailAnswer(d: SesizareDetail, session: SessionMode): SesizareDetail {
+  const own = d.id === OWN;
+  const mine = own && (session === 'cetatean' || session === 'neconfirmat');
+  return { ...d, ...(own ? { author: 'Ana P.' } : {}),
+    viewer: session === 'vizitator' ? null : { voted: mine, following: mine, author: mine } };
+}
+
+function engagementAnswer(id: number, action: string, { method, body, session }: ApiRequest): Answer {
+  const d = DETAILS.find(x => x.id === id);
+  if (!d) return { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+  const error = { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+  if (action === 'vote') {
+    if (id === FAILS) return error;
+    if (id === LIMITED) return refuse(429, 'too_many_requests', 'Ai votat sau ți-ai retras votul de prea multe ori în ultimele minute. Încearcă din nou peste câteva minute.');
+    const on = method === 'PUT';
+    return { status: 200, json: { votes: d.votes + (on ? 1 : 0), voted: on } };
+  }
+  if (action === 'follow') return id === FAILS ? error : { status: 200, json: { following: method === 'PUT' } };
+  const text = String(body.text ?? '').trim();
+  if (text.startsWith('eroare')) return error;
+  if (text.startsWith('limita')) return refuse(429, 'too_many_requests', 'Poți trimite cel mult 10 comentarii în 10 minute. Încearcă din nou peste câteva minute.');
+  if (text.startsWith('unita')) return refuse(409, 'merged', 'Sesizarea a fost unită cu alta: votează, comentează și urmărește acolo.');
+  const comment: Comment = { id: 1, author: session === 'operator' ? 'Operator' : ANA.name, byOperator: session === 'operator', text, createdAt: FIXED_NOW.toISOString() };
+  return { status: 201, json: comment };
+}
+
 /** The answer to one /api request, or null for "never answers" (the loading state). */
 export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: 'GET', body: {}, session: 'vizitator' }): Answer | null {
   const path = url.pathname;
@@ -119,6 +161,8 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   if (path === '/api/uploads' || path === '/api/sesizari/duplicate' || (path === '/api/sesizari' && req.method === 'POST')) return reportAnswer(path, url, mode, req);
   // The session and the account forms do not follow the mode, so a view can load (or fail) while its header knows who is signed in
   if (path.startsWith('/api/auth/')) return authAnswer(path, req);
+  const act = /^\/api\/sesizari\/(\d+)\/(vote|follow|comments)$/.exec(path);
+  if (act && req.method !== 'GET') return engagementAnswer(Number(act[1]), act[2]!, req);
   if (mode === 'incarcare') return null;
   if (mode === 'eroare') return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
   const photo = /^\/api\/sesizari\/(\d+)\/photo\/(thumb|large)$/.exec(path);
@@ -129,7 +173,7 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   const one = /^\/api\/sesizari\/(\d+)$/.exec(path);
   if (one) {
     const d = (mode === 'lung' ? longItems() : DETAILS).find(x => x.id === Number(one[1])) ?? DETAILS.find(x => x.id === Number(one[1]));
-    return d ? { status: 200, json: d } : { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+    return d ? { status: 200, json: detailAnswer(d, req.session) } : { status: 404, json: { statusCode: 404, error: 'Not Found' } };
   }
   if (path === '/api/sesizari') {
     const list: SesizareList = mode === 'gol' ? { total: DETAILS.length, items: [] } : mode === 'nimic' ? { total: 0, items: [] }

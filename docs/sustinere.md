@@ -419,7 +419,7 @@ npm run screens
 - Un vot e un rând `(sesizare, cont)` cu cheie primară: două cereri deodată fac un singur rând (`ON CONFLICT DO NOTHING`).
   Numărul e `COUNT(DISTINCT user_id)` doar peste conturile de cetățean (D-005, D-022).
 - Votează și urmăresc doar cetățenii confirmați (D-017, D-022); autorul nu are buton de vot: raportarea e votul lui (Q-016).
-  Comentează și operatorul, și adminul, ca „Operator” (Q-064); autorul unei sesizări anonime comentează ca „Cetățean anonim” (Q-063).
+  Comentează și operatorul, și adminul, ca „Operator” (Q-064); autorul unei sesizări anonime comentează ca „Cetățean anonim” (Q-063). Nimeni nu-și poate pune numele „Operator” sau „Cetățean anonim”, iar iconița de operator vine din câmpul `byOperator`, nu din nume (D-043; `server/test/auth.test.ts`, `server/test/engagement.test.ts`).
 - O sesizare fuzionată nu primește vot, comentariu sau urmărire (409, Q-017); una rezolvată sau respinsă, da.
 - Anti-spam (D-006): 30 de voturi și 10 comentarii în 10 minute, pe cont și pe IP deodată. Retragerea votului intră în limită;
   un vot care nu schimbă nimic nu intră (Q-066). Formularul de comentariu are câmpul-capcană `website`.
@@ -442,3 +442,34 @@ npm run screens
 npm run db:up
 npm test -w server -- test/engagement.test.ts
 ```
+
+**Pe ecran (Bucata 10b):** `client/src/views/SesizareDetail.tsx`, cu logica în `client/src/engagement.ts`.
+
+- Vizitatorul vede „Intră în cont ca să votezi și să comentezi”, care îl întoarce la sesizare după ce intră (PATTERN-004).
+  Contul neconfirmat vede butoanele blocate și „Retrimite emailul”; operatorul vede doar numărul de persoane afectate și comentează.
+- „Mă afectează și pe mine” → „Ai votat”, cu „Retrage votul”; „Urmărește” → „Urmărești”. Pe sesizarea ta nu ai buton de vot.
+- Comentariul e verificat în browser cu aceleași limite ca pe server (`TEXT_LIMITS.comment`, D-028), deci textul greșit nu pleacă.
+- Un refuz sau o eroare nu schimbă nimic pe ecran: limita are mesajul ei, restul „Nu am putut salva” în panoul acțiunii (Q-065);
+  un refuz fără text în mock (sesizare unită între timp, sesiune expirată) reîncarcă sesizarea, ca pagina să arate starea reală (Q-069).
+- Un link dintr-un comentariu rămâne text simplu (Q-068): React scrie textul, nu HTML, deci un comentariu nu poate injecta cod.
+
+| Ce dovedește | Testul |
+|---|---|
+| Limitele comentariului, textele mock-ului, unde apare fiecare refuz | `client/test/engagement.test.ts` |
+| Fiecare stare a ecranului, cu un singur `<h1>` | `npm run screens` (stările DS-002 din `client/screens.config.ts`) |
+
+```bash
+npm test -w client -- test/engagement.test.ts
+npm run screens
+```
+
+**Lungimile se numără în caractere reale (D-028):** un emoji e un caracter, deși în JavaScript `'👍'.length` e 2.
+Serverul și clientul folosesc `charLength` (`[...text].length`, `shared/src/auth.ts`), la fel ca `char_length` din PostgreSQL
+și ca schema Fastify. Câmpurile din DS-003 taie textul cu `clipChars`, nu cu `maxlength`, care ar număra unități UTF-16.
+
+| Ce dovedește | Testul |
+|---|---|
+| 100 de emoji în titlu, 1.000 în descriere și comentariu trec; unul în plus nu | `server/test/reports.test.ts`, `server/test/engagement.test.ts` (`… real characters …`) |
+| Numele: 50 de emoji trec, 51 nu | `server/test/auth.test.ts` |
+| Clientul numără la fel; `clipChars` nu rupe un emoji | `client/test/report.test.ts`, `client/test/engagement.test.ts`, `shared/test/text.test.ts` |
+

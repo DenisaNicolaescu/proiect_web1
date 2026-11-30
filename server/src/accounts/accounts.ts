@@ -1,7 +1,8 @@
 // Creating an account, shared by the seed (D-027 (2)), `npm run admin:create` (D-027 (3)) and registration (Bucata 8).
-// D-035: the email in lower case; D-017: one address, one account; D-028: the name 2–50 characters.
+// D-035: the email in lower case; D-017: one address, one account; D-028: the name 2–50 characters;
+// D-043 (b): not a reserved name.
 import type pg from 'pg';
-import { NAME_MAX, NAME_MIN, nameValid, type Role } from '@proiect/shared';
+import { NAME_MAX, NAME_MIN, NAME_RESERVED, nameReserved, nameValid, type Role } from '@proiect/shared';
 import { checkPassword, hashPassword } from './password.js';
 
 export type { Role };
@@ -24,6 +25,7 @@ export async function createAccount(client: pg.ClientBase | pg.Pool, account: Ne
   checkEmail(email);
   if (!name) throw new AccountError('name', 'Scrie numele contului.');
   if (!nameValid(name)) throw new AccountError('name', `Numele trebuie să aibă între ${NAME_MIN} și ${NAME_MAX} de caractere.`);
+  if (nameReserved(name)) throw new AccountError('name', NAME_RESERVED);
   checkPassword(account.password);
   try {
     const { rows: [row] } = await client.query<{ id: number }>(

@@ -56,6 +56,27 @@ export const screens: Screen[] = [
     { name: 'eroare', path: '/issues/9', api: 'eroare' },
     { name: 'text lung', path: '/issues/17', api: 'lung' },
     { name: 'cetățean în cont', path: '/issues/9', session: 'cetatean' },
+    // Bucata 10b: the vote, the follow and the comments; #4 is the cetățean's own, #10 fails, #12 is over the vote limit (fixtures.ts)
+    { name: 'a votat', path: '/issues/9', session: 'cetatean', steps: [{ click: 'text=Mă afectează și pe mine' }, { wait: 'text=Ai votat' }] },
+    { name: 'vot retras', path: '/issues/9', session: 'cetatean',
+      steps: [{ click: 'text=Mă afectează și pe mine' }, { click: 'text=Retrage votul' }, { wait: 'text=Ți-ai retras votul' }] },
+    { name: 'urmărești', path: '/issues/9', session: 'cetatean', steps: [{ click: 'button:text-is("Urmărește")' }, { wait: 'button:text-is("Urmărești")' }] },
+    { name: 'sesizarea ta', path: '/issues/4', session: 'cetatean' },
+    { name: 'cont neconfirmat', path: '/issues/9', session: 'neconfirmat' },
+    { name: 'retrimis', path: '/issues/9', session: 'neconfirmat', steps: [{ click: 'text=Retrimite emailul' }, { wait: '.msg-success' }] },
+    { name: 'operator', path: '/issues/9', session: 'operator' },
+    { name: 'prea multe voturi', path: '/issues/12', session: 'cetatean', steps: [{ click: 'text=Mă afectează și pe mine' }, { wait: 'text=Prea multe voturi' }] },
+    { name: 'votul nu s-a salvat', path: '/issues/10', session: 'cetatean', steps: [{ click: 'text=Mă afectează și pe mine' }, { wait: 'text=Nu am putut salva' }] },
+    { name: 'urmărirea nu s-a salvat', path: '/issues/10', session: 'cetatean', steps: [{ click: 'button:text-is("Urmărește")' }, { wait: 'text=Nu am putut salva' }] },
+    { name: 'comentariu gol', path: '/issues/9', session: 'cetatean', steps: [{ click: 'text=Trimite comentariul' }, { wait: '#c-err' }] },
+    { name: 'comentariu prea lung', path: '/issues/9', session: 'cetatean', steps: [{ fill: '#c-text', value: 'Cablul e tot acolo. '.repeat(51) },
+      { click: 'text=Trimite comentariul' }, { wait: '#c-err' }] },
+    { name: 'comentariu publicat', path: '/issues/9', session: 'cetatean', steps: [...comment('Și eu am observat același lucru azi-dimineață.'),
+      { wait: 'text=Comentariul tău a fost publicat' }] },
+    { name: 'operator comentează', path: '/issues/9', session: 'operator', steps: [...comment('Am verificat la fața locului.'), { wait: '.comment' }] },
+    { name: 'prea multe comentarii', path: '/issues/9', session: 'cetatean', steps: [...comment('limita: și eu am observat'), { wait: '#c-err' }] },
+    { name: 'comentariul nu s-a salvat', path: '/issues/9', session: 'cetatean', steps: [...comment('eroare: și eu am observat'), { wait: 'text=Nu am putut salva' }] },
+    { name: 'refuz fără text în mock', path: '/issues/9', session: 'cetatean', steps: [...comment('unita: și eu am observat'), { wait: 'text=Nu am putut salva' }] },
   ] },
   // DS-003 (Bucata 9b): the upload answers the GPS of the mock's duplicate pin (Strada Oslo); the report follows its title (fixtures.ts)
   { id: 'DS-003', states: [
@@ -132,6 +153,11 @@ export const screens: Screen[] = [
       steps: [...request('maria-magdalena.constantinescu-dumitrescu@asociatia-proprietarilor-tineretului.ro'), { wait: 'text=Verifică-ți emailul' }] },
   ] },
 ];
+
+// The comment form of DS-002 (Bucata 10b)
+function comment(text: string): Step[] {
+  return [{ fill: '#c-text', value: text }, { click: 'text=Trimite comentariul' }];
+}
 
 // The steps of the account forms (DS-007, DS-008)
 function login(email: string): Step[] {

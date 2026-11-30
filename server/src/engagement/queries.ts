@@ -39,7 +39,7 @@ export async function hasRow(db: Db, table: 'votes' | 'follows', id: number, use
 export async function insertComment(db: Db, c: { sesizareId: number; userId: number; byOperator: boolean; text: string }, now: Date): Promise<Comment> {
   const { rows: [r] } = await db.query<CommentRow>(
     `WITH c AS (INSERT INTO comments (sesizare_id, user_id, by_operator, text, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *)
-     SELECT c.id, ${COMMENT_AUTHOR} AS author, c.text, c.created_at FROM c JOIN sesizari s ON s.id = c.sesizare_id JOIN users u ON u.id = c.user_id`,
+     SELECT c.id, ${COMMENT_AUTHOR} AS author, c.by_operator, c.text, c.created_at FROM c JOIN sesizari s ON s.id = c.sesizare_id JOIN users u ON u.id = c.user_id`,
     [c.sesizareId, c.userId, c.byOperator, c.text, now]);
   return toComment(r!);
 }

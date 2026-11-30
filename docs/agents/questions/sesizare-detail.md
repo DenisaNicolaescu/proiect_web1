@@ -61,7 +61,7 @@
 - **Blocks:** the comment author on DS-002, the `comments` table
 - **Who answers:** project owner
 - **Context:** The DS-002 mock writes "Operator", without a name; a later change of role could rename old comments. Asked in the Bucata 10 plan (A2).
-- **Answer:** Both appear as "Operator". The label is stored when the comment is written, so the comments a Cetățean wrote before a promotion keep their name, and the other way round (owner, 2026-12-01).
+- **Answer:** Both appear as "Operator". The label is stored when the comment is written, so the comments a Cetățean wrote before a promotion keep their name, and the other way round (owner, 2026-12-01). A Cetățean cannot take the label as their name, and the API marks a staff comment with `byOperator` (D-043).
 - **Date:** 2026-12-01
 
 ## Q-065 · What does DS-002 show for a refusal or a failure the mock has no text for?
@@ -86,4 +86,12 @@
 - **Who answers:** project owner
 - **Context:** Raised by the SEO review of PR #11 (2026-12-01). Comments are plain text in the JSON of `GET /api/sesizari/:id` (Q-066); nothing renders them yet. If the client turns a URL in a comment into a link, search engines read it as a link the site vouches for unless it carries `rel="ugc"`.
 - **Answer:** A URL in a comment stays plain text, as in the DS-002 mock. If links are wanted, they get `rel="ugc nofollow noopener"` and open only `http:`/`https:` addresses (owner, 2026-12-01).
+- **Date:** 2026-12-01
+
+## Q-069 · What does DS-002 show when the server refuses a vote, follow or comment for a reason the mock has no text for?
+- **Status:** answered
+- **Blocks:** the actions panel and the comment form of DS-002 (Bucata 10b)
+- **Who answers:** project owner
+- **Context:** Besides the texts of Q-065, the server can refuse with `merged` (the sesizare was merged while the page was open), `not_signed_in` (the session expired), `not_confirmed`, `not_citizen` or `own_sesizare` (the role or the account changed in another tab). The mock draws none of these. Asked after the Q-065 mock states (2026-12-01).
+- **Answer:** The panel concerned shows „Nu am putut salva. Verifică-ți conexiunea la internet și încearcă din nou.” (Q-065), and the detail of the sesizare is loaded again, so the page shows its current state (owner, 2026-12-01).
 - **Date:** 2026-12-01

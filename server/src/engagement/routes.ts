@@ -2,7 +2,7 @@
 // confirmed Cetățean, the comments also for an Operator or Admin (D-017, D-022). PUT and DELETE have no body, and a
 // cross-site <form> cannot send them; a comment is JSON. A fuzionată sesizare takes none of them (Q-017); the author has
 // no vote of their own to cast or withdraw (Q-016). Limits per account and per IP at once (D-006, D-031 (7)).
-import { TEXT_LIMITS, type EngagementErrorCode, type FollowResult, type VoteResult } from '@proiect/shared';
+import { TEXT_LIMITS, charLength, type EngagementErrorCode, type FollowResult, type VoteResult } from '@proiect/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { fail as sendFail, limitKeys, writer } from '../accounts/guards.js';
@@ -76,7 +76,8 @@ export function engagementRoutes(app: FastifyInstance, { db, now }: { db: pg.Poo
     try {
       const text = req.body.text.trim();
       const [min, max] = TEXT_LIMITS.comment;
-      if (text.length < min || text.length > max)
+      const n = charLength(text); // characters, not UTF-16 units (D-028)
+      if (n < min || n > max)
         return fail(reply, 400, 'invalid_text', text ? 'Comentariul are peste 1.000 de caractere.' : 'Scrie comentariul înainte să-l trimiți.');
       // PostgreSQL cannot store a NUL character in text: refused here, not a 500 from the insert (review of PR #11)
       if (text.includes('\0')) return fail(reply, 400, 'invalid_text', 'Comentariul conține un caracter nepermis.');

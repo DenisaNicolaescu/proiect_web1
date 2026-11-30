@@ -32,6 +32,8 @@ designs:
       On a primary sesizare, the photo of a merged one appears in the gallery as "Din #N" (D-005); after an unmerge, both timelines keep the merge and add "Unire anulată".
       In the app, the loading and error states keep one <h1>, "Sesizarea #N" (the mock has none there; owner, 2026-11-29).
       Negăsită (Q-052) — an id with no sesizare: h1 "Sesizarea #N" ("Sesizare negăsită" for an id that is not a number), "Nu am găsit sesizarea #N", "Înapoi la hartă"; not red; title "Sesizare negăsită", noindex; the HTTP 404 comes with Bucata 17.
+      The comment form and a failed save (Q-065): under the field "Comentariul are peste 1.000 de caractere." and the 10-comments limit; "Nu am putut salva" in the panel of the action, which stays as it was;
+      a refusal the mock has no text for shows the same and loads the sesizare again (Q-069). Vote, follow and comments built in Bucata 10b (client/src/views/SesizareDetail.tsx, client/src/engagement.ts).
     brief: Detaliu per sesizare; vot "mă afectează și pe mine", comentarii, urmărire; indicator de depășire; fuziune
 
   - id: DS-005

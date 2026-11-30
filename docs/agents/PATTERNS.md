@@ -24,6 +24,7 @@
 - PATTERN-016 · A one-time email link keeps its address, is checked before costly work, and leaves the URL once used · candidate
 - PATTERN-017 · An endpoint that takes a file checks who and how often before it reads the body · candidate
 - PATTERN-018 · A toggle is PUT to turn on and DELETE to turn off, idempotent, and a change that does nothing is not counted · candidate
+- PATTERN-019 · A save on a view keeps what was shown until the server answers, and shows a refusal in the panel of its action · candidate
 
 ---
 
@@ -186,3 +187,10 @@
 - **Why:** Q-016 and Q-066: a vote can be withdrawn and a double click must not flip it back or use up the D-006 limit.
 - **Source:** session · confidence medium
 
+## PATTERN-019 · A save on a view keeps what was shown until the server answers, and shows a refusal in the panel of its action
+- **Status:** candidate
+- **Use when:** A view sends a small write and stays on the page (the vote, follow and comments of DS-002; later DS-011, DS-010)
+- **How:** The call and the mapping of its answer live in a tested module without React (`engage`, `refusal` in `client/src/engagement.ts`; a network failure is status 0). The view changes what it shows only from the server's answer (no optimistic change), disables the button while the request runs, and on a refusal keeps the field's text. A limit of D-006 has its own text; a network or server failure shows "Nu am putut salva" in the panel of that action (Q-065); a refusal the mock has no text for shows the same and asks the data and the session again (`useApi(...).refresh`, `refreshSession`), so the page shows what is true now (Q-069). The fixtures answer each outcome by a fixed id or the typed text, so `npm run screens` reaches every state.
+- **Example:** `client/src/engagement.ts`, `client/src/views/SesizareDetail.tsx` (`Actions`, `Comments`), `scripts/fixtures.ts` (`engagementAnswer`)
+- **Why:** Q-065 and Q-069: the vote or follow stays as it was after a failure, and nothing on the page claims a change the server did not make.
+- **Source:** session · confidence medium

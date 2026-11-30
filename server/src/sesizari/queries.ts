@@ -45,13 +45,14 @@ export async function listSesizari(db: pg.Pool | pg.ClientBase, f: ListFilters, 
     author of an anonymous sesizare, otherwise the account's name; never the email. Needs `c` (comments), `s`, `u` (its user). */
 export const COMMENT_AUTHOR = `CASE WHEN c.by_operator THEN 'Operator' WHEN s.anonymous AND c.user_id = s.author_id THEN 'Cetățean anonim'
     ELSE u.name END`;
-export type CommentRow = { id: number; author: string; text: string; created_at: Date };
-export const toComment = (r: CommentRow): Comment => ({ id: r.id, author: r.author, text: r.text, createdAt: r.created_at.toISOString() });
+export type CommentRow = { id: number; author: string; by_operator: boolean; text: string; created_at: Date };
+export const toComment = (r: CommentRow): Comment =>
+  ({ id: r.id, author: r.author, byOperator: r.by_operator, text: r.text, createdAt: r.created_at.toISOString() });
 
 /** DS-002: every comment, oldest first (Q-066). */
 export async function listComments(db: pg.Pool | pg.ClientBase, id: number): Promise<Comment[]> {
   const { rows } = await db.query<CommentRow>(
-    `SELECT c.id, ${COMMENT_AUTHOR} AS author, c.text, c.created_at
+    `SELECT c.id, ${COMMENT_AUTHOR} AS author, c.by_operator, c.text, c.created_at
      FROM comments c JOIN sesizari s ON s.id = c.sesizare_id JOIN users u ON u.id = c.user_id
      WHERE c.sesizare_id = $1 ORDER BY c.created_at, c.id`, [id]);
   return rows.map(toComment);

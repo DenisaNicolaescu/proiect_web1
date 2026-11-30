@@ -153,7 +153,8 @@
        The sesizare comes from seed.js (Field.md), by ?id=. Statuses, votes, termen, timeline
        dates, the reason for rejection, the merge and the comments are example values (today = 25 nov 2026). */
     const STATES = [['success', 'Succes'], ['empty', 'Gol'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung'],
-      ['anonim', 'Anonimă'], ['autor', 'Sesizarea ta'], ['respinsa', 'Respinsă'], ['rezolvata', 'Rezolvată'], ['fuzionata', 'Fuzionată'], ['anulata', 'Unire anulată'], ['ratelimit', 'Prea multe voturi'], ['negasita', 'Negăsită']];
+      ['anonim', 'Anonimă'], ['autor', 'Sesizarea ta'], ['respinsa', 'Respinsă'], ['rezolvata', 'Rezolvată'], ['fuzionata', 'Fuzionată'], ['anulata', 'Unire anulată'], ['ratelimit', 'Prea multe voturi'],
+      ['comentlung', 'Comentariu prea lung'], ['comentlimita', 'Prea multe comentarii'], ['nesalvat', 'Nu s-a salvat'], ['negasita', 'Negăsită']];
     const ROLES = ['vizitator', 'cetatean', 'neconfirmat', 'operator', 'admin'];
     // A special state opens on the seed sesizare that shows it (DS-001 has #10 respinsă and #20 rezolvată)
     const STATE_ID = { respinsa: 10, rezolvata: 20, long: 17, fuzionata: 15, anulata: 14 };
@@ -161,7 +162,7 @@
     const MERGE = { secondary: 15, primary: 14, when: '18 nov 2026, ora 12:30', votes: 5, undone: '20 nov 2026, ora 09:10' };
 
     const S = mockState({ state: 'success', role: 'vizitator', size: 'phone', theme: 'light', voted: false, following: false,
-      photo: 0, resent: false, added: [], draft: '', draftError: false, sent: false }, { roles: ROLES, states: STATES.map(x => x[0]) });
+      photo: 0, resent: false, added: [], draft: '', draftError: '', sent: false, failed: '' }, { roles: ROLES, states: STATES.map(x => x[0]) });
     // "Negăsită" (Q-052): the id asked for, when no sesizare has it; #6 by default (in Field.md, outside the area, never seeded)
     const askedId = URLP.get('id');
     S.missing = askedId !== null && !findIssue(Number(askedId)) ? askedId : '6';
@@ -175,6 +176,17 @@
       S.id = want;
     }
     fitIdToState();
+
+    /* Q-065: the comment form's refusals and a failed save. draftError: '' | 'empty' | 'long' (D-028: 1–1.000 characters)
+       | 'limit' (D-006: 10 comments in 10 minutes); failed: '' | 'vote' | 'follow' | 'comment' (no network or a server error) */
+    const COMMENT_MAX = 1000;
+    const DRAFT_OK = 'Și eu am observat același lucru azi-dimineață, când am trecut pe aici.';
+    function presetState() {
+      S.draft = ''; S.draftError = ''; S.failed = ''; S.sent = false;
+      if (S.state === 'comentlung') { let t = LONG.desc; while (t.length <= COMMENT_MAX) t += ' ' + LONG.desc; S.draft = t; S.draftError = 'long'; }
+      if (S.state === 'comentlimita') { S.draft = DRAFT_OK; S.draftError = 'limit'; }
+      if (S.state === 'nesalvat') S.failed = 'vote';
+    }
 
     const LONG = {
       title: 'Cablu electric întins peste trotuar între proprietate și un autoturism parcat, fără protecție, cu pericol de împiedicare și electrocutare',
@@ -191,6 +203,7 @@
     // A Cetățean follows their own sesizare automatically (Q-016)
     const autoFollow = () => isOwn() && S.role === 'cetatean';
     S.following = autoFollow();
+    presetState();
     const coord = n => n.toFixed(5).replace('.', ',');
 
     function current() {
@@ -257,6 +270,9 @@
     const photoLarge = id => `photos/large/sesizare_${String(id).padStart(2, '0')}.jpg`;
     // Example data (not from Field.md) carries a visible tag; it never goes into the seed (DESIGN.md → Example data in mocks)
     const EX = '<span class="ex" title="Date de exemplu, nu din Field.md">exemplu</span>';
+    // Q-065: a vote, follow or comment that did not reach the server; what was there stays as it was
+    const notSaved = () => `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-alert')}Nu am putut salva</div>
+          <p>Verifică-ți conexiunea la internet și încearcă din nou.</p></div>`;
     const backLink = () => `<a class="btn btn-ghost back" href="${mockHref('DS-001')}">${ic('i-back')}Înapoi la hartă</a>`;
 
     function gallery(i) {
@@ -341,8 +357,8 @@
         : S.voted ? `<p class="hint" id="vote-h" role="status">Mulțumim! Ai un singur vot la fiecare sesizare; îl poți retrage oricând.</p>`
         : S.unvoted ? `<p class="hint" role="status">Ți-ai retras votul.</p>` : `<p class="hint">Un singur vot pe cont.</p>`;
       return `<section class="panel" aria-labelledby="act-h"><h2 class="sec" id="act-h">Te afectează și pe tine?</h2>${verify}${count}
-        <div class="act">${vote}${rate}${blocked ? '' : thanks}</div><hr class="divider">
-        <div class="act">${follow}${followHint}</div></section>`;
+        <div class="act">${vote}${rate}${S.failed === 'vote' && !own ? notSaved() : ''}${blocked ? '' : thanks}</div><hr class="divider">
+        <div class="act">${follow}${S.failed === 'follow' ? notSaved() : ''}${followHint}</div></section>`;
     }
 
     function facts(i) {
@@ -400,11 +416,18 @@
       let form = '';
       if (S.role === 'vizitator') form = `<p class="hint"><a href="${mockHref('DS-007', { din: 'DS-002', id: i.id })}">Intră în cont</a> ca să votezi și să comentezi.</p>`;
       else if (S.role === 'neconfirmat') form = `<p class="hint">${ic('i-lock')} Confirmă-ți emailul ca să poți comenta.</p>`;
-      else form = `<div class="form"><label for="c-text">Comentariul tău</label>
-          <textarea class="textarea" id="c-text" placeholder="Scrie ce ai observat" ${S.draftError ? 'aria-invalid="true" aria-describedby="c-err"' : ''}>${S.draft}</textarea>
-          ${S.draftError ? `<p class="field-error" id="c-err">${ic('i-alert')}Scrie comentariul înainte să-l trimiți.</p>` : `<p class="hint">Doar text.</p>`}
+      else {
+        // Q-065: the length and the limit under the field; the text stays in the field, so nothing is lost
+        const errText = { empty: 'Scrie comentariul înainte să-l trimiți.', long: 'Comentariul are peste 1.000 de caractere.',
+          limit: 'Poți trimite cel mult 10 comentarii în 10 minute. Încearcă din nou peste câteva minute.' }[S.draftError];
+        const invalid = S.draftError === 'empty' || S.draftError === 'long' ? 'aria-invalid="true" ' : '';
+        form = `<div class="form"><label for="c-text">Comentariul tău</label>
+          <textarea class="textarea" id="c-text" placeholder="Scrie ce ai observat" ${S.draftError ? `${invalid}aria-describedby="c-err"` : ''}>${S.draft}</textarea>
+          ${errText ? `<p class="field-error" id="c-err">${ic('i-alert')}${errText}</p>` : `<p class="hint">Doar text.</p>`}
+          ${S.failed === 'comment' ? notSaved() : ''}
           ${S.sent ? `<p class="hint" role="status">Comentariul tău a fost publicat.</p>` : ''}
           <button class="btn btn-primary" data-act="comment">${ic('i-send')}Trimite comentariul</button></div>`;
+      }
       return `<section class="panel" aria-labelledby="c-h"><h2 class="sec" id="c-h">Comentarii <span class="muted num">(${list.length})</span></h2>
         ${list.length ? `<ol class="comments">${items}</ol>` : empty}${form}</section>`;
     }
@@ -488,6 +511,9 @@
       fuzionata: 'Exemplu de unire: #15 în #14 (aceeași categorie și subcategorie, Strada Picasso, la 38 m). Pe #15: bannerul „Această sesizare a fost unită cu #14”, cu link. Pe #14: în galerie și poza lui #15 („Din #15”), în cronologie unirea; operatorul vede „Anulează unirea” (DS-012). Voturile unice (5), poza și comentariile cu „din #15” urmează D-005.',
       anulata: 'Unirea #15 → #14 a fost anulată din DS-012 (exemplu). Pe ambele sesizări, cronologia păstrează unirea și adaugă „Unire anulată”, cu data și operatorul. #15 are din nou statusul, voturile, comentariile și urmăritorii ei (D-005); #14 nu mai are poza și comentariul „din #15”.',
       negasita: 'Adresa are un id fără sesizare (Q-052): aici #6, care e în Field.md, dar în afara ariei, deci nu e în seed; încearcă și ?id=999 sau ?id=abc (id care nu e număr: „Sesizare negăsită”, fără număr). Același ecran pentru toate rolurile. Un singur h1, cu numărul cerut; mesajul nu e roșu, pentru că nu e o eroare. În aplicație, titlul paginii e „Sesizare negăsită”, pagina are <code>noindex</code>, iar răspunsul HTTP 404 vine din Bucata 17.',
+      comentlung: 'Comentariul are peste 1.000 de caractere (D-028), numărate după ce se taie spațiile de la capete: mesajul apare sub câmp, câmpul e marcat invalid, iar textul rămâne în el, ca să poată fi scurtat. Verificarea se face la „Trimite comentariul”, în browser și pe server, cu aceeași valoare (Q-065). Vizitatorul și contul neconfirmat nu au formular; operatorul și adminul văd aceeași stare.',
+      comentlimita: 'Al 11-lea comentariu în 10 minute (D-006: cel mult 10 comentarii în 10 minute): mesajul apare sub câmp, textul rămâne în el; câmpul nu e marcat invalid, pentru că textul e bun (Q-065). Vizitatorul și contul neconfirmat nu au formular.',
+      nesalvat: 'Fără internet sau cu o eroare pe server (Q-065): mesajul apare în panoul acțiunii care n-a reușit, iar votul, urmărirea sau comentariul rămân cum erau. Starea arată votul eșuat; apasă „Urmărește” sau „Trimite comentariul” ca să vezi mesajul în celelalte locuri. Vizitatorul și contul neconfirmat nu pot salva nimic; operatorul vede mesajul doar la comentariu.',
       ratelimit: 'Cetățeanul a votat sau și-a retras votul de prea multe ori într-un timp scurt (D-006: cel mult 30 de voturi în 10 minute; retragerile intră în limită, Q-016): votul nu s-a schimbat, butonul e blocat, mesajul spune ce să facă. Vizitatorul, contul neconfirmat și operatorul nu pot vota (D-007, D-022), deci văd varianta lor.',
     };
     function notes() {
@@ -508,6 +534,8 @@
         <ul><li><strong>Q-016</strong> Votul se poate retrage („Retrage votul”); retragerile intră în limita de voturi. Autorul nu are buton de vot: raportarea e votul lui.</li>
           <li><strong>Q-017</strong> Rezolvată și respinsă păstrează votul, comentariile și urmărirea; fuzionată nu are acțiuni proprii și trimite la sesizarea principală.</li>
           <li><strong>Q-018</strong> Pe detaliu: „Raportată anonim”; în liste și exporturi: „Cetățean anonim”. Nimeni nu vede autorul real în aplicație.</li></ul>
+        <h3>Întrebări închise (1 dec 2026)</h3>
+        <ul><li><strong>Q-065</strong> Sub câmpul de comentariu: „Comentariul are peste 1.000 de caractere.” și „Poți trimite cel mult 10 comentarii în 10 minute. Încearcă din nou peste câteva minute.” Fără internet sau cu o eroare pe server, în panoul acțiunii: „Nu am putut salva. Verifică-ți conexiunea la internet și încearcă din nou.”; votul și urmărirea rămân cum erau.</li></ul>
         <h3>Valori care nu sunt tokeni</h3>
         <ul><li>Ramele de dispozitiv (doar în mock, <code>--mock-</code>), dimensiunile iconițelor Leaflet (44 px = <code>--size-touch</code>) și bordurile de 1–3 px.</li></ul>
         <p class="muted" style="margin-top: var(--space-4)">Datele: sesizarea din Field.md (titlu, descriere, categorie, adresă, GPS, poză, ora). Autor: contul seed „Denisa N.”. Statusurile, voturile, termenele, datele din cronologie, motivul respingerii, unirea și comentariile sunt exemple (azi = 25 nov 2026). Galeria folosește pozele mari din <code>mocks/photos/large/</code> (1280 px pe latura lungă, fără EXIF, din originalele .heic); miniaturile de 320 × 240 rămân pentru listă, popup și imaginile mici. Sesizarea #25 (cea trimisă din DS-003) e în întregime un exemplu, definit în <code>shared.js</code>, nu în <code>seed.js</code>. Ce e marcat „exemplu” nu intră niciodată în seed.</p>`;
@@ -531,22 +559,28 @@
       if (ctl) {
         const k = ctl.parentElement.dataset.ctl;
         S[k] = ctl.dataset.v;
-        if (k === 'state') { fitIdToState(); S.photo = 0; S.voted = false; S.unvoted = false; S.added = []; S.sent = false; S.draftError = false; S.following = autoFollow(); }
+        if (k === 'state') { fitIdToState(); S.photo = 0; S.voted = false; S.unvoted = false; S.added = []; presetState(); S.following = autoFollow(); }
         if (k === 'role') { S.voted = false; S.unvoted = false; S.following = autoFollow(); S.resent = false; }
         return render();
       }
       const act = e.target.closest('[data-act]');
       if (act) {
         const a = act.dataset.act;
+        // "Nu s-a salvat" (Q-065): every save fails, the message goes to the panel of that action, and nothing changes
+        const failing = S.state === 'nesalvat';
+        if (failing && ['vote', 'unvote', 'follow'].includes(a)) { S.failed = a === 'follow' ? 'follow' : 'vote'; return render(); }
         if (a === 'vote') { S.voted = true; S.unvoted = false; } // "Ai votat" pressed again keeps the vote; "Retrage votul" withdraws it (Q-016)
         if (a === 'unvote') { S.voted = false; S.unvoted = true; }
         if (a === 'follow') S.following = !S.following;
+        if (['vote', 'unvote', 'follow'].includes(a)) S.failed = '';
         if (a === 'resend') S.resent = true;
         if (a === 'photo') S.photo = Number(act.dataset.v);
         if (a === 'comment') {
           const t = S.draft.trim();
-          S.draftError = !t; S.sent = !!t;
-          if (t) { S.added = [...S.added, { who: 'Tu', when: 'acum', text: t }]; S.draft = ''; }
+          S.draftError = !t ? 'empty' : t.length > COMMENT_MAX ? 'long' : S.state === 'comentlimita' ? 'limit' : '';
+          S.failed = !S.draftError && failing ? 'comment' : '';
+          S.sent = !S.draftError && !failing;
+          if (S.sent) { S.added = [...S.added, { who: 'Tu', when: 'acum', text: t }]; S.draft = ''; }
         }
         return render();
       }

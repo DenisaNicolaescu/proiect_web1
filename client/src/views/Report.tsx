@@ -4,7 +4,7 @@
 // no form (D-022). The texts the mock does not draw: Q-060 (minimum lengths), Q-061 (no browser location), Q-062 (the server's refusals).
 import './Report.css';
 import L from 'leaflet';
-import { subName, zile, type Category, type Duplicate, type Point, type ReportErrorCode, type SesizareDetail, type Subcategory,
+import { TEXT_LIMITS, clipChars, subName, zile, type Category, type Duplicate, type Point, type ReportErrorCode, type SesizareDetail, type Subcategory,
   type UploadResult } from '@proiect/shared';
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { thumbUrl, useApi } from '../api';
@@ -373,11 +373,11 @@ function ReportFormView({ desktop, locked, onSent }: { desktop: boolean; locked:
       {category && <p className="termen"><Icon id="i-clock" /><span>Termen: {zile(category.slaDays)} de la trimitere, fără weekenduri și sărbători legale.</span></p>}
       {dups.length > 0 && !dupDismissed && <DuplicateCard dups={dups} onDismiss={() => setDupDismissed(true)} />}
       <div className="field"><label htmlFor="f-title">Titlu</label>
-        <input className="input" id="f-title" value={f.title} placeholder="Ex.: Groapă adâncă pe carosabil" maxLength={100}
-          onChange={e => update({ title: e.target.value })} {...inv('title')} />{err('title')}</div>
+        <input className="input" id="f-title" value={f.title} placeholder="Ex.: Groapă adâncă pe carosabil"
+          onChange={e => update({ title: clipChars(e.target.value, TEXT_LIMITS.title[1]) })} {...inv('title')} />{err('title')}</div>
       <div className="field"><label htmlFor="f-desc">Descriere</label>
-        <textarea className="textarea" id="f-desc" value={f.description} placeholder="Ce ai văzut, de când e acolo, de ce e periculos" maxLength={1000}
-          onChange={e => update({ description: e.target.value })} {...inv('desc')} />{err('desc')}</div>
+        <textarea className="textarea" id="f-desc" value={f.description} placeholder="Ce ai văzut, de când e acolo, de ce e periculos"
+          onChange={e => update({ description: clipChars(e.target.value, TEXT_LIMITS.description[1]) })} {...inv('desc')} />{err('desc')}</div>
     </fieldset>
   );
 
@@ -467,8 +467,8 @@ function StreetFields({ f, update, errors, serverMsg, onTyped, desktop }: {
             onClick={() => { const m = document.getElementById('f-map'); m?.scrollIntoView({ block: 'center' }); m?.focus(); }}><Icon id="i-map" />Mergi la hartă</button></div>}</div>
       )}
       <div className="field"><label htmlFor="f-reper">Reper <span className="muted">(opțional)</span></label>
-        <input className="input" id="f-reper" value={f.reper} placeholder="Ex.: în fața nr. 12, intersecția cu Strada Lisabona" autoComplete="off" maxLength={100}
-          onChange={e => { const v = e.target.value; update(x => ({ ...x, reper: v })); }} /></div>
+        <input className="input" id="f-reper" value={f.reper} placeholder="Ex.: în fața nr. 12, intersecția cu Strada Lisabona" autoComplete="off"
+          onChange={e => { const v = clipChars(e.target.value, TEXT_LIMITS.reper[1]); update(x => ({ ...x, reper: v })); }} /></div>
     </>
   );
 }

@@ -1,7 +1,7 @@
 // DS-003 · the report form without the view (Bucata 9b), from docs/design/mocks/DS-003.html: the pin and the Stradă field kept in
 // step (D-014), the checks before "Trimite" (the mock, D-028, Q-060), the body of POST /api/sesizari (D-042) and where a refusal
 // of the server is shown (Q-062). The streets and the area come from the GeoJSON files, the only source (D-009, D-014 (9)).
-import { PHOTO_MAX_BYTES, TEXT_LIMITS, insideArea, streetIndex, type AreaCollection, type NewReport, type Point,
+import { PHOTO_MAX_BYTES, TEXT_LIMITS, charLength, insideArea, streetIndex, type AreaCollection, type NewReport, type Point,
   type ReportErrorCode, type StreetCollection, type UploadResult } from '@proiect/shared';
 import type { Load } from './api';
 import cartier from '../../docs/design/cartier.geojson?raw';
@@ -82,9 +82,9 @@ export function validate(f: ReportForm): Partial<Record<FieldKey, string>> {
   if (f.categoryId === null) e.cat = 'Alege categoria.';
   if (f.subcategoryId === null) e.sub = 'Alege subcategoria.';
   if (!title) e.title = 'Scrie un titlu scurt.';
-  else if (title.length < TEXT_LIMITS.title[0]) e.title = `Titlul are cel puțin ${TEXT_LIMITS.title[0]} caractere.`;
+  else if (charLength(title) < TEXT_LIMITS.title[0]) e.title = `Titlul are cel puțin ${TEXT_LIMITS.title[0]} caractere.`;
   if (!desc) e.desc = 'Descrie problema.';
-  else if (desc.length < TEXT_LIMITS.description[0]) e.desc = `Descrierea are cel puțin ${TEXT_LIMITS.description[0]} caractere.`;
+  else if (charLength(desc) < TEXT_LIMITS.description[0]) e.desc = `Descrierea are cel puțin ${TEXT_LIMITS.description[0]} caractere.`;
   if (!f.street && (!f.streetText.trim() || f.streetErr)) e.street = 'Scrie strada.'; // typed text not yet checked is not an error
   return e;
 }

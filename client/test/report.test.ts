@@ -114,3 +114,12 @@ test('the duplicates of another pin or category are not shown while the new answ
   expect(shownDuplicates(null, loaded)).toEqual([]);
   expect(shownDuplicates(pathA, { status: 'loading' })).toEqual([]);
 });
+
+// D-028 counts characters, not UTF-16 units: an emoji is one character, as on the server and in PostgreSQL's char_length
+test('the minimum lengths count real characters: 4 emoji are a short title, 5 are enough', () => {
+  const f = { ...EMPTY_FORM, title: '👍'.repeat(4), description: '🚧'.repeat(9) };
+  expect(validate(f)).toMatchObject({ title: 'Titlul are cel puțin 5 caractere.', desc: 'Descrierea are cel puțin 10 caractere.' });
+  const ok = validate({ ...EMPTY_FORM, title: '👍'.repeat(5), description: '🚧'.repeat(10) });
+  expect(ok.title).toBeUndefined();
+  expect(ok.desc).toBeUndefined();
+});
