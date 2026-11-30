@@ -15,6 +15,7 @@
 - PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows · candidate
 - PATTERN-008 · A schema change is a new SQL migration; the GeoJSON files are loaded by migrate, not copied · candidate
 - PATTERN-009 · Every photo goes through processPhoto; test photos with GPS are made in the test, never committed · candidate
+- PATTERN-010 · A command is a tested function plus a thin *-cli.ts · candidate
 
 ---
 
@@ -92,8 +93,17 @@
 
 ## PATTERN-009 · Every photo goes through processPhoto; test photos with GPS are made in the test, never committed
 - **Status:** candidate
+- **Confirmed:** 2026-11-30
 - **Use when:** A build part takes in a photo (the seed, `POST /uploads`, the resolution photo of DS-011) or tests code that does
 - **How:** Call `processPhoto(buffer)` (`server/src/photos/photo.ts`) and use what it returns: `gps` (a suggestion, `null` when absent), `large` and `thumb` (JPEG, no EXIF); save only those two, never the input. Handle `PhotoError` by its `code` (`too_large`, `unsupported_type`, `unreadable`). The limits come from `PHOTO_MAX_BYTES` and `PHOTO_TYPES` in `@proiect/shared`, which the client uses too (D-028). In tests, make a photo with `sharp({ create })`, its GPS with `.withExif({ IFD3: { GPSLatitude… } })` and its orientation with `.withMetadata({ orientation })`; a test on a real original from `docs/field_photos/*.heic` uses `describe.skipIf(!existsSync(…))` (D-010) and a timeout of 60 s, since one HEIC takes 1.5–3.5 s here and more on a slower machine.
 - **Example:** `server/src/photos/photo.ts`, `server/test/photo.test.ts`
 - **Why:** D-011 and D-033 ask for one module, so EXIF is stripped and tested in one place; D-010 keeps photos with GPS out of the public repo; checked on the 24 originals (2026-11-30), before and after the switch to heic-decode (D-002).
+- **Source:** session · confidence medium
+
+## PATTERN-010 · A command is a tested function plus a thin *-cli.ts
+- **Status:** candidate
+- **Use when:** A build part adds an `npm run` command that works on the database (migrate, seed, admin:create, later the 10,000-sesizări measurement of D-023)
+- **How:** The work is an exported function that takes a `pg.ClientBase` and its inputs (`seedDatabase`, `createAdmin`, `migrate`) and throws an `Error` with a Romanian message for the person; the tests call it on `sesizari_test`. A `<name>-cli.ts` next to it only reads `.env` (`tsx --env-file-if-exists=../.env` in `server/package.json`, a root script with `-w server`), connects, calls the function, prints the message and sets the exit code. Credentials come from the environment or a prompt, never from the repo; a hidden password needs a terminal (`admin-cli.ts`).
+- **Example:** `server/src/seed/seed.ts` + `seed-cli.ts`, `server/src/accounts/admin.ts` + `admin-cli.ts`, `server/src/db/migrate.ts` + `migrate-cli.ts`
+- **Why:** The behaviour is tested on the real PostGIS (D-023) without spawning processes; only the prompt is checked by hand.
 - **Source:** session · confidence medium

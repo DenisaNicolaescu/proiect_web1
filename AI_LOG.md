@@ -703,3 +703,58 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
     - Pe cele 23 de poze sub 10 MB, timpul mediu a scăzut de la 6,1 la 2,8 s (de la 140 la 63 s în total), iar memoria maximă a procesului de la 936 la 647 MB în medie și de la 1.143 la 693 MB la vârf.
   - În `BUILD-PLAN.md`, la Bucata 9: `processPhoto` trebuie să întoarcă lățimea și înălțimea pozei mari, pentru `<img>`.
   - Testele au rămas neschimbate și trec. Am corectat și README-ul: acolo scria `heic-convert` și „JPEG/WebP”, dar codul face doar JPEG.
+
+## Sesiunea 15 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  Bucata 5 cu `/plan` și `/build`: seed-ul celor 22 de sesizări (D-027) și primul admin (`npm run admin:create`).
+
+- **Ce am primit (What I received):**  
+  - Un plan cu șase întrebări:
+    - A1: de unde vin titlul, categoria și strada, pentru că Field.md are greșeli de scriere și titluri pe două rânduri;
+    - A2: strada lui #9 și #12;
+    - A3: unde se păstrează pozele;
+    - A4: numerele sesizărilor;
+    - A5: hash-ul parolei și lista de parole comune;
+    - A6: numele primului admin.
+  - După aprobare:
+    - o migrare nouă cu `users`, `photos`, `sesizari`, `votes`, `follows`;
+    - `parseField`, `seedDatabase` și `npm run db:seed`;
+    - `createAdmin` și `npm run admin:create`;
+    - hash-ul scrypt al parolelor;
+    - opțiunea `{ sizeLimit: false }` a lui `processPhoto`, doar pentru seed;
+    - 25 de teste noi pe server.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am aprobat planul. Răspunsurile mele:
+    - A1 (a): Field.md ia titlurile, numele și străzile din `seed.js`; am cerut diff-ul înainte de commit;
+    - A2: „Strada Orhideelor / Strada Lisabona”;
+    - A3 (a): pozele stau în Postgres, deci R2 nu mai e necesar (notat în Q-044);
+    - A4: numerele din Field.md rămân, prima sesizare reală e #25;
+    - A5: scrypt; lista de parole comune devine Q-048, pentru Bucata 8;
+    - A6: `admin:create` cere și numele.
+  - Deciziile noi: D-034 (pozele în Postgres), D-035 (scrypt și emailul cu litere mici), D-036 (numerele și citirea lui Field.md). PATTERN-010 e nou, `candidate`.
+  - Pe parcurs:
+    - **seed-ul cu originalele s-a oprit la #20**: GPS-ul pozei e la 204 m de Field.md. Fișierul `docs/field_photos/sesizare_20.heic` de pe WSL este cel vechi, din commit-ul 59242c1, adică poza lui #11 (Q-019), nu cea înlocuită pe 26 noiembrie. Verificarea de 10 m a prins-o;
+    - fără #20, celelalte 21 de originale trec: toate sunt la sub 10 m, inclusiv #23 (13 MB). Seed-ul a durat 61 s, cu maximum 845 MB de memorie. Pozele au 8,4 MB, nu circa 5 MB cum scria în D-034, așa că am corectat cifra;
+    - în Node 26, `readline` nu mai are funcția internă cu care ascundeam parola, așa că `admin:create` citește parola direct din terminal.
+
+- **Continuare (30 noiembrie 2026) — Field.md, #20 și parola adminului:**  
+  - Am pus originalul corect pentru #20 în `docs/field_photos/`: GPS-ul lui e la 0,18 m de Field.md, la ora 13:00.
+  - Am aprobat diff-ul pe Field.md, cu o condiție: la #08, #14, #16, #18, #21 și #23, detaliul scos din titlu trebuie să apară în descriere. Doar la #14 lipsea („vegetație uscată”), așa că l-am adăugat la sfârșitul descrierii.
+  - Am confirmat din nou D-034, cu cifra de 8,4 MB.
+  - `admin:create` cere acum parola de două ori și refuză dacă cele două nu se potrivesc. Are și test.
+  - `db:seed` și `admin:create` le rulez eu, cu datele mele. Am cerut push și PR spre `main`, fără merge local.
+
+- **Continuare (30 noiembrie 2026) — revizia PR #5 și corecturile ei:**  
+  - Am rulat eu `db:seed` și `admin:create` pe baza mea: 22 de sesizări din originalele `.heic`, în 57 s, plus adminul.
+  - Am cerut trei revizii în paralel ale PR #5, făcute de agenți care doar citesc: performanță, securitate, SEO & GEO. Niciuna n-a găsit o problemă care să blocheze merge-ul.
+  - Corecturi în același PR:
+    - `verifyPassword` acceptă doar costurile scrypt pe care le-ar fi putut scrie codul (N, r, p în limite) și întoarce `false` la un hash stricat. Testele au picat întâi; unul ținea scrypt ocupat 5 s;
+    - seed-ul verifică întâi categoria, pinul și strada, abia apoi procesează pozele;
+    - #20 are descrierea corectată: fără trimiterea la altă sesizare, fără greșeli, cu diacritice. Textul e identic în Field.md și în `seed.js`;
+    - #09 și #12: în câmpul de stradă e strada cea mai apropiată de pin, ca în D-014 (6), iar cealaltă e în reper: „Strada Lisabona”, „intersecția cu Strada Orhideelor”; „Strada Klagenfurt”, „intersecția cu Strada Oslo”. Am aprobat schimbarea lui D-036 (3) și a lui D-014 (9) și le-am confirmat după editare;
+    - în `BUILD-PLAN.md` am notat:
+      - Bucata 6 și Bucata 9: listele nu citesc poza mare;
+      - Bucata 8 și Bucata 9: limite de lungime pentru `users.name` și `sesizari.street`, cu validare și escapare la afișare.

@@ -6,7 +6,9 @@
     "dev": "tsx watch --env-file-if-exists=../.env src/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "migrate": "tsx --env-file-if-exists=../.env src/db/migrate-cli.ts"
+    "migrate": "tsx --env-file-if-exists=../.env src/db/migrate-cli.ts",
+    "seed": "tsx --env-file-if-exists=../.env src/seed/seed-cli.ts",
+    "admin:create": "tsx --env-file-if-exists=../.env src/accounts/admin-cli.ts"
   },
   "dependencies": {
     "@proiect/shared": "*",

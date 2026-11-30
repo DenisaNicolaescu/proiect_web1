@@ -100,6 +100,13 @@ describe('the photos accepted (D-028: JPEG, PNG or HEIC, at most 10 MB)', () => 
     await expect(processPhoto(over)).rejects.toMatchObject({ code: 'too_large' });
   });
 
+  test('the seed skips only the size limit (Q-047): { sizeLimit: false } takes a photo over 10 MB', async () => {
+    const jpeg = await photo(400, 300);
+    const over = Buffer.concat([jpeg, Buffer.alloc(PHOTO_MAX_BYTES + 1 - jpeg.length)]);
+    expect(await size((await processPhoto(over, { sizeLimit: false })).large)).toEqual(['jpeg', 400, 300]);
+    await expect(processPhoto(Buffer.from('nu e o poză'), { sizeLimit: false })).rejects.toMatchObject({ code: 'unsupported_type' });
+  });
+
   test.each([
     ['a GIF', () => sharp({ create: { width: 10, height: 10, channels: 3, background: '#000' } }).gif().toBuffer()],
     ['a WebP', () => sharp({ create: { width: 10, height: 10, channels: 3, background: '#000' } }).webp().toBuffer()],
