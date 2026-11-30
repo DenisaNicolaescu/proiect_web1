@@ -107,6 +107,22 @@ describe('GET /api/sesizari (DS-001)', () => {
   });
 });
 
+test('votes count Cetățean accounts only: a vote kept from before a promotion does not count (D-022)', async () => {
+  const op = await createAccount(client, { email: 'op@api.test', name: 'Op.', password: 'parola-api', role: 'cetatean', confirmed: true });
+  await client.query('INSERT INTO votes (sesizare_id, user_id) VALUES (101, $1), (102, $1)', [op]);
+  await client.query("UPDATE users SET role = 'operator' WHERE id = $1", [op]);
+  try {
+    const byId = new Map(((await get('/api/sesizari')).json().items as { id: number; votes: number }[]).map(i => [i.id, i.votes]));
+    expect([byId.get(101), byId.get(102)]).toEqual([3, 0]);
+    expect((await get('/api/sesizari/101')).json()).toMatchObject({ votes: 3 });
+    await client.query("UPDATE users SET role = 'cetatean' WHERE id = $1", [op]);
+    expect((await get('/api/sesizari/101')).json()).toMatchObject({ votes: 4 });
+  } finally {
+    await client.query('DELETE FROM votes WHERE user_id = $1', [op]);
+    await client.query('DELETE FROM users WHERE id = $1', [op]);
+  }
+});
+
 describe('GET /api/sesizari/:id (DS-002)', () => {
   test('the detail adds the description, the reper and the author name', async () => {
     const res = await get('/api/sesizari/101');
