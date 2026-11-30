@@ -21,3 +21,13 @@
 - **Rejected:** Several photos per sesizare; no limits.
 - **Evidence:** User approval of the Bucata 8 plan, the account name 2–50 (2026-11-30); Q-022 answer (2026-11-29); [brief.md](../../brief.md); D-002 (heic-convert); answers A2 and A4 of the Bucata 4 plan and the approved change (2026-11-30); `server/src/photos/photo.ts`, `shared/src/photo.ts`.
 - **Source:** interview · confidence high
+
+## D-042 · How an upload and a report are checked
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** Extends D-033 and D-006. (1) `POST /api/uploads` takes the photo as a raw `application/octet-stream` body, at most `PHOTO_MAX_BYTES` (D-028), from a signed-in, confirmed Cetățean (D-017, D-022); the `photos` row keeps who uploaded it. (2) A HEIC over 50 megapixels is refused from its header, before it is decoded; the server processes one photo at a time and the others wait. (3) At most 20 uploads in 10 minutes, per account and per IP at the same time (D-031 (7)). (4) Each upload first deletes the uploads older than 24 hours that no sesizare uses (D-033). (5) The answer carries the upload id, the 320 × 240 thumbnail as a `data:image/jpeg;base64,…` URL (the preview; no endpoint serves a photo by its id, D-038) and the GPS found, or null. (6) `POST /api/sesizari` accepts an upload only if the same account sent it, no sesizare uses it and it is at most 24 hours old; one photo belongs to one sesizare. (7) The street is the official name of one of the 16 streets (D-014 (4)), 1–100 characters, and it must be the street the pin gives under D-014 (6): the nearest street to the pin, or a street at most 10 m from it (`streetForPin` of `@proiect/shared`); otherwise a 400 with its own code. (8) The D-006 limit (5 sesizări in 10 minutes per account and per IP) counts only the sesizări accepted. (9) `photos.width` and `photos.height` (the large photo, for `<img>`) may be null for rows written before Bucata 9.
+- **Why:** The upload had no owner, limit, preview or cleanup; a HEIC takes about 650 MB while it is decoded and the host's memory is not known (Q-044); the street and the pin must stay in step on the server too, not only in the form.
+- **Rejected:** Multipart (a new dependency and a form type that skips CORS); an endpoint that serves a photo by its id (D-038); waiting for the Bucata 13 job to delete old uploads; a check of the street on the client only.
+- **Evidence:** Answers A1–A6 and the owner's addition on the 10 m rule, Bucata 9 plan (2026-11-30); D-006; D-014; D-033; D-038.
+- **Source:** interview · confidence high

@@ -47,7 +47,7 @@
 - Q-015 · In what order is the list on DS-001? · _answered_
 - Q-032 · In what order are the lists of DS-009 (Sesizările mele)? · _answered_
 - Q-046 · In what order are the categories with the same SLA, and the subcategories? · _answered_
-- Q-053 · What does DS-001 show when the area has no sesizare at all?
+- Q-053 · What does DS-001 show when the area has no sesizare at all? · _answered_
 - Q-054 · What does the app show at a path no view has?
 
 ### [Reporting](questions/reporting.md)

@@ -35,7 +35,7 @@
 ## D-031 · The concrete stack: Fastify, npm workspaces, SQL migrations, Vitest, CSS variables, sessions in Postgres
 - **Status:** approved
 - **Date:** 2026-11-29
-- **Confirmed:** 2026-11-29
+- **Confirmed:** 2026-11-30
 - **Rule:** Extends D-002. (1) Server: Fastify with its schema validation. (2) One repo with npm workspaces: `server/`, `client/`, `shared/` (`shared/` holds the types, the working-days function of D-024 and the street normalisation of D-014, used by client and server). (3) Database: plain SQL migrations with `node-pg-migrate`; no ORM, so the PostGIS queries are written and read as SQL. (4) Tests: Vitest in every workspace, plus the PostGIS of D-023. (5) Client: React with TypeScript on Vite and Leaflet (D-002); styles are the CSS variables of `docs/design/mocks/shared.css` (the DESIGN.md tokens) moved into the client; no Tailwind. (6) Sessions: an `httpOnly` cookie with a session table in Postgres (needed by D-029). (7) Rate limits (D-006, D-016) are kept in server memory, which holds while the app runs as one instance; a limit applies per account and per IP at the same time, and either one stops the action. (8) Local email: Mailpit (Q-003).
 - **Why:** Fastify validates input from a schema without extra code; one repo lets client and server share the working-days and street code; SQL keeps the PostGIS queries visible for the defence; the tokens already exist as CSS variables.
 - **Rejected:** Express; an ORM; Tailwind; tokens rewritten for a CSS framework; JWTs in local storage; Redis for rate limits.
@@ -65,11 +65,10 @@
 ## D-038 · The public API is read-only under /api, and photos are served only through their sesizare
 - **Status:** approved
 - **Date:** 2026-11-30
-- **Confirmed:** 2026-11-30
-- **Rule:** The server's endpoints live under `/api`. A photo is served only through its sesizare (`/api/sesizari/:id/photo/thumb` and `/large`), never by the id of its `photos` row, so a photo uploaded before its sesizare exists (D-033) cannot be fetched. Photos are sent with `Cache-Control: public, max-age=86400` (one day, not immutable: a photo that must be taken down, e.g. for faces or number plates, leaves the caches within a day). No endpoint takes a free date from the client: the age filter is one of the intervals of Q-011, so the working-days functions see only dates from the database (review of PR #2). Lists never read `photos.large` (review of PR #5). "Read-only" covers the public API of the sesizări; the account endpoints under `/api/auth` (Bucata 8, D-041) are separate and write.
+- **Rule:** The server's endpoints live under `/api`. A photo is served only through its sesizare (`/api/sesizari/:id/photo/thumb` and `/large`), never by the id of its `photos` row, so a photo uploaded before its sesizare exists (D-033) cannot be fetched. Photos are sent with `Cache-Control: public, max-age=86400` (one day, not immutable: a photo that must be taken down, e.g. for faces or number plates, leaves the caches within a day). No endpoint takes a free date from the client: the age filter is one of the intervals of Q-011, so the working-days functions see only dates from the database (review of PR #2). Lists never read `photos.large` (review of PR #5). "Read-only" covers the public API of the sesizări; the account endpoints under `/api/auth` (Bucata 8, D-041) are separate and write. `POST /api/uploads` and `POST /api/sesizari` (Bucata 9, D-042) write too, only for a signed-in, confirmed Cetățean (D-017, D-022); everything else under `/api/sesizari` stays read-only. A body that writes is JSON or `application/octet-stream`, never a form type, which a cross-site `<form>` could send without a CORS check (CSRF).
 - **Why:** The first endpoints (Bucata 6); D-033 creates photos that no sesizare refers to yet; `orthodoxEaster` throws outside 1900–2099.
 - **Rejected:** Serving photos by photo id; caching photos for a year as immutable.
-- **Evidence:** User approval of D-038 and of the one-day cache (2026-11-30); D-033; D-034; Q-011.
+- **Evidence:** User approval of D-038 and of the one-day cache (2026-11-30); user approval of the extension in the Bucata 9 plan (2026-11-30); D-033; D-034; Q-011.
 - **Source:** interview · confidence high
 
 ## D-039 · A server error reaches the visitor only as a generic 500; the server logs errors only

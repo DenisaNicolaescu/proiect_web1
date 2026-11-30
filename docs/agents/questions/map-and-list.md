@@ -62,11 +62,13 @@
 - **Date:** 2026-11-29
 
 ## Q-053 · What does DS-001 show when the area has no sesizare at all?
-- **Status:** open
+- **Status:** answered
 - **Blocks:** the empty state of DS-001 without filters (a database without sesizări)
 - **Who answers:** project owner
 - **Context:** The approved DS-001 mock draws only the empty state for filters without results ("Nicio sesizare pentru filtrele alese", "Șterge filtrele"). With the seed (D-027) the area always has sesizări, so today the app shows that same state when there are none (Bucata 6).
 - **Note (2026-11-30):** The owner keeps it open, to be settled in Bucata 9: without filters, a message "Nicio sesizare încă" (BUILD-PLAN.md).
+- **Answer:** Heading „Nicio sesizare încă”, text „Când cineva raportează o problemă în cartier, apare aici și pe hartă.”; a Cetățean gets „Raportează o problemă”, a Vizitator „Intră în cont ca să raportezi”, an Operator or Admin no button; no „Șterge filtrele”. Drawn first in the DS-001 mock and confirmed there before it is built (Bucata 9b).
+- **Date:** 2026-11-30
 
 ## Q-054 · What does the app show at a path no view has?
 - **Status:** open
