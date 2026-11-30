@@ -16,6 +16,9 @@
 - PATTERN-008 · A schema change is a new SQL migration; the GeoJSON files are loaded by migrate, not copied · candidate
 - PATTERN-009 · Every photo goes through processPhoto; test photos with GPS are made in the test, never committed · candidate
 - PATTERN-010 · A command is a tested function plus a thin *-cli.ts · candidate
+- PATTERN-011 · A public endpoint: a schema for every input, its SQL in a queries module, an inject test on sesizari_test · approved
+- PATTERN-012 · A view's CSS is its mock's <style>, scoped under the view's root · approved
+- PATTERN-013 · A view's content is in <main>, each date shown in <time datetime> · candidate
 
 ---
 
@@ -77,8 +80,8 @@
 ## PATTERN-007 · A built view is listed in client/screens.config.ts with every state it shows
 - **Status:** candidate
 - **Use when:** A build part builds or changes a view in `client/`
-- **How:** Add `{ id: '<DS-id>', states: [{ name, path }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
-- **Example:** `client/screens.config.ts`, `scripts/screens.ts`, `client/test/tokens.test.ts`
+- **How:** Add `{ id: '<DS-id>', states: [{ name, path, api? }, …] }` to `screens` in `client/screens.config.ts`, the default state first, one entry per state the view can show (a URL path the Vite dev server opens). `api` says what `/api/**` answers in that state (`scripts/fixtures.ts`, through `page.route`): the 22 field sesizări of Field.md (default), `gol`, `eroare`, `incarcare` (never answers) or `lung`; the page's clock starts at 25 Nov 2026 (`setSystemTime`, not a frozen clock, which stops Leaflet's tile fade-in). So the screenshots need neither the server nor the database, and the client holds no test-only state. `npm run screens` captures the first state light and dark, telefon (320 px) and desktop (1280 px), to `docs/design/screens/<DS-id>.<light|dark>.<telefon|desktop>.png`, and fails when a state has not exactly one `<h1>`. The tokens stay a copy of the mocks' tokens: a token changes in `docs/design/mocks/shared.css` and `client/src/styles/tokens.css` together, which `client/test/tokens.test.ts` checks.
+- **Example:** `client/screens.config.ts`, `scripts/screens.ts`, `scripts/fixtures.ts`, `client/test/tokens.test.ts`, `client/test/icons.test.ts`
 - **Why:** Q-006 asks for screenshots and the one-`<h1>` check of every view in every state; the mocks keep `shared.css` (PATTERN-002), so the client's copy needs a test.
 - **Source:** session · confidence medium
 
@@ -106,4 +109,30 @@
 - **How:** The work is an exported function that takes a `pg.ClientBase` and its inputs (`seedDatabase`, `createAdmin`, `migrate`) and throws an `Error` with a Romanian message for the person; the tests call it on `sesizari_test`. A `<name>-cli.ts` next to it only reads `.env` (`tsx --env-file-if-exists=../.env` in `server/package.json`, a root script with `-w server`), connects, calls the function, prints the message and sets the exit code. Credentials come from the environment or a prompt, never from the repo; a hidden password needs a terminal (`admin-cli.ts`).
 - **Example:** `server/src/seed/seed.ts` + `seed-cli.ts`, `server/src/accounts/admin.ts` + `admin-cli.ts`, `server/src/db/migrate.ts` + `migrate-cli.ts`
 - **Why:** The behaviour is tested on the real PostGIS (D-023) without spawning processes; only the prompt is checked by hand.
+- **Source:** session · confidence medium
+
+## PATTERN-011 · A public endpoint: a schema for every input, its SQL in a queries module, an inject test on sesizari_test
+- **Status:** approved
+- **Confirmed:** 2026-11-30
+- **Use when:** A build part adds an endpoint to the server
+- **How:** The route lives in `server/src/<area>/routes.ts`, registered by `buildServer({ db, now })`; Fastify's schema validates every input (ids `integer` 1–2147483647, filters as `enum`, never a free date: D-038), so a bad input is a 400 and a missing row a `reply.callNotFound()` 404. The SQL lives in `queries.ts`, with parameters only, and selects only the columns the answer needs (a list never reads `photos.large`). The test builds the app with a `pg.Pool` on `TEST_DATABASE_URL` and a fixed `now`, writes its own rows, and calls `app.inject`; the server tests run one file at a time (`fileParallelism: false`), since several empty the same tables.
+- **Example:** `server/src/sesizari/routes.ts`, `server/src/sesizari/queries.ts`, `server/test/sesizari.test.ts`
+- **Why:** D-023 tests on the real PostGIS; a fixed clock keeps the termen (D-037) and the age filter stable.
+- **Source:** session · confidence medium
+
+## PATTERN-012 · A view's CSS is its mock's <style>, scoped under the view's root
+- **Status:** approved
+- **Confirmed:** 2026-11-30
+- **Use when:** A build part builds a view from its mock
+- **How:** The shared parts of `docs/design/mocks/shared.css` the view needs go to `client/src/styles/components.css`, copied as they are; the mock's own `<style>` goes to `client/src/views/<View>.css`, nested under `.ds-0NN`, with `.frame[data-size="desktop"]` / `"phone"` written `&.is-desktop` / `&.is-phone`. The view's root carries `app ds-0NN is-phone|is-desktop`, chosen in script (`useDesktop`, from 1024 px), because the two layouts put their one `<h1>` in different places. The icons are the mocks' sprite (`client/src/icons.ts`), checked by `client/test/icons.test.ts`. A rule that differs from the mock says why in a comment.
+- **Example:** `client/src/views/MapList.css`, `client/src/views/SesizareDetail.css`, `client/src/useDesktop.ts`
+- **Why:** The approved mocks are the design (DESIGN.md → Procedure); copying their CSS keeps the app equal to them, and the scope keeps one view's rules out of another.
+- **Source:** session · confidence medium
+
+## PATTERN-013 · A view's content is in <main>, each date shown in <time datetime>
+- **Status:** candidate
+- **Use when:** A build part builds or changes a view
+- **How:** The view's own content (everything under the app bar) is one `<main>`, keeping its layout class (`<main className="body">`, `<main className="page">`). A date or time shown as text ("acum 3 zile", "15 nov 2026, ora 12:32") sits in `<time dateTime={iso}>` with the ISO instant the API sent, so machines read it while people read the text.
+- **Example:** `client/src/views/MapList.tsx` (`ReportedAgo`), `client/src/views/SesizareDetail.tsx` (`When`, `Day`)
+- **Why:** Review of PR #6 (SEO and GEO): a landmark for the main content, and dates that search engines and AI assistants read without guessing the text.
 - **Source:** session · confidence medium

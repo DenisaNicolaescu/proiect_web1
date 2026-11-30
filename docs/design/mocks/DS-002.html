@@ -153,7 +153,7 @@
        The sesizare comes from seed.js (Field.md), by ?id=. Statuses, votes, termen, timeline
        dates, the reason for rejection, the merge and the comments are example values (today = 25 nov 2026). */
     const STATES = [['success', 'Succes'], ['empty', 'Gol'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung'],
-      ['anonim', 'Anonimă'], ['autor', 'Sesizarea ta'], ['respinsa', 'Respinsă'], ['rezolvata', 'Rezolvată'], ['fuzionata', 'Fuzionată'], ['anulata', 'Unire anulată'], ['ratelimit', 'Prea multe voturi']];
+      ['anonim', 'Anonimă'], ['autor', 'Sesizarea ta'], ['respinsa', 'Respinsă'], ['rezolvata', 'Rezolvată'], ['fuzionata', 'Fuzionată'], ['anulata', 'Unire anulată'], ['ratelimit', 'Prea multe voturi'], ['negasita', 'Negăsită']];
     const ROLES = ['vizitator', 'cetatean', 'neconfirmat', 'operator', 'admin'];
     // A special state opens on the seed sesizare that shows it (DS-001 has #10 respinsă and #20 rezolvată)
     const STATE_ID = { respinsa: 10, rezolvata: 20, long: 17, fuzionata: 15, anulata: 14 };
@@ -162,6 +162,9 @@
 
     const S = mockState({ state: 'success', role: 'vizitator', size: 'phone', theme: 'light', voted: false, following: false,
       photo: 0, resent: false, added: [], draft: '', draftError: false, sent: false }, { roles: ROLES, states: STATES.map(x => x[0]) });
+    // "Negăsită" (Q-052): the id asked for, when no sesizare has it; #6 by default (in Field.md, outside the area, never seeded)
+    const askedId = URLP.get('id');
+    S.missing = askedId !== null && !findIssue(Number(askedId)) ? askedId : '6';
     S.id = Number(URLP.get('id')) || 9;
     if (!findIssue(S.id)) S.id = 9; // the seed, or #25: the example sesizare just sent from DS-003 (shared.js)
     S.anon = URLP.get('anonim') === '1'; // #25 sent with "Raportează anonim" 
@@ -423,7 +426,19 @@
         <div class="idrow"><button class="btn btn-secondary">${ic('i-refresh')}Încearcă din nou</button><a class="btn btn-ghost" href="${mockHref('DS-001')}">Înapoi la hartă</a></div></div></div></div>`;
     }
 
+    // Q-052: an id with no sesizare. The h1 names it; an id that is not a number gets "Sesizare negăsită". Not red: nothing failed.
+    function notFoundView() {
+      const n = /^[1-9][0-9]{0,8}$/.test(S.missing) ? S.missing : null;
+      return `<div class="wrap"><div class="top">${backLink()}
+        <h1 class="title">${n ? `Sesizarea #${n}` : 'Sesizare negăsită'}</h1>
+        <div class="msg msg-empty" role="status"><span class="ico">${ic('i-search', 'i-lg')}</span>
+          <div class="msg-title">${n ? `Nu am găsit sesizarea #${n}` : 'Nu am găsit sesizarea'}</div>
+          <p class="muted">Poate numărul e greșit sau sesizarea nu există. Pe hartă vezi toate sesizările din Cartierul Tineretului.</p>
+          <div class="btns"><a class="btn btn-primary" href="${mockHref('DS-001')}">${ic('i-map')}Înapoi la hartă</a></div></div></div></div>`;
+    }
+
     function content() {
+      if (S.state === 'negasita') return notFoundView();
       if (S.state === 'loading') return loadingView();
       if (S.state === 'error') return errorView();
       const i = current();
@@ -472,6 +487,7 @@
       rezolvata: 'Sesizarea #20 (rezolvată și în DS-001): galeria are două poze, „La raportare” și „La rezolvare”; cronologia arată poza la pasul „Rezolvată”. Poza de rezolvare e un placeholder: nu există încă o poză reală „după”.',
       fuzionata: 'Exemplu de unire: #15 în #14 (aceeași categorie și subcategorie, Strada Picasso, la 38 m). Pe #15: bannerul „Această sesizare a fost unită cu #14”, cu link. Pe #14: în galerie și poza lui #15 („Din #15”), în cronologie unirea; operatorul vede „Anulează unirea” (DS-012). Voturile unice (5), poza și comentariile cu „din #15” urmează D-005.',
       anulata: 'Unirea #15 → #14 a fost anulată din DS-012 (exemplu). Pe ambele sesizări, cronologia păstrează unirea și adaugă „Unire anulată”, cu data și operatorul. #15 are din nou statusul, voturile, comentariile și urmăritorii ei (D-005); #14 nu mai are poza și comentariul „din #15”.',
+      negasita: 'Adresa are un id fără sesizare (Q-052): aici #6, care e în Field.md, dar în afara ariei, deci nu e în seed; încearcă și ?id=999 sau ?id=abc (id care nu e număr: „Sesizare negăsită”, fără număr). Același ecran pentru toate rolurile. Un singur h1, cu numărul cerut; mesajul nu e roșu, pentru că nu e o eroare. În aplicație, titlul paginii e „Sesizare negăsită”, pagina are <code>noindex</code>, iar răspunsul HTTP 404 vine din Bucata 17.',
       ratelimit: 'Cetățeanul a votat sau și-a retras votul de prea multe ori într-un timp scurt (D-006: cel mult 30 de voturi în 10 minute; retragerile intră în limită, Q-016): votul nu s-a schimbat, butonul e blocat, mesajul spune ce să facă. Vizitatorul, contul neconfirmat și operatorul nu pot vota (D-007, D-022), deci văd varianta lor.',
     };
     function notes() {
@@ -500,7 +516,7 @@
     /* ── Render ──────────────────────────────────────────────────────────── */
     function render() {
       syncBar(S);
-      syncUrl(S, S.anon && S.id === EXAMPLE_NEW.id ? { id: S.id, anonim: 1 } : { id: S.id });
+      syncUrl(S, S.state === 'negasita' ? { id: S.missing } : S.anon && S.id === EXAMPLE_NEW.id ? { id: S.id, anonim: 1 } : { id: S.id });
       const frame = document.getElementById('frame');
       frame.dataset.size = S.size;
       if (mapEl) mapEl.remove(); // detach before the frame is rebuilt, so the map keeps its state

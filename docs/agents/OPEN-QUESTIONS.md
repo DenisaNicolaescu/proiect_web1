@@ -42,6 +42,8 @@
 - Q-015 · In what order is the list on DS-001? · _answered_
 - Q-032 · In what order are the lists of DS-009 (Sesizările mele)? · _answered_
 - Q-046 · In what order are the categories with the same SLA, and the subcategories? · _answered_
+- Q-053 · What does DS-001 show when the area has no sesizare at all?
+- Q-054 · What does the app show at a path no view has?
 
 ### [Reporting](questions/reporting.md)
 - Q-020 · Does a sesizare have a title, and who writes it? · _answered_
@@ -52,6 +54,8 @@
 - Q-004 · Should citizen comments support image attachments or remain text-only? · _answered_
 - Q-016 · Can a vote be withdrawn, and can the author vote on their own sesizare? · _answered_
 - Q-017 · Which actions stay on a rezolvată, respinsă or fuzionată sesizare? · _answered_
+- Q-051 · Which sections does DS-002 show before comments and the status history exist? · _answered_
+- Q-052 · What does DS-002 show for an id with no sesizare? · _answered_
 
 ### [Stack and tooling](questions/stack-and-tooling.md)
 - Q-001 · What technology stack and web frameworks are required for this project? · _answered_
@@ -60,6 +64,7 @@
 - Q-006 · How do we take screenshots of the app for the design check? · _answered_
 - Q-044 · Where does the app run live, and which free accounts does the owner need?
 - Q-045 · How does the app choose between the light and the dark theme? · _answered_
+- Q-050 · What does a link to a view that is not built yet do? · _answered_
 
 ### [Triage and workflow](questions/triage-and-workflow.md)
 - Q-023 · Which status changes are allowed from each status? · _answered_
@@ -70,4 +75,5 @@
 - Q-034 · What happens to the changes after the tenth in the same 5 minutes? · _answered_
 - Q-037 · When an Admin changes a category's SLA, which sesizări take the new value? · _answered_
 - Q-038 · What happens instead of deleting a category or subcategory that has sesizări? · _answered_
+- Q-049 · What does the termen show on its last day, and on a weekend right after it? · _answered_
 

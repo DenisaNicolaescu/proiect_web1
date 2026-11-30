@@ -78,3 +78,11 @@
 - **Date:** 2026-11-29
 - **Recorded as:** D-021
 - **Note (2026-11-29):** Drawn in `docs/design/mocks/DS-006.html` (states "Succes: scoasă din formular", "Șterge (confirmare)"). Labels (owner, 2026-11-29): the button "Scoate din formularul de raportare", the tag "Nu apare la raportare", the way back "Arată din nou la raportare". The mock also keeps the only subcategory of a category from being deleted, as every sesizare has a subcategory (D-014).
+
+## Q-049 · What does the termen show on its last day, and on a weekend right after it?
+- **Status:** answered
+- **Blocks:** the termen text on DS-001 and DS-002 (Bucata 6), and later on DS-004, DS-009, DS-014
+- **Who answers:** project owner
+- **Context:** D-024 counts the working days after a day. On the due day 0 working days are left after today, and on a Saturday after a Friday due day the sesizare is late by 0 working days; the mocks never show either case. Asked in the Bucata 6 plan (A3).
+- **Answer:** Today counts while it is a working day, so the due day shows "Mai este 1 zi lucrătoare"; from the day after the termen, "Termen depășit cu N zile lucrătoare" with N at least 1 (owner, 2026-11-30). Recorded as D-037.
+- **Date:** 2026-11-30

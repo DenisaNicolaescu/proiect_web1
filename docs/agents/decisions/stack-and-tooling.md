@@ -61,3 +61,23 @@
 - **Rejected:** A git-ignored folder on the server's disk; waiting for Q-044 and an object storage (R2).
 - **Evidence:** Answer A3 (a) of the Bucata 5 plan (2026-11-30); Q-044; D-033.
 - **Source:** interview · confidence high
+
+## D-038 · The public API is read-only under /api, and photos are served only through their sesizare
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** The server's endpoints live under `/api`. A photo is served only through its sesizare (`/api/sesizari/:id/photo/thumb` and `/large`), never by the id of its `photos` row, so a photo uploaded before its sesizare exists (D-033) cannot be fetched. Photos are sent with `Cache-Control: public, max-age=86400` (one day, not immutable: a photo that must be taken down, e.g. for faces or number plates, leaves the caches within a day). No endpoint takes a free date from the client: the age filter is one of the intervals of Q-011, so the working-days functions see only dates from the database (review of PR #2). Lists never read `photos.large` (review of PR #5).
+- **Why:** The first endpoints (Bucata 6); D-033 creates photos that no sesizare refers to yet; `orthodoxEaster` throws outside 1900–2099.
+- **Rejected:** Serving photos by photo id; caching photos for a year as immutable.
+- **Evidence:** User approval of D-038 and of the one-day cache (2026-11-30); D-033; D-034; Q-011.
+- **Source:** interview · confidence high
+
+## D-039 · A server error reaches the visitor only as a generic 500; the server logs errors only
+- **Status:** approved
+- **Date:** 2026-11-30
+- **Confirmed:** 2026-11-30
+- **Rule:** A server error (5xx) reaches the visitor only as a generic 500: `{"statusCode":500,"error":"Internal Server Error","message":"A apărut o eroare pe server."}`. The real error goes to the server log. Client errors (4xx, validation) keep Fastify's answer. The server logs errors only (level `error`), never the request lines, which carry the visitors' IP addresses.
+- **Why:** Review of PR #6: with the logger off and no error handler, a database failure sent the raw pg message (e.g. `connect ECONNREFUSED 127.0.0.1:5432`) to any visitor and logged nothing.
+- **Rejected:** Fastify's default error answer, which carries the error's message; logging every request line.
+- **Evidence:** User approval of the D-039 proposal, including the error-only log without the visitors' IPs (2026-11-30); `server/src/app.ts`, `server/src/index.ts`, `server/test/app.test.ts`.
+- **Source:** interview · confidence high

@@ -1,0 +1,19 @@
+// The page title of each view, and noindex for a page that is not found (owner, 2026-11-30; the real 404 comes with Bucata 17).
+import { useEffect } from 'react';
+
+// The neighbourhood stays in the map's title, as in index.html (review of PR #6)
+export const MAP_TITLE = 'Harta sesizărilor · Cartierul Tineretului';
+/** DS-002: the sesizare's own title once it is loaded, so its tabs and links tell apart */
+export const detailTitle = (id: string, title?: string) => `${title ? `${title} · ` : ''}Sesizarea #${id} · Harta sesizărilor`;
+
+export function useTitle(title: string, noindex = false) {
+  useEffect(() => { document.title = title; }, [title]);
+  useEffect(() => {
+    if (!noindex) return;
+    const meta = document.createElement('meta');
+    meta.name = 'robots';
+    meta.content = 'noindex';
+    document.head.appendChild(meta);
+    return () => meta.remove();
+  }, [noindex]);
+}

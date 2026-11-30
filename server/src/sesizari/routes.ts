@@ -1,0 +1,34 @@
+// The read-only public API of DS-001 and DS-002 (D-038). Fastify validates every input with its schema: ids are whole
+// numbers from 1, the filters are fixed values only (no free date, review of PR #2), anything else is a 400.
+import { AGE_FILTERS, FILTER_STATUSES } from '@proiect/shared';
+import type { FastifyInstance } from 'fastify';
+import type pg from 'pg';
+import { getPhoto, getSesizare, listCategories, listSesizari, type ListFilters } from './queries.js';
+
+const ID = { type: 'integer', minimum: 1, maximum: 2147483647 } as const;
+// D-038: one day, not immutable, so a photo that must be taken down leaves the caches within a day
+const PHOTO_CACHE = 'public, max-age=86400';
+
+export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; now: () => Date }) {
+  app.get<{ Querystring: ListFilters }>('/api/sesizari', {
+    schema: { querystring: { type: 'object', additionalProperties: false, properties: {
+      categorie: ID,
+      status: { type: 'array', items: { type: 'string', enum: [...FILTER_STATUSES] }, maxItems: FILTER_STATUSES.length },
+      raportata: { type: 'string', enum: AGE_FILTERS.map(a => a.value) },
+    } } },
+  }, req => listSesizari(db, req.query, now()));
+
+  app.get<{ Params: { id: number } }>('/api/sesizari/:id', {
+    schema: { params: { type: 'object', properties: { id: ID }, required: ['id'] } },
+  }, async (req, reply) => (await getSesizare(db, req.params.id, now())) ?? reply.callNotFound());
+
+  app.get<{ Params: { id: number; size: 'thumb' | 'large' } }>('/api/sesizari/:id/photo/:size', {
+    schema: { params: { type: 'object', properties: { id: ID, size: { type: 'string', enum: ['thumb', 'large'] } }, required: ['id', 'size'] } },
+  }, async (req, reply) => {
+    const jpeg = await getPhoto(db, req.params.id, req.params.size);
+    if (!jpeg) return reply.callNotFound();
+    return reply.type('image/jpeg').header('cache-control', PHOTO_CACHE).send(jpeg);
+  });
+
+  app.get('/api/categories', () => listCategories(db));
+}

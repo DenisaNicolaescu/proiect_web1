@@ -9,6 +9,7 @@
 - **Proposed answer:** Text-only to prevent unmoderated media spam and storage abuse; citizen photos are uploaded at report creation, while resolution evidence photos are uploaded exclusively by operators.
 - **Answer:** Comments are text only (the owner's DS-002 brief: "comentarii doar text").
 - **Date:** 2026-11-26
+- **Confirmed:** 2026-11-30
 
 ## Q-016 · Can a vote be withdrawn, and can the author vote on their own sesizare?
 - **Status:** answered
@@ -30,3 +31,19 @@
 - **Proposed answer:** Rezolvată and respinsă keep vote, comment and follow (a neighbour can say the problem is back). A fuzionată sesizare has no actions of its own and sends people to the primary one, as D-005 aggregates them there. Drawn this way in `docs/design/mocks/DS-002.html`.
 - **Answer:** The proposed answer, accepted by the owner: rezolvată and respinsă keep vote, comment and follow; a fuzionată sesizare has no actions of its own and sends people to the primary one.
 - **Date:** 2026-11-26
+
+## Q-051 · Which sections does DS-002 show before comments and the status history exist?
+- **Status:** answered
+- **Blocks:** DS-002 in Bucata 6
+- **Who answers:** project owner
+- **Context:** Comments come with Bucata 10, the status history with Bucata 11; every seed sesizare is nouă and has no comments. Asked in the Bucata 6 plan (A2).
+- **Answer:** The timeline shows only "Sesizare trimisă" (from the report time); the comments section is left out until Bucata 10 (owner, 2026-11-30).
+- **Date:** 2026-11-30
+
+## Q-052 · What does DS-002 show for an id with no sesizare?
+- **Status:** answered
+- **Blocks:** DS-002 for /issues/6, /issues/999, /issues/abc
+- **Who answers:** project owner
+- **Context:** The approved DS-002 mock has loading and error states, but none for a sesizare that does not exist. Asked in the Bucata 6 plan (A4).
+- **Answer:** A "Negăsită" state is drawn in `docs/design/mocks/DS-002.html` first, confirmed, then built: h1 "Sesizarea #N", "Nu am găsit sesizarea #N", "Înapoi la hartă". The view sets the title "Sesizare negăsită" and `<meta name="robots" content="noindex">`; the real HTTP 404 comes when the server serves the client (Bucata 17) (owner, 2026-11-30).
+- **Date:** 2026-11-30

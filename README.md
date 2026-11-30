@@ -80,6 +80,7 @@ Aplicația este construită pe baza cerințelor din [docs/brief.md](file:///home
   3. Redimensionare: JPEG progresiv, cel mult 1280 px pe latura lungă, și o miniatură de 320 × 240 (D-011, D-028).
   - Seed-ul trece prin același proces ca o poză încărcată (D-011); GPS-ul din EXIF doar verifică coordonatele din Field.md (abatere > 10 m oprește seed-ul). Fără originale, seed-ul folosește JPEG-urile fără EXIF din repo.
   - Pozele se păstrează în PostgreSQL, ca `bytea` (D-034); originalul nu se păstrează.
+- **API public, doar pentru citire (D-038):** `GET /api/sesizari` (filtre pe categorie, status și „Raportată”), `/api/sesizari/:id`, pozele prin sesizarea lor (`/api/sesizari/:id/photo/thumb|large`, păstrate în cache o zi) și `/api/categories`. Termenul afișat numără și ziua de azi, dacă e lucrătoare (D-037).
 - **Seed și primul admin:** `npm run db:seed` pune în bază cele 22 de sesizări din Field.md, cu numerele lor, ca „nouă”, de pe contul „Denisa N.” (D-027, D-036); `npm run admin:create` creează primul admin. Parolele se păstrează doar ca hash scrypt (D-035).
 - **Notificări prin email:** Un job în server rulează în fiecare minut și trimite fiecărui urmăritor un singur email la 5 minute după prima schimbare, cu toate schimbările din acel interval (primele 10 afișate, apoi „și încă N schimbări”), dintr-un tabel de schimbări netrimise ([D-020](file:///home/deny/proiect_web1/docs/agents/decisions/triage-and-workflow.md), D-032). În dezvoltare, emailurile ajung în Mailpit. Emailurile de cont (confirmare, resetare) sunt text simplu și pleacă imediat (D-026).
 - **Decizie:** [D-002](file:///home/deny/proiect_web1/docs/agents/decisions/stack-and-tooling.md#d-002--full-stack-technology-stack-nodejs-react-postgresqlpostgis).
@@ -115,6 +116,10 @@ Pentru a menține proiectul focalizat pe cerințele academice și ale asociație
 npm run db:migrate
 npm run db:seed
 npm run admin:create
+
+# Aplicația: serverul pe PORT și clientul pe serverul Vite, care trimite /api la server (două terminale)
+npm run dev:server
+npm run dev:client
 
 # Verificare integritate ledger (decizii, patterns, întrebări)
 python3 docs/agents/tools/ledger-lint.py
