@@ -13,7 +13,8 @@ if (!process.env.DATABASE_URL) {
 }
 
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
-const app = buildServer({ db });
+// Only errors: the request lines would log the visitors' IP addresses
+const app = buildServer({ db, logger: { level: 'error' } });
 app.addHook('onClose', () => db.end());
 app.listen({ port, host: '127.0.0.1' }).then(
   (address) => console.log(`Serverul ascultă pe ${address}`),

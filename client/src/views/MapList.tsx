@@ -17,15 +17,17 @@ import { DEFAULT_FILTERS, activeCount, apiQuery, readFilters, writeFilters, type
 import { today } from '../format';
 import { Link, navigate } from '../router';
 import { useDesktop } from '../useDesktop';
-import { useTitle } from './useTitle';
+import { MAP_TITLE, useTitle } from './useTitle';
 
 type ListState = 'ok' | 'empty' | 'loading' | 'error';
 const svg = (id: string) => `<svg class="i" aria-hidden="true"><use href="#${id}"/></svg>`;
 const NO_ITEMS: SesizareListItem[] = []; // one array, so the map does not redraw its pins at every render
-const reportedAgo = (i: SesizareListItem) => ageText(bucharestDay(new Date(i.reportedAt)), today());
+// "acum 3 zile" as text, the instant in <time datetime> for machines (review of PR #6)
+const ReportedAgo = ({ i }: { i: SesizareListItem }) =>
+  <time dateTime={i.reportedAt}>{ageText(bucharestDay(new Date(i.reportedAt)), today())}</time>;
 
 export function MapList({ search }: { search: string }) {
-  useTitle('Harta sesizărilor');
+  useTitle(MAP_TITLE);
   const desktop = useDesktop();
   const filters = readFilters(search);
   const query = apiQuery(filters);
@@ -57,14 +59,14 @@ export function MapList({ search }: { search: string }) {
   if (desktop) return (
     <div className="app ds-001 is-desktop">
       <AppBar desktop brandH1={false} current="DS-001" />
-      <div className="body">
+      <main className="body">
         <section className="listpane" aria-labelledby="list-h">
           <div className="listhead"><h1 id="list-h">Sesizări din cartier</h1><p className="num">{countLine}</p></div>
           <FilterFields filters={filters} categories={categories} onChange={setFilters} desktop />
           <div className="scroll scroll-top">{listBody}</div>
         </section>
         {map}
-      </div>
+      </main>
     </div>
   );
 
@@ -81,7 +83,7 @@ export function MapList({ search }: { search: string }) {
           onClick={() => setSheet(true)} id="filters-btn">
           <Icon id="i-filter" />Filtre{n > 0 && <span className="count-dot">{n}</span>}</button>
       </div>
-      <div className="body">
+      <main className="body">
         {view === 'list' && (
           <section className="listpane" aria-labelledby="list-h">
             <div className="listhead"><h2 id="list-h">Listă</h2><p className="num">{countLine}</p></div>
@@ -90,7 +92,7 @@ export function MapList({ search }: { search: string }) {
         )}
         {map}
         {view === 'map' && popup && <div className="bottom-stack over-map">{popup}</div>}
-      </div>
+      </main>
       {sheet && <FilterSheet filters={filters} categories={categories} count={state === 'ok' ? items.length : 0} onChange={setFilters}
         onClose={() => { setSheet(false); document.getElementById('filters-btn')?.focus(); }} />}
     </div>
@@ -223,7 +225,7 @@ function Card({ item: i, current, back }: { item: SesizareListItem; current: boo
           <span className="card-top"><span className="card-id">#{i.id}</span><StatusBadge status={i.status} /></span>
           <span className="card-title" title={i.title}>{i.title}</span>
           <span className="meta"><Icon id="i-tag" /><span>{i.category} · {subName(i.subcategory)}</span></span>
-          <span className="meta"><Icon id="i-pin" /><span>{i.street} · {reportedAgo(i)}</span></span>
+          <span className="meta"><Icon id="i-pin" /><span>{i.street} · <ReportedAgo i={i} /></span></span>
           <span className="card-foot"><TermenBadge termen={i.termen} /><span className="meta num"><Icon id="i-votes" /><span>{votesText(i.votes)}</span></span></span>
         </span>
       </Link>
@@ -238,7 +240,7 @@ function Preview({ item: i, back, desktop, onClose }: { item: SesizareListItem; 
         <div className="card-top popup-top"><span className="card-id">#{i.id}</span><StatusBadge status={i.status} /></div>
         <button type="button" className="close" aria-label="Închide previzualizarea" onClick={onClose}><Icon id="i-x" /></button></div>
       <h3>{i.title}</h3>
-      <span className="meta"><Icon id="i-pin" /><span>{i.street} · {reportedAgo(i)}</span></span>
+      <span className="meta"><Icon id="i-pin" /><span>{i.street} · <ReportedAgo i={i} /></span></span>
       <div className="card-foot"><TermenBadge termen={i.termen} /><span className="meta num"><Icon id="i-votes" /><span>{votesText(i.votes)}</span></span></div>
       <Link className="btn btn-primary" href={`/issues/${i.id}`} back={back}>Vezi detalii <Icon id="i-chevron" /></Link>
     </div>
@@ -252,11 +254,19 @@ function pinIcon(i: SesizareListItem, selected: boolean) {
     html: `<span class="pin st-${i.status}${selected ? ' is-selected' : ''}">${svg(statusIcon(i.status))}${late}</span>` });
 }
 
+// The pin's name and pressed state, on its element (absent while the pin sits inside a cluster)
+function labelPin(marker: L.Marker, i: SesizareListItem, selected: boolean) {
+  const el = marker.getElement();
+  el?.setAttribute('aria-label', `Sesizarea #${i.id}, ${STATUS_NAMES[i.status]}${termenAria(i.termen)}: ${i.title}`);
+  el?.setAttribute('aria-pressed', String(selected));
+}
+
 function MapPane({ items, selected, onSelect, desktop, hidden, state, legendOpen, onLegend, onClear, onRetry, popup }: {
   items: SesizareListItem[]; selected: number | null; onSelect: (id: number) => void; desktop: boolean; hidden: boolean; state: ListState;
   legendOpen: boolean; onLegend: () => void; onClear: () => void; onRetry: () => void; popup: ReactNode }) {
   const slot = useRef<HTMLDivElement>(null);
-  const ref = useRef<{ map: L.Map; area: L.GeoJSON; cluster: L.MarkerClusterGroup; markers: Map<number, L.Marker> } | null>(null);
+  const ref = useRef<{ map: L.Map; area: L.GeoJSON; cluster: L.MarkerClusterGroup;
+    markers: Map<number, { marker: L.Marker; item: SesizareListItem }> } | null>(null);
   const picked = useRef(false);
   const fit = () => ref.current?.map.fitBounds(ref.current.area.getBounds(), { padding: [16, 16], animate: false });
 
@@ -296,24 +306,38 @@ function MapPane({ items, selected, onSelect, desktop, hidden, state, legendOpen
   // Shown again on a phone (Hartă after Listă) or the layout changed: Leaflet measures its box again
   useEffect(() => { if (!hidden) ref.current?.map.invalidateSize(); }, [hidden, desktop]);
 
+  // The pins are built only when the list changes, all at once (addLayers); a new selection only swaps two icons (review of PR #6)
+  const selectedRef = useRef(selected);
+  selectedRef.current = selected;
+  const shown = useRef<number | null>(null); // the pin drawn as selected
   useEffect(() => {
     const m = ref.current;
     if (!m) return;
     m.cluster.clearLayers();
     m.markers.clear();
-    for (const i of items) {
-      const marker = L.marker([i.lat, i.lon], { icon: pinIcon(i, selected === i.id), keyboard: true });
-      marker.on('add', () => {
-        const el = marker.getElement();
-        el?.setAttribute('aria-label', `Sesizarea #${i.id}, ${STATUS_NAMES[i.status]}${termenAria(i.termen)}: ${i.title}`);
-        el?.setAttribute('aria-pressed', String(selected === i.id));
-      });
+    const all = items.map(i => {
+      const marker = L.marker([i.lat, i.lon], { icon: pinIcon(i, selectedRef.current === i.id), keyboard: true });
+      marker.on('add', () => labelPin(marker, i, selectedRef.current === i.id));
       marker.on('click', () => { picked.current = true; onSelect(i.id); });
-      m.markers.set(i.id, marker);
-      m.cluster.addLayer(marker);
+      m.markers.set(i.id, { marker, item: i });
+      return marker;
+    });
+    m.cluster.addLayers(all);
+    shown.current = selectedRef.current;
+  }, [items, onSelect]);
+
+  useEffect(() => {
+    const m = ref.current;
+    if (!m) return;
+    for (const id of new Set([shown.current, selected])) {
+      const pin = id !== null ? m.markers.get(id) : undefined;
+      if (!pin) continue;
+      pin.marker.setIcon(pinIcon(pin.item, id === selected));
+      labelPin(pin.marker, pin.item, id === selected); // setIcon draws a new element
     }
+    shown.current = selected;
     // A pin picked on the map comes out of its cluster, and on a phone sits above the preview card
-    const sel = selected !== null ? m.markers.get(selected) : undefined;
+    const sel = selected !== null ? m.markers.get(selected)?.marker : undefined;
     if (sel && picked.current) {
       picked.current = false;
       if (m.cluster.getVisibleParent(sel) !== sel) m.map.setView(sel.getLatLng(), 19, { animate: false });
@@ -323,7 +347,7 @@ function MapPane({ items, selected, onSelect, desktop, hidden, state, legendOpen
       }
     }
     placeRef.current();
-  }, [items, selected, desktop, onSelect]);
+  }, [items, selected, desktop]);
 
   return (
     <section className="mapwrap" aria-label="Harta sesizărilor din Cartierul Tineretului" hidden={hidden}>

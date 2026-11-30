@@ -801,3 +801,25 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Q-053 rămâne deschisă, pentru Bucata 9: fără filtre, mesajul „Nicio sesizare încă”. Q-054 rămâne cum e, până la 404-ul real din Bucata 17. Ambele sunt notate în `BUILD-PLAN.md`.
   - În consolă apărea `favicon.ico` 404: acum aplicația are un favicon SVG, iconița de hartă din sprite, în albastrul primar (deschis sau închis, după tema sistemului).
   - Am cerut push și PR spre `main`, fără merge local.
+
+## Sesiunea 17 — 30 noiembrie 2026
+
+- **Data:** 2026-11-30
+- **Ce am cerut (What I asked):**  
+  O recenzie a PR #6 făcută de trei sub-agenți în paralel (performanță, securitate, SEO și GEO), apoi corecturile, cu teste întâi.
+
+- **Ce am primit (What I received):**  
+  - Performanță: la fiecare click pe un pin se reconstruiau toți markerii și clusterele.
+  - Securitate: voturile se numărau de la toate conturile, nu doar de la cetățeni (D-022); un link cu un escape stricat (`/issues/%E0`) albea pagina; o eroare de server ajungea la vizitator cu mesajul ei intern și nu se scria nicăieri.
+  - SEO și GEO: nimic contra planului; sugestii pentru titluri, `<time datetime>`, `<main>`, meta description, Open Graph și JSON-LD.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Am cerut toate patru corecturile și sugestiile mici, iar meta description, Open Graph și JSON-LD sunt notate la Bucata 17 în `BUILD-PLAN.md`.
+  - Rezultatul:
+    - markerii se construiesc doar când se schimbă lista, toți odată (`addLayers`); la o selecție se schimbă doar iconițele a doi pini;
+    - voturile se numără doar de la conturile cu rol cetățean, cu test pentru un cont promovat la operator;
+    - id-ul din `/issues/:id` se decodează fără să arunce (`issueParam`); un escape stricat arată „Sesizare negăsită”;
+    - serverul are un handler de erori: vizitatorul primește un 500 generic, eroarea reală se scrie în log (doar erorile, fără liniile cererilor, care ar conține IP-urile vizitatorilor); propunerea de decizie e în raportul sesiunii, de aprobat;
+    - detaliul nu mai poate arăta o clipă sesizarea anterioară: view-ul pornește de la zero pentru fiecare id;
+    - titlul detaliului conține titlul sesizării, titlul hărții păstrează „Cartierul Tineretului”;
+    - datele sunt în `<time datetime>`, conținutul fiecărui view în `<main>` (PATTERN-013, `candidate`).

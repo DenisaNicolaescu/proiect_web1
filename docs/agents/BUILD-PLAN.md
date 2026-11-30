@@ -23,4 +23,4 @@
 | 14 | DS-009 și DS-010 | |
 | 15 | Admin: DS-006 și DS-013 | |
 | 16 | Statistici DS-005, calculate din date | |
-| 17 | Deploy live (Q-044, `/health`), o săptămână de triaj, `docs/sustinere.md`; serverul servește clientul și răspunde cu HTTP 404 real la paginile negăsite (DS-002 „Negăsită”, Q-052) și la adresele fără view, care până atunci duc la hartă (Q-054) | |
+| 17 | Deploy live (Q-044, `/health`), o săptămână de triaj, `docs/sustinere.md`; serverul servește clientul și răspunde cu HTTP 404 real la paginile negăsite (DS-002 „Negăsită”, Q-052) și la adresele fără view, care până atunci duc la hartă (Q-054); meta description, Open Graph și JSON-LD (revizia PR #6) | |

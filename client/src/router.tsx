@@ -9,6 +9,13 @@ const subscribe = (fn: () => void) => {
 };
 const snapshot = () => location.pathname + location.search;
 
+/** The id of /issues/:id, decoded; '' for a malformed escape such as %E0, which is no sesizare (Q-052); null for any other path. */
+export function issueParam(pathname: string): string | null {
+  const m = /^\/issues\/([^/]+)\/?$/.exec(pathname);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]!); } catch { return ''; }
+}
+
 /** Goes to `href` in the app. `state.back` is where "Înapoi la hartă" leads (the map with its filters); replace keeps no history entry. */
 export function navigate(href: string, { replace = false, back }: { replace?: boolean; back?: string } = {}) {
   const state = back ? { back } : null;

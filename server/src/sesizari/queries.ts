@@ -1,5 +1,6 @@
 // The SQL of the public API (D-038). The lists never join `photos`: a card's thumbnail comes from its own endpoint, which
 // reads only the `thumb` column (review of PR #5). Dates the client sends are never used: the age filter is an enum (Q-011).
+// Votes count Cetățean accounts only: a vote kept from before a promotion to Operator or Admin does not count (D-022).
 import { bucharestDay, termen, type AgeFilter, type Category, type FilterStatus, type SesizareDetail, type SesizareList,
   type SesizareListItem, type Status } from '@proiect/shared';
 import type pg from 'pg';
@@ -11,7 +12,8 @@ type Row = { id: number; title: string; status: Status; category: string; subcat
 
 const SELECT = `SELECT s.id, s.title, s.status, c.name AS category, sc.name AS subcategory, s.street,
     ST_Y(s.location::geometry) AS lat, ST_X(s.location::geometry) AS lon, s.reported_at, s.due_on::text AS due_on,
-    (SELECT count(DISTINCT v.user_id) FROM votes v WHERE v.sesizare_id = s.id)::int AS votes`;
+    (SELECT count(DISTINCT v.user_id) FROM votes v JOIN users vu ON vu.id = v.user_id
+      WHERE v.sesizare_id = s.id AND vu.role = 'cetatean')::int AS votes`;
 const FROM = `FROM sesizari s JOIN subcategories sc ON sc.id = s.subcategory_id JOIN categories c ON c.id = sc.category_id`;
 // "Raportată" (Q-011): the report day in Bucharest (D-024 (4)) against today's day there; 3 months as calendar months
 const AGE = `CASE $3::text

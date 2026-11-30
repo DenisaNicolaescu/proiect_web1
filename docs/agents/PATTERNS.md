@@ -18,6 +18,7 @@
 - PATTERN-010 · A command is a tested function plus a thin *-cli.ts · candidate
 - PATTERN-011 · A public endpoint: a schema for every input, its SQL in a queries module, an inject test on sesizari_test · approved
 - PATTERN-012 · A view's CSS is its mock's <style>, scoped under the view's root · approved
+- PATTERN-013 · A view's content is in <main>, each date shown in <time datetime> · candidate
 
 ---
 
@@ -126,4 +127,12 @@
 - **How:** The shared parts of `docs/design/mocks/shared.css` the view needs go to `client/src/styles/components.css`, copied as they are; the mock's own `<style>` goes to `client/src/views/<View>.css`, nested under `.ds-0NN`, with `.frame[data-size="desktop"]` / `"phone"` written `&.is-desktop` / `&.is-phone`. The view's root carries `app ds-0NN is-phone|is-desktop`, chosen in script (`useDesktop`, from 1024 px), because the two layouts put their one `<h1>` in different places. The icons are the mocks' sprite (`client/src/icons.ts`), checked by `client/test/icons.test.ts`. A rule that differs from the mock says why in a comment.
 - **Example:** `client/src/views/MapList.css`, `client/src/views/SesizareDetail.css`, `client/src/useDesktop.ts`
 - **Why:** The approved mocks are the design (DESIGN.md → Procedure); copying their CSS keeps the app equal to them, and the scope keeps one view's rules out of another.
+- **Source:** session · confidence medium
+
+## PATTERN-013 · A view's content is in <main>, each date shown in <time datetime>
+- **Status:** candidate
+- **Use when:** A build part builds or changes a view
+- **How:** The view's own content (everything under the app bar) is one `<main>`, keeping its layout class (`<main className="body">`, `<main className="page">`). A date or time shown as text ("acum 3 zile", "15 nov 2026, ora 12:32") sits in `<time dateTime={iso}>` with the ISO instant the API sent, so machines read it while people read the text.
+- **Example:** `client/src/views/MapList.tsx` (`ReportedAgo`), `client/src/views/SesizareDetail.tsx` (`When`, `Day`)
+- **Why:** Review of PR #6 (SEO and GEO): a landmark for the main content, and dates that search engines and AI assistants read without guessing the text.
 - **Source:** session · confidence medium

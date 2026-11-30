@@ -13,7 +13,7 @@ import { TermenBadge, StatusBadge, statusIcon } from '../components/Status';
 import { coordText, dayText, timeText } from '../format';
 import { Link } from '../router';
 import { useDesktop } from '../useDesktop';
-import { useTitle } from './useTitle';
+import { detailTitle, useTitle } from './useTitle';
 
 const ID = /^[1-9][0-9]{0,8}$/; // the ids the server accepts (D-038); anything else is not a sesizare
 
@@ -22,7 +22,8 @@ export function SesizareDetail({ rawId }: { rawId: string }) {
   const valid = ID.test(rawId);
   const { load, retry } = useApi<Detail>(valid ? `/api/sesizari/${rawId}` : null);
   const status = valid ? load.status : 'notfound';
-  useTitle(status === 'notfound' ? 'Sesizare negăsită' : `Sesizarea #${rawId} · Harta sesizărilor`, status === 'notfound');
+  useTitle(status === 'notfound' ? 'Sesizare negăsită' : detailTitle(rawId, load.status === 'ok' ? load.data.title : undefined),
+    status === 'notfound');
   // "Înapoi la hartă": to the map with the filters it came from (state.back, router.tsx)
   const back = (history.state as { back?: string } | null)?.back ?? '/';
   const backLink = <Link className="btn btn-ghost back" href={back}><Icon id="i-back" />Înapoi la hartă</Link>;
@@ -69,18 +70,23 @@ export function SesizareDetail({ rawId }: { rawId: string }) {
   return (
     <div className={`app ds-002 ${desktop ? 'is-desktop' : 'is-phone'}`}>
       <AppBar desktop={desktop} brandH1={false} />
-      <div className="page">{content}</div>
+      <main className="page">{content}</main>
     </div>
   );
 }
 
-const when = (i: Detail) => { const d = new Date(i.reportedAt); return `${dayText(d)}, ora ${timeText(d)}`; };
+// The report time as text, and in <time datetime> for machines (review of PR #6)
+const When = ({ i }: { i: Detail }) => {
+  const d = new Date(i.reportedAt);
+  return <time dateTime={i.reportedAt}>{dayText(d)}, ora {timeText(d)}</time>;
+};
+const Day = ({ i }: { i: Detail }) => <time dateTime={i.reportedAt}>{dayText(new Date(i.reportedAt))}</time>;
 
 function Gallery({ i }: { i: Detail }) {
   return (
     <section className="gallery" aria-label="Fotografii">
       <div className="photo-main"><img src={largeUrl(i.id)} alt={`Fotografia sesizării #${i.id} la raportare: ${i.title}`} /></div>
-      <p className="caption">Fotografie de la raportare · {dayText(new Date(i.reportedAt))}</p>
+      <p className="caption">Fotografie de la raportare · <Day i={i} /></p>
     </section>
   );
 }
@@ -91,8 +97,8 @@ function Head({ i }: { i: Detail }) {
       <div className="idrow"><span className="card-id">#{i.id}</span><StatusBadge status={i.status} /></div>
       <h1 className="title">{i.title}</h1>
       <p className="meta">{i.author
-        ? <><Icon id="i-user" /><span>Raportată de <strong>{i.author}</strong> · {when(i)}</span></>
-        : <span><Icon id="i-user-off" /><span>Raportată anonim</span> · {when(i)}</span>}</p>
+        ? <><Icon id="i-user" /><span>Raportată de <strong>{i.author}</strong> · <When i={i} /></span></>
+        : <span><Icon id="i-user-off" /><span>Raportată anonim</span> · <When i={i} /></span>}</p>
     </div>
   );
 }
@@ -101,7 +107,7 @@ function StatusPanel({ i }: { i: Detail }) {
   return (
     <section className="panel" aria-labelledby="st-h"><h2 className="sec sr-only" id="st-h">Status</h2>
       <div className={`status-now st-${i.status}`}><span className="status-ico"><Icon id={statusIcon(i.status)} size="lg" /></span>
-        <div><div className="status-name">{STATUS_NAMES[i.status]}</div><div className="hint">din {dayText(new Date(i.reportedAt))}</div></div></div>
+        <div><div className="status-name">{STATUS_NAMES[i.status]}</div><div className="hint">din <Day i={i} /></div></div></div>
       {i.termen && <div className="termen"><TermenBadge termen={i.termen} />
         <span className="hint">Termenul se numără în zile lucrătoare, fără weekenduri și sărbători legale.</span></div>}
     </section>
@@ -154,7 +160,7 @@ function Timeline({ i }: { i: Detail }) {
     <section className="panel" aria-labelledby="tl-h"><h2 className="sec" id="tl-h">Cronologie</h2>
       <ol className="tl"><li><span className="status-ico st-noua"><Icon id="i-noua" /></span><div className="tl-body">
         <span className="tl-head"><span className="tl-title">Sesizare trimisă</span></span>
-        <span className="hint">{i.author ? `de ${i.author} · ${when(i)}` : `Trimisă anonim · ${when(i)}`}</span></div></li></ol>
+        <span className="hint">{i.author ? `de ${i.author}` : 'Trimisă anonim'} · <When i={i} /></span></div></li></ol>
     </section>
   );
 }
