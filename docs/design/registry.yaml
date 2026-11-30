@@ -18,7 +18,7 @@ designs:
   - id: DS-002
     name: Sesizare Detail
     kind: screen
-    status: draft
+    status: approved
     route: /issues/:id
     roles: [vizitator]
     description: >-
