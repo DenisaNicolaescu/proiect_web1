@@ -288,6 +288,7 @@ describe('POST /api/auth/email: change the address of an unconfirmed account (D-
   test('the new address gets a new link, the old link stops working, the old address is free again', async () => {
     const cookie = sid(await register());
     const old = tokenIn(mails[0]!);
+    now += MIN + SEC; // past the 60 seconds of the registration email (D-041 (6))
     const res = await post('/email', { email: 'Ana.Noua@auth.test' }, { cookie });
     expect(res.statusCode).toBe(200);
     expect(res.json().user).toMatchObject({ email: 'ana.noua@auth.test', confirmed: false });
@@ -306,6 +307,34 @@ describe('POST /api/auth/email: change the address of an unconfirmed account (D-
     const ion = sid(await post('/login', { email: 'ion@auth.test', password: 'parola-ion-1' }));
     expect((await post('/email', { email: 'ion2@auth.test' }, { cookie: ion })).statusCode).toBe(403);
     expect((await post('/email', { email: 'x@auth.test' })).statusCode).toBe(401);
+  });
+
+  test('within 60 seconds of the last link: 429, the address stays and nothing is sent (D-041 (6), Q-056)', async () => {
+    const cookie = sid(await register());
+    now += 59 * SEC;
+    const early = await post('/email', { email: 'ana.noua@auth.test' }, { cookie });
+    expect(early.statusCode).toBe(429);
+    expect(early.json().code).toBe('too_soon');
+    expect(await me(cookie)).toMatchObject({ email: ANA.email });
+    expect(mails).toHaveLength(1);
+    expect((await post('/confirm', { token: tokenIn(mails[0]!) })).statusCode).toBe(200); // the old link still works
+  });
+
+  test('at most 5 changes in one hour from one IP; the 6th gets a 429 and sends nothing; another IP is not affected (D-041 (6))', async () => {
+    const cookie = sid(await register());
+    for (let i = 0; i < 5; i++) {
+      now += MIN + SEC;
+      expect((await post('/email', { email: `noua${i}@auth.test` }, { cookie, ip: '10.6.0.1' })).statusCode).toBe(200);
+    }
+    now += MIN + SEC;
+    const sixth = await post('/email', { email: 'noua5@auth.test' }, { cookie, ip: '10.6.0.1' });
+    expect(sixth.statusCode).toBe(429);
+    expect(sixth.json().code).toBe('too_many_requests');
+    expect(await me(cookie)).toMatchObject({ email: 'noua4@auth.test' });
+    expect(mails).toHaveLength(6);
+    expect((await post('/email', { email: 'noua6@auth.test' }, { cookie, ip: '10.6.0.2' })).statusCode).toBe(200);
+    now += HOUR;
+    expect((await post('/email', { email: 'noua7@auth.test' }, { cookie, ip: '10.6.0.1' })).statusCode).toBe(200);
   });
 });
 
