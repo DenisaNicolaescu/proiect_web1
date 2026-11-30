@@ -1,17 +1,29 @@
-// Creating an account, shared by the seed (D-027 (2)) and `npm run admin:create` (D-027 (3)); registration (Bucata 8) will use it too.
-// D-035: the email in lower case; D-017: one address, one account.
+// Creating an account, shared by the seed (D-027 (2)), `npm run admin:create` (D-027 (3)) and registration (Bucata 8).
+// D-035: the email in lower case; D-017: one address, one account; D-028: the name 2–50 characters.
 import type pg from 'pg';
+import { NAME_MAX, NAME_MIN, nameValid, type Role } from '@proiect/shared';
 import { checkPassword, hashPassword } from './password.js';
 
-export type Role = 'cetatean' | 'operator' | 'admin';
+export type { Role };
 export type NewAccount = { email: string; name: string; password: string; role: Role; confirmed: boolean };
 
+/** What is wrong with the account, as its `code` for the client, with the message for the person. */
+export class AccountError extends Error {
+  constructor(readonly code: 'name' | 'email' | 'email_used', message: string) { super(message); }
+}
+
+export const normalEmail = (email: string) => email.trim().toLowerCase();
+export function checkEmail(email: string): void {
+  if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new AccountError('email', 'Scrie o adresă de email validă.');
+}
+
 /** Checks the account and inserts it; returns its id. Throws a message for the person, never the password. */
-export async function createAccount(client: pg.ClientBase, account: NewAccount): Promise<number> {
-  const email = account.email.trim().toLowerCase();
+export async function createAccount(client: pg.ClientBase | pg.Pool, account: NewAccount): Promise<number> {
+  const email = normalEmail(account.email);
   const name = account.name.trim();
-  if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new Error('Scrie o adresă de email validă.');
-  if (!name) throw new Error('Scrie numele contului.');
+  checkEmail(email);
+  if (!name) throw new AccountError('name', 'Scrie numele contului.');
+  if (!nameValid(name)) throw new AccountError('name', `Numele trebuie să aibă între ${NAME_MIN} și ${NAME_MAX} de caractere.`);
   checkPassword(account.password);
   try {
     const { rows: [row] } = await client.query<{ id: number }>(
@@ -20,7 +32,9 @@ export async function createAccount(client: pg.ClientBase, account: NewAccount):
       [email, name, account.role, await hashPassword(account.password), account.confirmed]);
     return row!.id;
   } catch (err) {
-    if ((err as { code?: string }).code === '23505') throw new Error(`Pentru adresa ${email} există deja un cont.`);
+    if (isUniqueViolation(err)) throw new AccountError('email_used', `Pentru adresa ${email} există deja un cont.`);
     throw err;
   }
 }
+
+export const isUniqueViolation = (err: unknown) => (err as { code?: string }).code === '23505';

@@ -175,7 +175,7 @@ describe('POST /api/auth/login (DS-007)', () => {
     const blocked = await post('/login', { email: 'ion@auth.test', password: 'parola-ion-1' }, { ip: '10.2.1.1' });
     expect(blocked.statusCode).toBe(429);
     expect(blocked.json().code).toBe('too_many_attempts');
-    now += 9 * MIN;
+    now += 8 * MIN; // 9 minutes after the 5th wrong attempt
     expect((await post('/login', { email: 'ion@auth.test', password: 'parola-ion-1' }, { ip: '10.2.1.1' })).statusCode).toBe(429);
     now += MIN + SEC;
     expect((await post('/login', { email: 'ion@auth.test', password: 'parola-ion-1' }, { ip: '10.2.1.1' })).statusCode).toBe(200);

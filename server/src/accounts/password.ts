@@ -1,20 +1,32 @@
 // D-035: a password is stored only as its scrypt hash (node:crypto), with a random salt per password.
 // Stored as "scrypt$N$r$p$<salt>$<hash>" (base64), so the cost can change later without breaking the stored ones.
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { PASSWORD_MIN_LENGTH } from '@proiect/shared';
 
 const COST = { N: 16384, r: 8, p: 1 };
 const KEY_LENGTH = 64;
-// D-016: at least 8 characters; the list of very common passwords is Q-048 (Bucata 8)
-export const PASSWORD_MIN_LENGTH = 8;
+export { PASSWORD_MIN_LENGTH };
+
+// D-041 (1): the very common passwords (SecLists, entries of at least 8 characters, in lower case), read once at start
+export const COMMON_PASSWORDS: ReadonlySet<string> = new Set(
+  readFileSync(new URL('./common-passwords.txt', import.meta.url), 'utf8').split('\n').filter(l => l && !l.startsWith('#')));
+
+/** The password rule broken, as its `code` (the client picks the message of DS-007 / DS-008), with the message for the person. */
+export class PasswordError extends Error {
+  constructor(readonly code: 'password_short' | 'password_common', message: string) { super(message); }
+}
 
 const derive = (password: string, salt: Buffer, cost: ScryptOptions) =>
   new Promise<Buffer>((resolve, reject) =>
     scrypt(password.normalize('NFC'), salt, KEY_LENGTH, cost, (err, key) => (err ? reject(err) : resolve(key))));
 
-/** Throws a message for the person when the password breaks the rule of D-016. Counts characters, not bytes. */
+/** Throws a PasswordError when the password breaks the rule of D-016 and D-041 (1). Counts characters, not bytes. */
 export function checkPassword(password: string): void {
   if ([...password].length < PASSWORD_MIN_LENGTH)
-    throw new Error(`Parola trebuie să aibă cel puțin ${PASSWORD_MIN_LENGTH} caractere.`);
+    throw new PasswordError('password_short', `Parola trebuie să aibă cel puțin ${PASSWORD_MIN_LENGTH} caractere.`);
+  if (COMMON_PASSWORDS.has(password.toLowerCase()))
+    throw new PasswordError('password_common', 'Parola asta e foarte des folosită și se ghicește ușor. Alege alta.');
 }
 
 export async function hashPassword(password: string): Promise<string> {

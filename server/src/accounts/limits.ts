@@ -1,0 +1,44 @@
+// The account limits, kept in server memory (D-031 (7): one instance; a restart forgets them). The clock is the app's
+// `now`, so the tests move it. A key is an email or an IP address; either one stops the action.
+
+/** D-016: after 5 wrong sign-in attempts in 10 minutes for one key, sign-in waits 10 minutes for that key. */
+export function signInLimit(now: () => Date, { max = 5, windowMs = 10 * 60_000, waitMs = 10 * 60_000 } = {}) {
+  const failures = new Map<string, number[]>();
+  const blockedUntil = new Map<string, number>();
+  const sweep = (t: number) => {
+    for (const [k, until] of blockedUntil) if (until <= t) blockedUntil.delete(k);
+    for (const [k, list] of failures) if (list.every(f => f <= t - windowMs)) failures.delete(k);
+  };
+  return {
+    blocked(keys: string[]): boolean {
+      const t = now().getTime();
+      return keys.some(k => (blockedUntil.get(k) ?? 0) > t);
+    },
+    fail(keys: string[]): void {
+      const t = now().getTime();
+      if (failures.size + blockedUntil.size > 10_000) sweep(t); // keeps memory bounded under many keys
+      for (const k of keys) {
+        const recent = (failures.get(k) ?? []).filter(f => f > t - windowMs);
+        recent.push(t);
+        if (recent.length >= max) { blockedUntil.set(k, t + waitMs); failures.delete(k); }
+        else failures.set(k, recent);
+      }
+    },
+  };
+}
+
+/** D-041 (4): at most `max` requests per key in a sliding hour; `hit` counts the request and says whether it may go on. */
+export function hourlyLimit(now: () => Date, max: number, windowMs = 60 * 60_000) {
+  const hits = new Map<string, number[]>();
+  return {
+    hit(key: string): boolean {
+      const t = now().getTime();
+      if (hits.size > 10_000) for (const [k, list] of hits) if (list.every(h => h <= t - windowMs)) hits.delete(k);
+      const recent = (hits.get(key) ?? []).filter(h => h > t - windowMs);
+      if (recent.length >= max) { hits.set(key, recent); return false; }
+      recent.push(t);
+      hits.set(key, recent);
+      return true;
+    },
+  };
+}
