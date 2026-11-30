@@ -25,7 +25,7 @@ const OSLO = { lat: 45.81445, lon: 24.13315 };
 const OUT = { lat: 45.818, lon: 24.129 };
 
 const reset = async () => {
-  await client.query('TRUNCATE votes, follows, sesizari, photos');
+  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
   await client.query("DELETE FROM users WHERE email LIKE '%@report.test'"); // sessions go with them (CASCADE)
 };
 let ana = '', ion = '', neconfirmat = '', operator = '', admin = '';
@@ -51,7 +51,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   now = START;
   app = buildServer({ db, now: () => new Date(now) });
-  await client.query('TRUNCATE votes, follows, sesizari, photos');
+  await client.query('TRUNCATE comments, votes, follows, sesizari, photos');
 });
 afterEach(async () => { await app.close(); });
 afterAll(async () => { await reset(); await client.end(); await db.end(); });
