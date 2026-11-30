@@ -79,6 +79,8 @@ describe('seedDatabase', () => {
       reported_at: new Date('2026-11-15T10:32:00Z'),
       due_on: '2026-12-30', // 30 working days from Sunday 15 Nov 2026, without 30 Nov, 1 Dec, 25 and 26 Dec
     });
+    const { rows: [corner] } = await client.query('SELECT street, reper FROM sesizari WHERE id = 9');
+    expect(corner).toEqual({ street: 'Strada Lisabona', reper: 'intersecția cu Strada Orhideelor' });
     const { rows: [dog] } = await client.query('SELECT due_on::text FROM sesizari WHERE id = 18');
     expect(dog.due_on).toBe('2026-11-18'); // Animale pe domeniu public: 3 working days
   });
@@ -149,6 +151,8 @@ describe('seedDatabase', () => {
       /#01.*Capac canalizare lipsa/],
     ['a pin outside the area', 'Coordonate GPS: 45,81419° N, 24,13381° E', 'Coordonate GPS: 45,80419° N, 24,13381° E',
       /#01.*în afara ariei/],
+    ['a street that is not one of the 16 of the area', 'Locatie: Strada Michelangelo', 'Locatie: Strada Londra',
+      /#01.*Strada Londra/],
   ])('%s stops the seed before any photo is processed, and writes nothing', async (_, from, to, message) => {
     await expect(seedDatabase(client, { email: EMAIL, password: PASSWORD, originalsDir: notAPhoto(), fieldFile: brokenField(from, to) }))
       .rejects.toThrow(message);
