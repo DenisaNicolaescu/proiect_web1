@@ -1,0 +1,66 @@
+// A sesizare as client and server see it (D-031): the statuses (D-015), the age filter (Q-011), the termen a person sees
+// (D-037), the Romanian texts of the mocks (docs/design/mocks/shared.js) and the shapes the public API sends (D-038).
+import { workingDaysBetween } from './workdays.js';
+
+export const STATUSES = ['noua', 'confirmata', 'in-lucru', 'rezolvata', 'respinsa', 'fuzionata'] as const;
+export type Status = (typeof STATUSES)[number];
+/** The five statuses DS-001 filters by: a fuzionată sesizare is hidden from the map and the list (D-005, Q-012). */
+export const FILTER_STATUSES = ['noua', 'confirmata', 'in-lucru', 'rezolvata', 'respinsa'] as const;
+export type FilterStatus = (typeof FILTER_STATUSES)[number];
+export const STATUS_NAMES: Record<Status, string> = {
+  'noua': 'Nouă', 'confirmata': 'Confirmată', 'in-lucru': 'În lucru', 'rezolvata': 'Rezolvată', 'respinsa': 'Respinsă', 'fuzionata': 'Fuzionată',
+};
+
+/** "Raportată" on DS-001 (Q-011): calendar days in Europe/Bucharest; 3 months as calendar months. */
+export const AGE_FILTERS = [
+  { value: 'oricand', label: 'Oricând' }, { value: '7z', label: 'Ultimele 7 zile' }, { value: '30z', label: 'Ultimele 30 de zile' },
+  { value: '3l', label: 'Ultimele 3 luni' }, { value: 'peste-3l', label: 'Mai vechi de 3 luni' },
+] as const;
+export type AgeFilter = (typeof AGE_FILTERS)[number]['value'];
+
+export type Termen = { left: number } | { over: number } | null;
+
+const DAY = 864e5;
+const dayBefore = (d: string) => new Date(Date.parse(d + 'T00:00:00Z') - DAY).toISOString().slice(0, 10);
+
+/** D-037: the termen shown on `today` (a Bucharest calendar day) for a sesizare due on `dueOn`. Today counts while it is a
+    working day, so the due day shows 1; after the termen, late by the working days since, at least 1. */
+export function termen(status: Status, dueOn: string, today: string): Termen {
+  if (status === 'rezolvata' || status === 'respinsa' || status === 'fuzionata') return null;
+  if (today <= dueOn) return { left: workingDaysBetween(dayBefore(today), dueOn) };
+  return { over: Math.max(1, workingDaysBetween(dueOn, today)) };
+}
+
+const fmt = (n: number) => n.toLocaleString('ro-RO');
+const de = (n: number) => (n % 100 >= 20 || (n > 0 && n % 100 === 0) ? 'de ' : '');
+/** "1 vot", "19 voturi", "20 de voturi", "1.248 de voturi" */
+export const plural = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${fmt(n)} ${de(n)}${many}`);
+export const zile = (n: number) => plural(n, 'zi lucrătoare', 'zile lucrătoare');
+export const votesText = (n: number) => (n === 0 ? 'Niciun vot încă' : plural(n, 'vot', 'voturi'));
+export const subName = (sub: string) => (sub.startsWith('Altele - ') ? 'Altele' : sub);
+
+/** CONTEXT.md → Termen: what a Vizitator or Cetățean sees. */
+export function termenText(t: NonNullable<Termen>): string {
+  if ('over' in t) return `Termen depășit cu ${zile(t.over)}`;
+  return `Mai ${t.left === 1 ? 'este' : 'sunt'} ${zile(t.left)}`;
+}
+
+/** How long ago a sesizare was reported, in calendar days (plan assumption 1): azi, ieri, up to 30 days, then months, then years. */
+export function ageText(reportedDay: string, today: string): string {
+  const days = Math.round((Date.parse(today + 'T00:00:00Z') - Date.parse(reportedDay + 'T00:00:00Z')) / DAY);
+  if (days <= 0) return 'azi';
+  if (days === 1) return 'ieri';
+  if (days <= 30) return `acum ${plural(days, 'zi', 'zile')}`;
+  if (days < 365) return `acum ${plural(Math.floor(days / 30), 'lună', 'luni')}`;
+  return `acum ${plural(Math.floor(days / 365), 'an', 'ani')}`;
+}
+
+/** One card, pin and preview of DS-001 (GET /api/sesizari). */
+export interface SesizareListItem {
+  id: number; title: string; status: Status; category: string; subcategory: string; street: string;
+  lat: number; lon: number; reportedAt: string; termen: Termen; votes: number;
+}
+export interface SesizareList { total: number; items: SesizareListItem[] }
+/** DS-002 (GET /api/sesizari/:id): author is null when the sesizare was reported anonymously (Q-018). */
+export interface SesizareDetail extends SesizareListItem { description: string; reper: string | null; author: string | null }
+export interface Category { id: number; name: string; slaDays: number }
