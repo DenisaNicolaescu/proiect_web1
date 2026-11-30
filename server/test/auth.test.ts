@@ -2,11 +2,19 @@
 // sessions (D-031 (6), D-041 (2)), email confirmation (D-017), reset (D-016, D-029) and the limits (D-016, D-041).
 // Each test builds its own app, so the in-memory limits (D-031 (7)) start empty, and moves its own clock.
 import pg from 'pg';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createAccount } from '../src/accounts/accounts.js';
-import type { MailMessage } from '../src/accounts/mail.js';
+import type { Mail, MailMessage } from '../src/accounts/mail.js';
+import * as password from '../src/accounts/password.js';
+import * as q from '../src/accounts/queries.js';
 import { buildServer } from '../src/app.js';
+
+// The real scrypt, watched: POST /api/auth/reset hashes only for a live link (D-041 (7))
+vi.mock('../src/accounts/password.js', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../src/accounts/password.js')>();
+  return { ...real, hashPassword: vi.fn(real.hashPassword) };
+});
 
 const url = process.env.TEST_DATABASE_URL ?? '';
 const client = new pg.Client({ connectionString: url });
@@ -17,8 +25,11 @@ const SEC = 1000, MIN = 60 * SEC, HOUR = 60 * MIN, DAY = 24 * HOUR;
 let now = START;
 let mails: MailMessage[] = [];
 let app: FastifyInstance;
-const build = (appUrl = 'http://app.test') =>
-  buildServer({ db, now: () => new Date(now), mail: async (m) => { mails.push(m); }, appUrl });
+const keep: Mail = async (m) => { mails.push(m); };
+const build = (appUrl = 'http://app.test', mail = keep) =>
+  buildServer({ db, now: () => new Date(now), mail, appUrl });
+/** The app again, with another way of sending the emails. */
+const rebuild = async (mail: Mail) => { await app.close(); app = build(undefined, mail); };
 
 const clean = () => client.query("DELETE FROM users WHERE email LIKE '%@auth.test'"); // sessions and tokens go with them (CASCADE)
 beforeAll(async () => { await client.connect(); await clean(); });
@@ -262,6 +273,22 @@ describe('email confirmation (D-017, D-016)', () => {
     expect((await post('/confirm', { token: 'x'.repeat(43) })).statusCode).toBe(410);
   });
 
+  test('the link confirms only the address it was sent to: an account whose address changed meanwhile stays unconfirmed (D-017)', async () => {
+    const cookie = sid(await register());
+    // The address changes between the email and the click, as when a change commits while the link is being used
+    await client.query("UPDATE users SET email = 'alta@auth.test' WHERE email = $1", [ANA.email]);
+    expect((await post('/confirm', { token: tokenIn(mails[0]!) })).statusCode).toBe(410);
+    expect(await me(cookie)).toMatchObject({ email: 'alta@auth.test', confirmed: false });
+  });
+
+  test('confirming checks the address in the same statement, so a change that commits after the link is used confirms nothing (D-017)', async () => {
+    const cookie = sid(await register());
+    const { id } = (await me(cookie))!;
+    await client.query("UPDATE users SET email = 'alta@auth.test' WHERE id = $1", [id]);
+    expect((await q.confirmEmail(client, id, ANA.email, new Date(now))).rowCount).toBe(0);
+    expect(await me(cookie)).toMatchObject({ confirmed: false });
+  });
+
   test('resend: once every 60 seconds; a new link cancels the old one', async () => {
     const cookie = sid(await register());
     const old = tokenIn(mails[0]!);
@@ -296,6 +323,25 @@ describe('POST /api/auth/email: change the address of an unconfirmed account (D-
     expect((await post('/confirm', { token: old })).statusCode).toBe(410);
     expect((await post('/confirm', { token: tokenIn(mails[1]!) })).statusCode).toBe(200);
     expect((await register({ name: 'Alta Ana' }, { ip: '10.4.0.1' })).statusCode).toBe(201);
+  });
+
+  test('the change also cancels a reset link sent to the old address, in the same transaction', async () => {
+    const cookie = sid(await register());
+    await post('/reset/request', { email: ANA.email });
+    const reset = tokenIn(mails[1]!);
+    now += MIN + SEC;
+    expect((await post('/email', { email: 'ana.noua@auth.test' }, { cookie })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: `/api/auth/reset/${reset}` })).statusCode).toBe(410);
+    expect((await post('/reset', { token: reset, password: 'parola-noua-1' })).statusCode).toBe(410);
+    expect((await post('/login', { email: 'ana.noua@auth.test', password: ANA.password })).statusCode).toBe(200);
+  });
+
+  test('a change that is refused (60 seconds) leaves the reset link usable', async () => {
+    const cookie = sid(await register());
+    await post('/reset/request', { email: ANA.email });
+    const reset = tokenIn(mails[1]!);
+    expect((await post('/email', { email: 'ana.noua@auth.test' }, { cookie })).statusCode).toBe(429);
+    expect((await post('/reset', { token: reset, password: 'parola-noua-1' })).statusCode).toBe(204);
   });
 
   test('an address that has an account gets a 409; a confirmed account cannot change its address (D-018); no session is a 401', async () => {
@@ -363,6 +409,23 @@ describe('password reset (DS-008, D-016, D-029)', () => {
     expect((await post('/reset', { token: old, password: 'parola-noua-1' })).statusCode).toBe(410);
   });
 
+  test('the answer does not wait for the email, so its time does not tell whether the address has an account (D-016)', async () => {
+    await confirmed();
+    let send!: () => void;
+    await rebuild((m) => { mails.push(m); return new Promise<void>((resolve) => { send = resolve; }); });
+    const waited = await Promise.race([post('/reset/request', { email: 'ion@auth.test' }), new Promise<'waiting'>((r) => setTimeout(() => r('waiting'), 2000))]);
+    expect(waited).not.toBe('waiting');
+    expect((waited as Awaited<ReturnType<typeof post>>).statusCode).toBe(204);
+    expect(mails).toHaveLength(1);
+    send();
+  });
+
+  test('a failed email is only logged: the answer is still 204', async () => {
+    await confirmed();
+    await rebuild(async () => { throw new Error('smtp down'); });
+    expect((await post('/reset/request', { email: 'ion@auth.test' })).statusCode).toBe(204);
+  });
+
   test('at most 5 requests in one hour from one IP, with or without an account (D-041 (4))', async () => {
     await confirmed();
     for (let i = 0; i < 5; i++) await post('/reset/request', { email: `n${i}@auth.test` });
@@ -402,6 +465,43 @@ describe('password reset (DS-008, D-016, D-029)', () => {
     expect(weak.statusCode).toBe(400);
     expect(weak.json().code).toBe('password_common');
     expect((await post('/reset', { token, password: 'parola-noua-1' })).statusCode).toBe(204);
+  });
+
+  test('an unknown or expired link is refused before the new password is hashed (D-041 (7))', async () => {
+    await confirmed();
+    await post('/reset/request', { email: 'ion@auth.test' });
+    const token = tokenIn(mails[0]!);
+    vi.mocked(password.hashPassword).mockClear();
+    expect((await post('/reset', { token: 'x'.repeat(43), password: 'parola-noua-1' })).statusCode).toBe(410);
+    now += HOUR + SEC;
+    expect((await post('/reset', { token, password: 'parola-noua-1' })).statusCode).toBe(410);
+    expect(password.hashPassword).not.toHaveBeenCalled();
+  });
+
+  test('after 5 wrong links in 10 minutes from one IP, the reset waits 10 minutes there, even with a good link (D-041 (7))', async () => {
+    await confirmed();
+    await post('/reset/request', { email: 'ion@auth.test' });
+    const token = tokenIn(mails[0]!);
+    const ip = '10.7.0.1';
+    for (let i = 0; i < 5; i++) expect((await post('/reset', { token: `${i}`.repeat(43), password: 'parola-noua-1' }, { ip })).statusCode).toBe(410);
+    const blocked = await post('/reset', { token, password: 'parola-noua-1' }, { ip });
+    expect(blocked.statusCode).toBe(429);
+    expect(blocked.json().code).toBe('too_many_attempts');
+    now += 10 * MIN - SEC;
+    expect((await post('/reset', { token, password: 'parola-noua-1' }, { ip })).statusCode).toBe(429);
+    now += 2 * SEC;
+    expect((await post('/reset', { token, password: 'parola-noua-1' }, { ip })).statusCode).toBe(204);
+  });
+
+  test('only wrong links count: weak passwords do not block, and another IP is not affected (D-041 (7))', async () => {
+    await confirmed();
+    await post('/reset/request', { email: 'ion@auth.test' });
+    const token = tokenIn(mails[0]!);
+    const ip = '10.7.0.3';
+    for (let i = 0; i < 6; i++) expect((await post('/reset', { token, password: '12345678' }, { ip })).statusCode).toBe(400);
+    for (let i = 0; i < 4; i++) await post('/reset', { token: `${i}`.repeat(43), password: 'parola-noua-1' }, { ip });
+    expect((await post('/reset', { token, password: 'parola-noua-1' }, { ip })).statusCode).toBe(204);
+    expect((await post('/reset', { token: 'y'.repeat(43), password: 'parola-noua-1' }, { ip: '10.7.0.4' })).statusCode).toBe(410);
   });
 
   test('GET /api/auth/reset/:token says whether the link still works and for which address (the page of DS-008)', async () => {
