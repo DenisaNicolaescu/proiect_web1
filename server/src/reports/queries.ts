@@ -9,7 +9,8 @@ const DAY_MS = 24 * 60 * 60_000;
 /** D-030: same main category, open (nouă, confirmată, în lucru), reported in the last 30 × 24 hours, strictly under 50 m.
     ST_DWithin lets PostGIS use the GIST index; ST_Distance < 50 leaves out exactly 50 m. Parameters: $1 lon, $2 lat,
     $3 the category id, $4 now. The measurement (D-023) runs this same text. */
-export const DUPLICATE_SQL = `SELECT s.id, s.title, s.status, sc.name AS subcategory, s.street, round(ST_Distance(s.location, p.g))::int AS distance
+export const DUPLICATE_SQL = `SELECT s.id, s.title, s.status, sc.name AS subcategory, s.street, round(ST_Distance(s.location, p.g))::int AS distance,
+    ST_Y(s.location::geometry) AS lat, ST_X(s.location::geometry) AS lon
   FROM sesizari s JOIN subcategories sc ON sc.id = s.subcategory_id,
     (SELECT ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography AS g) p
   WHERE sc.category_id = $3 AND s.status IN ('noua', 'confirmata', 'in-lucru')
