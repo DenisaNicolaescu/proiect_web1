@@ -2,7 +2,7 @@
 // the email is stored in lower case and is unique (D-017, D-035). The CLI's hidden password prompt is checked by hand.
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { createAdmin } from '../src/accounts/admin.js';
+import { checkRepeatedPassword, createAdmin } from '../src/accounts/admin.js';
 import { verifyPassword } from '../src/accounts/password.js';
 
 const client = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL ?? '' });
@@ -35,4 +35,15 @@ describe('createAdmin', () => {
     const { rows } = await client.query('SELECT 1 FROM users WHERE email = $1', [account.email]);
     expect(rows).toHaveLength(0);
   });
+});
+
+describe('the password is typed twice in admin:create (owner, 2026-11-30)', () => {
+  test('the same password twice passes', () => {
+    expect(() => checkRepeatedPassword('parola-admin', 'parola-admin')).not.toThrow();
+  });
+
+  test.each([['parola-admin', 'parola-admim'], ['parola-admin', 'parola-admin '], ['parola-admin', '']])(
+    '%j and %j do not match, and are refused', (password, repeated) => {
+      expect(() => checkRepeatedPassword(password, repeated)).toThrow(/nu se potrivesc/);
+    });
 });
