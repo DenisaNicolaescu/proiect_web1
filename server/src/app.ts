@@ -3,6 +3,7 @@
 import Fastify, { type FastifyError, type FastifyServerOptions } from 'fastify';
 import type pg from 'pg';
 import type { Mail } from './accounts/mail.js';
+import { adminRoutes } from './admin/routes.js';
 import { authRoutes } from './accounts/routes.js';
 import { engagementRoutes } from './engagement/routes.js';
 import { exportRoutes } from './export/routes.js';
@@ -41,5 +42,6 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   triageRoutes(app, { db, now });
   mergeRoutes(app, { db, now });
   statisticsRoutes(app, { db, now });
+  adminRoutes(app, { db, now });
   return app;
 }

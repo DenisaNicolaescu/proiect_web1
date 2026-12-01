@@ -39,11 +39,11 @@ export async function saveUpload(db: Db, userId: number, photo: ProcessedPhoto, 
   return r!.id;
 }
 
-/** The subcategory's SLA and whether the pin is inside the area (ST_Covers, D-009); undefined for an unknown subcategory. */
+/** The subcategory's SLA and whether the pin is inside the area (ST_Covers, D-009); undefined for an unknown subcategory, or one an Admin hid from the form (D-021 (3)). */
 export async function reportContext(db: Db, subcategoryId: number, p: { lat: number; lon: number }) {
   const { rows: [r] } = await db.query<{ sla_days: number; inside: boolean }>(
     `SELECT c.sla_days, (SELECT ST_Covers(a.geom, ST_SetSRID(ST_MakePoint($2, $3), 4326)::geography) FROM neighbourhood_area a) AS inside
-     FROM subcategories sc JOIN categories c ON c.id = sc.category_id WHERE sc.id = $1`, [subcategoryId, p.lon, p.lat]);
+     FROM subcategories sc JOIN categories c ON c.id = sc.category_id WHERE sc.id = $1 AND NOT sc.hidden AND NOT c.hidden`, [subcategoryId, p.lon, p.lat]);
   return r;
 }
 

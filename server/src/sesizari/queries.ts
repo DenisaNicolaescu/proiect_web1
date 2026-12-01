@@ -123,14 +123,15 @@ export async function getPhoto(db: pg.Pool, id: number, size: 'thumb' | 'large')
   return r?.jpeg ?? null;
 }
 
-/** The categories by SLA, then by id (Q-046). */
-export async function listCategories(db: pg.Pool): Promise<Category[]> {
-  const { rows } = await db.query<Category>('SELECT id, name, sla_days AS "slaDays" FROM categories ORDER BY sla_days, id');
+/** The categories by SLA, then by id (Q-046). `forReport`: without the ones an Admin hid from the report form (D-021 (3)); the filters and the statistics keep them. */
+export async function listCategories(db: pg.Pool, forReport = false): Promise<Category[]> {
+  const { rows } = await db.query<Category>(`SELECT id, name, sla_days AS "slaDays" FROM categories ${forReport ? 'WHERE NOT hidden' : ''} ORDER BY sla_days, id`);
   return rows;
 }
 
-/** DS-003: every subcategory with its category, by id (Q-046). */
-export async function listSubcategories(db: pg.Pool): Promise<Subcategory[]> {
-  const { rows } = await db.query<Subcategory>('SELECT id, category_id AS "categoryId", name FROM subcategories ORDER BY id');
+/** DS-003: every subcategory with its category, by id (Q-046); `forReport`: only those the form still offers. */
+export async function listSubcategories(db: pg.Pool, forReport = false): Promise<Subcategory[]> {
+  const { rows } = await db.query<Subcategory>(`SELECT sc.id, sc.category_id AS "categoryId", sc.name FROM subcategories sc JOIN categories c ON c.id = sc.category_id
+    ${forReport ? 'WHERE NOT sc.hidden AND NOT c.hidden' : ''} ORDER BY sc.id`);
   return rows;
 }

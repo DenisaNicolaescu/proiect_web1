@@ -12,8 +12,8 @@ export const fail = (reply: FastifyReply, status: number, code: string, message:
   reply.code(status).send({ statusCode: status, error: STATUS_TEXT[status], code, message });
 
 /** The messages of a refusal; without notCitizen, an Operator or Admin may go on (comments, D-022); with notStaff, only an
-    Operator or Admin may (the triage, Bucata 11). */
-export type Refusals = { notSignedIn: string; notConfirmed: string; notCitizen?: string; notStaff?: string };
+    Operator or Admin may (the triage, Bucata 11), with notAdmin only an Admin (Bucata 15). */
+export type Refusals = { notSignedIn: string; notConfirmed: string; notCitizen?: string; notStaff?: string; notAdmin?: string };
 
 /** The signed-in, confirmed account (a Cetățean when `notCitizen` is given, an Operator or Admin when `notStaff` is), or null
     with the reply already sent (D-017, D-022). */
@@ -23,6 +23,7 @@ export async function writer(db: pg.Pool, req: FastifyRequest, reply: FastifyRep
   if (!user.confirmed) { await fail(reply, 403, 'not_confirmed', r.notConfirmed); return null; }
   if (r.notCitizen && user.role !== 'cetatean') { await fail(reply, 403, 'not_citizen', r.notCitizen); return null; }
   if (r.notStaff && user.role === 'cetatean') { await fail(reply, 403, 'not_staff', r.notStaff); return null; }
+  if (r.notAdmin && user.role !== 'admin') { await fail(reply, 403, 'not_admin', r.notAdmin); return null; }
   return user;
 }
 

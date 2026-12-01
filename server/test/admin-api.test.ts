@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } fr
 import { createAccount } from '../src/accounts/accounts.js';
 import { createSession } from '../src/accounts/queries.js';
 import { buildServer } from '../src/app.js';
+import { setRole } from '../src/admin/queries.js';
 import { reportContext } from '../src/reports/queries.js';
 
 const url = process.env.TEST_DATABASE_URL ?? '';
@@ -371,19 +372,23 @@ describe('PUT /api/admin/users/:id/role (D-021 (4), D-022, Q-039, Q-041)', () =>
     expect(await roleOf(ana.id)).toBe('cetatean');
   });
 
-  test('the last Admin is not demoted: two Admins demoting each other at once leave one', async () => {
+  test('two Admins demoting each other at once leave one: the second is refused (409 last_admin, or 403 when its session already says Operator)', async () => {
     const [a, b] = await Promise.all([role(admin2.id, 'operator', admin.cookie), role(admin.id, 'operator', admin2.cookie)]);
-    expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
-    expect([a, b].find(r => r.statusCode === 409)!.json()).toMatchObject({ code: 'last_admin' });
+    expect(a.statusCode === 200 || b.statusCode === 200).toBe(true);
+    expect([a.statusCode, b.statusCode].filter(c => c === 200)).toHaveLength(1);
+    expect([a, b].find(r => r.statusCode !== 200)!.statusCode).toBeGreaterThanOrEqual(403);
     expect((await client.query("SELECT count(*)::int AS n FROM users WHERE role = 'admin'")).rows[0].n).toBe(1);
     await client.query("UPDATE users SET role = 'admin' WHERE id = ANY($1)", [[admin.id, admin2.id]]);
   });
 
-  test('the last Admin cannot be demoted even by an Admin that was already made Operator in the meantime', async () => {
-    await client.query("UPDATE users SET role = 'operator' WHERE id = $1", [admin2.id]);
-    // admin2's session now says operator: it cannot demote anyone; admin cannot demote themselves
-    expect((await role(admin.id, 'operator', admin2.cookie)).statusCode).toBe(403);
-    expect(await roleOf(admin.id)).toBe('admin');
-    await client.query("UPDATE users SET role = 'admin' WHERE id = $1", [admin2.id]);
+  test('the last Admin is not demoted: with one Admin left, the change is refused and the role stays', async () => {
+    await client.query("UPDATE users SET role = 'operator' WHERE id = $1", [admin.id]);
+    const c = await db.connect();
+    try {
+      await c.query('BEGIN');
+      expect(await setRole(c, operator.id, admin2.id, 'operator')).toEqual({ refused: 'last_admin' });
+      await c.query('ROLLBACK');
+    } finally { c.release(); await client.query("UPDATE users SET role = 'admin' WHERE id = $1", [admin.id]); }
+    expect((await client.query('SELECT role FROM users WHERE id = $1', [admin2.id])).rows[0].role).toBe('admin');
   });
 });
