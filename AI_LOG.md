@@ -1113,3 +1113,13 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Q-077 adăugată (`investigating`); nu am promovat și nu am schimbat nicio decizie sau un pattern aprobat. PATTERN-020 și PATTERN-021 (candidate) sunt urmate; niciun pattern nou.
   - Commit pe `feat/merge-unmerge`, push și PR spre `main`; fără merge.
 
+## Sesiunea 33 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Explicația pas cu pas a voturilor la unire și desfacere, cu testele, în `docs/sustinere.md`; confirmarea celor 8 alegeri din Q-077; commit și push direct pe `main`, doar în `AI_LOG.md` și `docs/sustinere.md`.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - **Q-077: aprobată (approved), toate cele 8 alegeri** din Bucata 12 (PR #15): (1) nimic nu se mută la unire, totul se agregă; (2) desfacerea pune înapoi statusul din pasul de unire; (3) perechea valabilă: ambele deschise, aceeași categorie, sub 50 m, ambele din ultimele 30 × 24 de ore, fără lanțuri; (4) endpointurile `duplicates`, `merge-preview`, `unmerge-preview`, `merge`, `unmerge`, cu 409 `already_merged`; (5) blocările pentru Q-067; (6) rutele DS-012 și textele stărilor fără mock; (7) „Posibil duplicat” cu cel mai apropiat candidat, `duplicates` în `GET /api/triage`; (8) `unita_cu` e principala.
+  - Intrarea Q-077 din `docs/agents/questions/` și din `OPEN-QUESTIONS.md` e pe ramura `feat/merge-unmerge` (PR #15) și rămâne `investigating` acolo; am atins doar cele două fișiere cerute, deci `Status: answered` și `Confirmed` se scriu după merge-ul PR-ului.
+  - `docs/sustinere.md` are acum secțiunea despre voturi, cu tabelul testelor din `server/test/merge.test.ts`. Fișierul de test și codul sunt tot pe ramura PR-ului până la merge.
