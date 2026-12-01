@@ -4,8 +4,8 @@
 // The "lung" state takes the long texts of docs/design/mocks/DS-001.html: example data, for the screenshot only, never seeded.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DUP_METRES, addWorkingDays, bucharestDay, termen, triageOrder, type Category, type Comment, type Duplicate, type DuplicateCandidate, type MergePreview,
-  type MergeSide, type NewReport, type SesizareDetail, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue, type UnmergePreview } from '@proiect/shared';
+import { DUP_METRES, addWorkingDays, bucharestDay, statistics, termen, triageOrder, type Category, type Comment, type Duplicate, type DuplicateCandidate, type MergePreview,
+  type MergeSide, type NewReport, type SesizareDetail, type StatRow, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue, type UnmergePreview } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
 export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite';
@@ -280,6 +280,21 @@ function statusAnswer(id: number, { body, session }: ApiRequest): Answer | null 
 }
 
 /** The answer to one /api request, or null for "never answers" (the loading state). */
+// DS-005 (Bucata 16): the statuses of the mock's seed.js (example values: #18 and #20 rezolvate on 23 Nov, #10 respinsă), counted by the
+// same `statistics` as the server; "gol" and "nimic" have no sesizări, "lung" repeats the 22 fifty-seven times (1,254 sesizări)
+const MOCK_STATUS: Record<number, Status> = { 22: 'in-lucru', 20: 'rezolvata', 18: 'rezolvata', 17: 'confirmata', 14: 'confirmata', 13: 'in-lucru', 11: 'confirmata',
+  10: 'respinsa', 9: 'in-lucru', 2: 'confirmata', 1: 'confirmata' };
+function statisticsAnswer(mode: ApiMode): Answer {
+  const rows: StatRow[] = DETAILS.map(d => {
+    const status = MOCK_STATUS[d.id] ?? 'noua';
+    const sla = CATEGORIES.find(c => c.name === d.category)!.slaDays;
+    return { category: d.category, status, reportedAt: d.reportedAt, dueOn: addWorkingDays(bucharestDay(new Date(d.reportedAt)), sla),
+      resolvedAt: status === 'rezolvata' ? '2026-11-23T10:00:00.000Z' : null };
+  });
+  const used = mode === 'gol' || mode === 'nimic' ? [] : mode === 'lung' ? Array.from({ length: 57 }, () => rows).flat() : rows;
+  return { status: 200, json: statistics(used, CATEGORIES, TODAY) };
+}
+
 export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: 'GET', body: {}, session: 'vizitator' }): Answer | null {
   const path = url.pathname;
   if (path === '/api/categories') return { status: 200, json: CATEGORIES };
@@ -296,6 +311,7 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   if (mode === 'incarcare') return null;
   if (mode === 'eroare') return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
   if (path === '/api/triage') return triageQueue(url, mode, req.session);
+  if (path === '/api/statistics') return statisticsAnswer(mode);
   // the resolution photo of a step: the sesizare's own field photo stands in for it (example)
   const photo = /^\/api\/sesizari\/(\d+)(?:\/status\/\d+)?\/photo\/(thumb|large)$/.exec(path);
   if (photo) {

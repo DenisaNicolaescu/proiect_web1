@@ -51,7 +51,7 @@ beforeAll(async () => {
     await client.query(
       `INSERT INTO sesizari (id, author_id, subcategory_id, title, description, street, location, status, photo_id, reported_at, due_on)
        VALUES ($1, $2, $3, $4, 'Descrierea sesizării de statistici.', 'Strada Viena', ST_SetSRID(ST_MakePoint(24.13156, 45.81628), 4326)::geography,
-         $5, $6, $7 || 'T08:00:00Z', $8)`, [id, author, s!.id, `Sesizarea de test ${id}`, status, p!.id, reported, due]);
+         $5, $6, ($7 || 'T08:00:00Z')::timestamptz, $8)`, [id, author, s!.id, `Sesizarea de test ${id}`, status, p!.id, reported, due]);
   }
   for (const [id, from, to, at] of STEPS)
     await client.query(

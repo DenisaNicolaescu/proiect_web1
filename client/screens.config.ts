@@ -160,6 +160,16 @@ export const screens: Screen[] = [
     { name: 'text lung', path: '/issues/14/merge?cu=17', session: 'operator', api: 'lung', steps: [pickPrimary(1), { wait: '#eff-h' }] },
     { name: 'fără acces', path: '/issues/14/merge?cu=15', session: 'cetatean' },
   ] },
+  // DS-005 (Bucata 16): the figures are computed in fixtures.ts from the example statuses of the mock's seed.js
+  { id: 'DS-005', states: [
+    { name: 'implicit', path: '/statistics' },
+    { name: 'gol', path: '/statistics', api: 'nimic' },
+    { name: 'gol, cetățean', path: '/statistics', api: 'nimic', session: 'cetatean' },
+    { name: 'gol, operator', path: '/statistics', api: 'nimic', session: 'operator' },
+    { name: 'incarcare', path: '/statistics', api: 'incarcare' },
+    { name: 'eroare', path: '/statistics', api: 'eroare' },
+    { name: 'text lung', path: '/statistics', api: 'lung' },
+  ] },
   // DS-003 (Bucata 9b): the upload answers the GPS of the mock's duplicate pin (Strada Oslo); the report follows its title (fixtures.ts)
   { id: 'DS-003', states: [
     { name: 'formular gol', path: '/report', session: 'cetatean' },

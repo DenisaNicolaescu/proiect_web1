@@ -1,0 +1,60 @@
+/* DS-005 only, from docs/design/mocks/DS-005.html (.is-phone / .is-desktop stand for the mock's frame sizes).
+   Scoped to the view's root (.ds-005), which also carries .is-phone or .is-desktop. */
+.ds-005 {
+    .wrap { display: grid; gap: var(--space-6); padding: var(--space-4); align-content: start; }
+    &.is-desktop .wrap { padding: var(--space-8); gap: var(--space-8); }
+    .title { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+    .sub { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); margin-top: var(--space-1); }
+    .sec { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; margin-bottom: var(--space-3); }
+    .hint { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+
+    /* KPI tiles: label, figure (--text-2xl, tabular), what it is computed from */
+    .kpis { display: grid; gap: var(--space-3); grid-template-columns: 1fr 1fr; }
+    &.is-desktop .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+    .kpi { display: grid; gap: var(--space-2); align-content: start; padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface);
+      border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); min-width: 0; }
+    .kpi-label { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+    .kpi-label .i { margin-top: calc(var(--space-1) / 2); color: var(--color-text-muted); }
+    .kpi-fig { font-size: var(--text-2xl); line-height: var(--lh-2xl); font-weight: 700; font-variant-numeric: var(--font-numeric); overflow-wrap: anywhere; }
+    .kpi-fig small { font-size: var(--text-base); line-height: var(--lh-base); font-weight: 500; }
+    .kpi-from { font-size: var(--text-xs); line-height: var(--lh-xs); color: var(--color-text-muted); }
+    .kpi-none { font-size: var(--text-base); line-height: var(--lh-base); font-weight: 600; color: var(--color-text-muted); }
+
+    /* Status counts: badges (icon + name + color) with the number, never color alone */
+    .statuses { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); list-style: none; }
+    .statuses li { display: inline-flex; align-items: center; gap: var(--space-2); font-variant-numeric: var(--font-numeric); font-weight: 600; }
+
+    /* Resolved share: one series, one hue (the rezolvată status), the value always written next to it */
+    .meter { display: grid; gap: var(--space-1); min-width: 0; }
+    .bar { height: var(--space-2); border-radius: var(--radius-full); background: var(--color-border); overflow: hidden; }
+    .bar span { display: block; height: 100%; background: var(--color-status-rezolvata); border-radius: var(--radius-full); }
+    .val { font-variant-numeric: var(--font-numeric); }
+    .val strong { font-weight: 600; }
+
+    /* Categories: cards on a phone, a table on a desktop */
+    .cats { display: grid; gap: var(--space-3); list-style: none; }
+    .cat { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); min-width: 0; }
+    .cat-name { font-weight: 600; overflow-wrap: anywhere; }
+    .cat-meta { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .cat dl { display: grid; gap: var(--space-2); }
+    .cat dl > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); align-items: start; }
+    .cat dt { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .cat dd { font-size: var(--text-sm); line-height: var(--lh-sm); min-width: 0; }
+    .few { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .few .i { margin-top: calc(var(--space-1) / 2); }
+    .table-box { border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: hidden; background: var(--color-surface); }
+    table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); line-height: var(--lh-sm); }
+    caption { text-align: left; padding: var(--space-3) var(--space-4); font-weight: 600; color: var(--color-text-muted); border-bottom: 1px solid var(--color-border); }
+    th, td { text-align: left; vertical-align: top; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-subtle); }
+    thead th { font-weight: 600; color: var(--color-text-muted); background: var(--color-surface-elevated); }
+    tbody th { font-weight: 600; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    td.n { font-variant-numeric: var(--font-numeric); }
+    .zero { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-lg); border: 1px dashed var(--color-border-input); background: var(--color-surface); }
+    .zero p { font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .how { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-surface); border: 1px solid var(--color-border); }
+    .how summary { min-height: var(--size-touch); display: flex; align-items: center; gap: var(--space-2); font-weight: 600; cursor: pointer; }
+    .how ul { padding-left: var(--space-4); display: grid; gap: var(--space-2); font-size: var(--text-sm); line-height: var(--lh-sm); margin-top: var(--space-2); }
+    .sk-block { background: var(--color-surface-elevated); border-radius: var(--radius-lg); }
+    .msg .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+}

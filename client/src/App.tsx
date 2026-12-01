@@ -1,6 +1,6 @@
 // The views built so far, by route (registry.yaml): DS-001 at /, DS-002 at /issues/:id, DS-007 at /auth/login and
 // /auth/register, DS-008 at /auth/reset-password, DS-003 at /report (Bucata 9b), DS-004 at /operator/triage and DS-011 at
-// /issues/:id/status (Bucata 11b, Q-073), DS-012 at /issues/:id/merge and /issues/:id/unmerge (Bucata 12). Each later build part adds its own.
+// /issues/:id/status (Bucata 11b, Q-073), DS-012 at /issues/:id/merge and /issues/:id/unmerge (Bucata 12), DS-005 at /statistics (Bucata 16). Each later build part adds its own.
 import { useEffect } from 'react';
 import { IconSprite } from './components/Icon';
 import { issueParam, mergeParam, navigate, statusParam, useLocation, withoutParam } from './router';
@@ -10,6 +10,7 @@ import { MergeDialog } from './views/MergeDialog';
 import { PasswordReset } from './views/PasswordReset';
 import { Report } from './views/Report';
 import { SesizareDetail } from './views/SesizareDetail';
+import { Statistics } from './views/Statistics';
 import { StatusChange } from './views/StatusChange';
 import { TriageQueue } from './views/TriageQueue';
 
@@ -17,14 +18,15 @@ const AUTH = /^\/auth\/(login|register)\/?$/;
 const RESET = /^\/auth\/reset-password\/?$/;
 const REPORT = /^\/report\/?$/;
 const TRIAGE = /^\/operator\/triage\/?$/;
+const STATISTICS = /^\/statistics\/?$/;
 
 export function App() {
   const { pathname, search } = useLocation();
   const issue = issueParam(pathname);
   const status = statusParam(pathname);
   const merge = mergeParam(pathname);
-  const auth = AUTH.test(pathname), reset = RESET.test(pathname), report = REPORT.test(pathname), triage = TRIAGE.test(pathname);
-  const known = pathname === '/' || issue !== null || status !== null || merge !== null || auth || reset || report || triage;
+  const auth = AUTH.test(pathname), reset = RESET.test(pathname), report = REPORT.test(pathname), triage = TRIAGE.test(pathname), statistics = STATISTICS.test(pathname);
+  const known = pathname === '/' || issue !== null || status !== null || merge !== null || auth || reset || report || triage || statistics;
   // A path no view has goes to the map (Q-054 asks what it should show)
   useEffect(() => { if (!known) navigate('/', { replace: true }); }, [known]);
   return (
@@ -35,6 +37,7 @@ export function App() {
         : status !== null ? <StatusChange key={status} rawId={status} search={search} />
         : merge !== null ? <MergeDialog key={`${merge.kind}-${merge.id}`} rawId={merge.id} kind={merge.kind} search={search} />
         : triage ? <TriageQueue search={search} />
+        : statistics ? <Statistics />
         : auth ? <Auth pathname={pathname} search={search} />
         // keyed without ?token: taking the used link out of the address (Q-057) keeps "Parola ta e schimbată" on screen
         : report ? <Report />

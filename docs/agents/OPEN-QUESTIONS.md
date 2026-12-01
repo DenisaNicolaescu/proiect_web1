@@ -39,6 +39,7 @@
 - Q-047 · The original of sesizarea #23 is over the 10 MB photo limit: how does the seed take it? · _answered_
 - Q-055 · What formats does the export use inside its columns? · _answered_
 - Q-070 · What does `data_rezolvarii` hold for a sesizare resolved, reopened or resolved twice? · _answered_
+- Q-078 · Are the choices of Bucata 16 (the public statistics of DS-005) right? · _investigating_
 
 ### [Map and list](questions/map-and-list.md)
 - Q-010 · What does each role see differently on DS-001 (Map & List)? · _answered_

@@ -9,6 +9,7 @@ import { exportRoutes } from './export/routes.js';
 import { mergeRoutes } from './merge/routes.js';
 import { reportRoutes } from './reports/routes.js';
 import { sesizariRoutes } from './sesizari/routes.js';
+import { statisticsRoutes } from './statistics/routes.js';
 import { triageRoutes } from './triage/routes.js';
 
 // Without `mail`, the account emails fail with an error: index.ts passes the SMTP transport, the tests their own.
@@ -39,5 +40,6 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   engagementRoutes(app, { db, now });
   triageRoutes(app, { db, now });
   mergeRoutes(app, { db, now });
+  statisticsRoutes(app, { db, now });
   return app;
 }
