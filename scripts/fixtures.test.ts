@@ -315,3 +315,29 @@ describe('the admin fixtures (DS-006, DS-013)', () => {
     expect(call('/api/admin/users', 'admin', 'GET', {}, 'incarcare')).toBeNull();
   });
 });
+
+describe('DS-010 answers (Bucata 14)', () => {
+  const ask = (path: string, session: SessionMode, method = 'GET', body: Record<string, unknown> = {}) => {
+    const a = apiAnswer(new URL(path, 'http://x'), 'date', { method, body, session });
+    return a && 'status' in a ? a as { status: number; json?: Record<string, unknown> } : null;
+  };
+  test('the profile, the switch, the name and the password follow what a state types', () => {
+    expect(ask('/api/auth/profile', 'cetatean')!.json).toEqual({ notify: true });
+    expect(ask('/api/auth/notify', 'cetatean', 'POST', { notify: false })!.json).toEqual({ notify: false });
+    expect(ask('/api/auth/notify', 'cetatean', 'POST', { notify: true })!.status).toBe(200);
+    expect(ask('/api/auth/profile', 'cetatean', 'POST', { name: 'Maria P.' })!.status).toBe(200);
+    expect(ask('/api/auth/profile', 'cetatean', 'POST', { name: '' })!.status).toBe(400);
+    expect(ask('/api/auth/profile', 'cetatean', 'POST', { name: 'eroare' })!.status).toBe(500);
+    expect(ask('/api/auth/password', 'cetatean', 'POST', { current: 'gresita', password: 'parola-noua-1' })!.status).toBe(401);
+    expect(ask('/api/auth/password', 'cetatean', 'POST', { current: 'blocat', password: 'parola-noua-1' })!.status).toBe(429);
+    expect(ask('/api/auth/password', 'cetatean', 'POST', { current: 'parola-exemplu', password: '12345678' })!.json).toMatchObject({ code: 'password_common' });
+    expect(ask('/api/auth/password', 'cetatean', 'POST', { current: 'parola-exemplu', password: 'parola-noua-1' })!.status).toBe(204);
+  });
+  test('the unsubscribe token: a good one, one already off, and one that does not exist', () => {
+    expect(ask('/api/unsubscribe/bun', 'vizitator')!.json).toEqual({ notify: true });
+    expect(ask('/api/unsubscribe/oprit', 'vizitator')!.json).toEqual({ notify: false });
+    expect(ask('/api/unsubscribe/nu-exista', 'vizitator')!.status).toBe(404);
+    expect(ask('/api/unsubscribe', 'vizitator', 'POST', { token: 'bun', notify: false })!.json).toEqual({ notify: false });
+    expect(ask('/api/unsubscribe', 'vizitator', 'POST', { token: 'eroare', notify: false })!.status).toBe(500);
+  });
+});
