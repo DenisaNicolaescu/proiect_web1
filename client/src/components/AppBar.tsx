@@ -1,7 +1,7 @@
 // The app header of the mocks (shared.js → appbar), for a Vizitator or a signed-in account (Bucata 8). Links to views not
 // built yet stay hidden until their build part (Q-050): "Sesizările mele" and "Contul meu"
-// (Bucata 14), "Administrare" (Bucata 15). So a signed-in account has "Hartă" and "Ieși din cont" (Q-036), and an Operator or Admin
-// also "Triere" (DS-004, Bucata 11b);
+// (Bucata 14). So a signed-in account has "Hartă" and "Ieși din cont" (Q-036), and an Operator or Admin
+// also "Triere" (DS-004, Bucata 11b), and an Admin "Administrare" (DS-006, Bucata 15), marked on DS-013 too;
 // on a desktop a Cetățean also has "Raportează o problemă" (Bucata 9b; D-022: not a work account). While the session is being asked, the actions stay empty, so the header does not
 // show "Intră în cont" to someone already signed in.
 import type { MouseEvent } from 'react';
@@ -9,7 +9,7 @@ import { SIGNED_OUT, authCall, loginHref, setUser, useSession } from '../auth';
 import { Link, navigate } from '../router';
 import { Icon } from './Icon';
 
-type Current = 'DS-001' | 'DS-002' | 'DS-003' | 'DS-004' | 'DS-005' | 'DS-007' | 'DS-008';
+type Current = 'DS-001' | 'DS-002' | 'DS-003' | 'DS-004' | 'DS-005' | 'DS-006' | 'DS-007' | 'DS-008' | 'DS-013';
 
 /** `current`: the view, for aria-current and for where sign-in goes back to; `id`: the sesizare of DS-002. */
 export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; brandH1: boolean; current?: Current; id?: number }) {
@@ -19,6 +19,8 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
   const name = brandH1 ? <h1 className="brand-name">Harta sesizărilor</h1> : <div className="brand-name">Harta sesizărilor</div>;
   const cur = (v: Current) => (v === current ? 'page' : undefined);
   const staff = !!user && user.role !== 'cetatean'; // D-022: an Operator or Admin triages
+  const admin = user?.role === 'admin'; // and only an Admin administers
+  const curAdmin = current === 'DS-006' || current === 'DS-013' ? 'page' : undefined; // "Administrare" stays marked on both admin screens
 
   // Q-036: the session ends at once, without a confirmation; the map, as vizitator, with "Ai ieșit din cont."
   const signOut = async (e: MouseEvent) => {
@@ -49,6 +51,7 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
           {/* the mock: "Triere" in the bar, next to the menu; the label hides under 340 px */}
           {staff && <Link className="btn btn-ghost btn-sm triage" href="/operator/triage" aria-label="Triere" aria-current={cur('DS-004')}>
             <Icon id="i-triage" /><span className="triage-label">Triere</span></Link>}
+          {admin && <Link className="btn btn-ghost btn-icon" href="/admin/categories" aria-label="Administrare" aria-current={curAdmin}><Icon id="i-settings" /></Link>}
           {session.status === 'ready' && (
             <details className="menu-wrap">
               <summary className="btn btn-secondary btn-icon" aria-label={`Meniu${user ? ' și contul meu' : ''}`}><Icon id="i-menu" /></summary>
@@ -70,6 +73,7 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
         <Link href="/" aria-current={cur('DS-001')}><Icon id="i-map" />Hartă</Link>
         <Link href="/statistics" aria-current={cur('DS-005')}><Icon id="i-chart" />Statistici</Link>
         {staff && <Link href="/operator/triage" aria-current={cur('DS-004')}><Icon id="i-triage" />Triere</Link>}
+        {admin && <Link href="/admin/categories" aria-current={curAdmin}><Icon id="i-settings" />Administrare</Link>}
       </nav>
       <div className="actions">
         {user ? (<>

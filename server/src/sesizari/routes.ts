@@ -37,6 +37,8 @@ export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool;
     return reply.type('image/jpeg').header('cache-control', PHOTO_CACHE).send(jpeg);
   });
 
-  app.get('/api/categories', () => listCategories(db));
-  app.get('/api/subcategories', () => listSubcategories(db));
+  // ?raportare=1: what the report form offers (DS-003), without the categories and subcategories an Admin hid (D-021 (3), Bucata 15)
+  const forReport = { schema: { querystring: { type: 'object', additionalProperties: false, properties: { raportare: { type: 'string', enum: ['1'] } } } } };
+  app.get<{ Querystring: { raportare?: string } }>('/api/categories', forReport, req => listCategories(db, req.query.raportare === '1'));
+  app.get<{ Querystring: { raportare?: string } }>('/api/subcategories', forReport, req => listSubcategories(db, req.query.raportare === '1'));
 }

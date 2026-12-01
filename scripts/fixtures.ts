@@ -4,11 +4,12 @@
 // The "lung" state takes the long texts of docs/design/mocks/DS-001.html: example data, for the screenshot only, never seeded.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DUP_METRES, addWorkingDays, bucharestDay, statistics, termen, triageOrder, type Category, type Comment, type Duplicate, type DuplicateCandidate, type MergePreview,
+import { DUP_METRES, addWorkingDays, bucharestDay, nameError, nameKey, slaError, statistics, takenCategory, takenSubcategory, tidyName, termen, triageOrder,
+  type AdminCategory, type AdminUser, type Category, type Comment, type Duplicate, type DuplicateCandidate, type MergePreview,
   type MergeSide, type NewReport, type SesizareDetail, type StatRow, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue, type UnmergePreview } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
-export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite';
+export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite' | 'solo';
 export const FIXED_NOW = new Date('2026-11-25T10:00:00Z');
 const TODAY = bucharestDay(FIXED_NOW);
 const MOCK_PHOTOS = fileURLToPath(new URL('../docs/design/mocks/photos/', import.meta.url));
@@ -62,9 +63,10 @@ export type Answer = { status: number; json?: unknown } | { file: string };
 
 // Bucata 8: /api/auth. The session of a state (screens.config.ts `session`), and answers that follow what the state types,
 // so the steps of a state reach it without a server: these emails, passwords and tokens are example values of the mocks.
-export type SessionMode = 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator';
+export type SessionMode = 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator' | 'admin';
 export type ApiRequest = { method: string; body: Record<string, unknown>; session: SessionMode };
 const ANA = { id: 101, name: 'Ana Popescu', email: 'ana.popescu@exemplu.ro', role: 'cetatean', confirmed: true };
+const IOANA = { id: 1, name: 'Ioana M.', email: 'ioana.m@exemplu.ro', confirmed: true }; // the signed-in Admin of the admin screens (Bucata 15)
 const refuse = (status: number, code: string, message = '') => ({ status, json: { statusCode: status, code, message } });
 
 function authAnswer(path: string, { method, body, session }: ApiRequest): Answer | null {
@@ -72,7 +74,7 @@ function authAnswer(path: string, { method, body, session }: ApiRequest): Answer
   if (email.startsWith('incarcare@') || token.startsWith('incarcare') || path === '/api/auth/reset/incarcare') return null;
   if (email.startsWith('eroare@')) return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
   if (path === '/api/auth/me') return { status: 200, json: { user: session === 'vizitator' ? null
-    : session === 'operator' ? { ...ANA, role: 'operator' } : { ...ANA, confirmed: session === 'cetatean' } } };
+    : session === 'operator' ? { ...ANA, role: 'operator' } : session === 'admin' ? { ...IOANA, role: 'admin' } : { ...ANA, confirmed: session === 'cetatean' } } };
   if (path === '/api/auth/login') {
     if (email.startsWith('gresit@')) return refuse(401, 'wrong_credentials', 'Emailul sau parola nu se potrivesc.');
     if (email.startsWith('blocat@')) return refuse(429, 'too_many_attempts', 'Prea multe încercări. Încearcă din nou peste 10 minute.');
@@ -295,8 +297,131 @@ function statisticsAnswer(mode: ApiMode): Answer {
   return { status: 200, json: statistics(used, CATEGORIES, TODAY) };
 }
 
+// Bucata 15: /api/admin for DS-006 and DS-013. The model is built on the first request of a page and changed by what the state sends
+// (resetAdmin() runs before each page load), so the steps of a state reach its result. Example values: an SLA of 99, and the account
+// "Mihai P.", fail with a 500; the account "Cristina D." never gets an answer (the "Se salvează" state); the 22 field sesizări are the counts.
+type AdminModel = { categories: AdminCategory[]; users: AdminUser[]; nextId: number };
+let ADMIN: AdminModel | null = null;
+export const resetAdmin = () => { ADMIN = null; };
+const LONG_CATEGORY = { name: 'Străzi, trotuare, iluminat public, capace de canalizare și alte probleme ale drumurilor din cartier', count: 1248, open: 1100, sub: 'Groapă' };
+const person = (id: number, name: string, email: string, role: AdminUser['role'], over: Partial<AdminUser> = {}): AdminUser =>
+  ({ id, name, email, role, confirmed: true, registeredAt: `2026-11-${String(over.id ?? 10).padStart(2, '0')}T08:00:00.000Z`, votes: 0, follows: 0, you: false, ...over });
+function adminModel(mode: ApiMode): AdminModel {
+  if (ADMIN) return ADMIN;
+  const empty = mode === 'gol' || mode === 'nimic';
+  const categories = CATEGORIES.map(c => {
+    const mine = empty ? [] : DETAILS.filter(d => d.category === c.name);
+    return { id: c.id, name: c.name, slaDays: c.slaDays, hidden: false, count: mine.length, open: mine.filter(d => OPEN_STATUSES.includes(MOCK_STATUS[d.id] ?? 'noua')).length,
+      subcategories: SUBCATEGORIES.filter(x => x.categoryId === c.id).map(x => ({ id: x.id, name: x.name, hidden: false, count: mine.filter(d => d.subcategory === x.name).length })) };
+  });
+  if (mode === 'lung') { const c = categories.find(x => x.name === 'Străzi și iluminat')!; c.name = LONG_CATEGORY.name; c.count = LONG_CATEGORY.count; c.open = LONG_CATEGORY.open;
+    c.subcategories.find(x => x.name === LONG_CATEGORY.sub)!.count = LONG_CATEGORY.count - 8; }
+  const users: AdminUser[] = [
+    person(7, 'Andrei C.', 'andrei.c@exemplu.ro', 'cetatean', { confirmed: false, registeredAt: '2026-11-24T08:00:00.000Z' }),
+    person(6, mode === 'lung' ? 'Maria-Magdalena Constantinescu-Dumitrescu' : 'Cristina D.',
+      mode === 'lung' ? 'maria-magdalena.constantinescu-dumitrescu@asociatia-proprietarilor-tineretului.ro' : 'cristina.d@exemplu.ro', 'cetatean', { votes: 3, follows: 2, registeredAt: '2026-11-21T08:00:00.000Z' }),
+    person(5, 'Mihai P.', 'mihai.p@exemplu.ro', 'cetatean', { votes: 1, follows: 1, registeredAt: '2026-11-20T08:00:00.000Z' }),
+    person(4, 'Elena V.', 'elena.v@exemplu.ro', 'cetatean', { votes: 5, follows: 4, registeredAt: '2026-11-18T08:00:00.000Z' }),
+    person(3, 'Denisa N.', 'cont.seed@exemplu.ro', 'cetatean', { votes: 22, follows: 22, registeredAt: '2026-11-14T08:00:00.000Z' }),
+    person(2, 'Radu T.', 'radu.t@exemplu.ro', 'operator', { votes: 2, follows: 2, registeredAt: '2026-11-05T08:00:00.000Z' }),
+    person(8, 'Sorin B.', 'sorin.b@exemplu.ro', mode === 'solo' ? 'operator' : 'admin', { registeredAt: '2026-11-03T08:00:00.000Z' }),
+    person(1, 'Ioana M.', 'ioana.m@exemplu.ro', 'admin', { you: true, registeredAt: '2026-11-02T08:00:00.000Z' }),
+  ];
+  return (ADMIN = { categories, users: empty ? users.filter(u => u.you) : users, nextId: 100 });
+}
+const server500 = { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+const nameRefusal = (message: string, taken: boolean, existing?: string): Answer => taken ? { status: 409, json: { statusCode: 409, code: 'name_taken', message, existing } }
+  : { status: 400, json: { statusCode: 400, code: 'invalid_name', message } };
+function adminAnswer(path: string, mode: ApiMode, { method, body, session }: ApiRequest): Answer | null {
+  if (session === 'vizitator') return refuse(401, 'not_signed_in');
+  if (session !== 'admin') return refuse(403, 'not_admin');
+  if (mode === 'incarcare') return null;
+  if (mode === 'eroare') return server500;
+  const m = adminModel(mode);
+  const cats = m.categories, sorted = () => cats.sort((a, b) => a.slaDays - b.slaDays || a.id - b.id);
+  const cat = (id: string) => cats.find(c => c.id === Number(id));
+  const subOf = (id: string) => { for (const c of cats) { const s = c.subcategories.find(x => x.id === Number(id)); if (s) return { c, s }; } return undefined; };
+  const notFound: Answer = { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+  if (path === '/api/admin/categories') {
+    if (method === 'GET') return { status: 200, json: sorted() };
+    const slaBad = slaError(body.slaDays);
+    if (slaBad) return refuse(400, 'invalid_sla', slaBad);
+    const bad = nameError(body.name, cats.map(c => c.name), 'categoriei', takenCategory) || nameError(body.subcategory, [], 'subcategoriei', () => '');
+    if (bad) return nameRefusal(bad, bad.startsWith('Există'), cats.find(c => nameKey(c.name) === nameKey(body.name))?.name);
+    const c: AdminCategory = { id: m.nextId++, name: tidyName(String(body.name)), slaDays: Number(body.slaDays), hidden: false, count: 0, open: 0,
+      subcategories: [{ id: m.nextId++, name: tidyName(String(body.subcategory)), hidden: false, count: 0 }] };
+    cats.push(c); sorted();
+    return { status: 201, json: c };
+  }
+  const one = /^\/api\/admin\/categories\/(\d+)$/.exec(path);
+  if (one) {
+    const c = cat(one[1]!);
+    if (!c) return notFound;
+    if (method === 'DELETE') {
+      if (c.count > 0) return refuse(409, 'has_sesizari', 'Are sesizări, așa că nu se poate șterge.');
+      cats.splice(cats.indexOf(c), 1);
+      return { status: 204 };
+    }
+    if ('slaDays' in body) {
+      const bad = slaError(body.slaDays);
+      if (bad) return refuse(400, 'invalid_sla', bad);
+      if (Number(body.slaDays) === 99) return server500;
+      c.slaDays = Number(body.slaDays); sorted();
+    }
+    if ('name' in body) {
+      const bad = nameError(body.name, cats.filter(x => x !== c).map(x => x.name), 'categoriei', takenCategory);
+      if (bad) return nameRefusal(bad, bad.startsWith('Există'), cats.find(x => x !== c && nameKey(x.name) === nameKey(body.name))?.name);
+      c.name = tidyName(String(body.name));
+    }
+    if ('hidden' in body) c.hidden = body.hidden === true;
+    return { status: 200, json: c };
+  }
+  const addSub = /^\/api\/admin\/categories\/(\d+)\/subcategories$/.exec(path);
+  if (addSub) {
+    const c = cat(addSub[1]!);
+    if (!c) return notFound;
+    const bad = nameError(body.name, c.subcategories.map(x => x.name), 'subcategoriei', takenSubcategory(c.name));
+    if (bad) return nameRefusal(bad, bad.startsWith('Există'));
+    const s = { id: m.nextId++, name: tidyName(String(body.name)), hidden: false, count: 0 };
+    c.subcategories.push(s);
+    return { status: 201, json: s };
+  }
+  const sub = /^\/api\/admin\/subcategories\/(\d+)$/.exec(path);
+  if (sub) {
+    const f = subOf(sub[1]!);
+    if (!f) return notFound;
+    if (method === 'DELETE') {
+      if (f.s.count > 0) return refuse(409, 'has_sesizari', 'Are sesizări, așa că nu se poate șterge.');
+      if (f.c.subcategories.length === 1) return refuse(409, 'only_subcategory', 'E singura subcategorie a categoriei.');
+      f.c.subcategories.splice(f.c.subcategories.indexOf(f.s), 1);
+      return { status: 204 };
+    }
+    if ('name' in body) {
+      const bad = nameError(body.name, f.c.subcategories.filter(x => x !== f.s).map(x => x.name), 'subcategoriei', takenSubcategory(f.c.name));
+      if (bad) return nameRefusal(bad, bad.startsWith('Există'));
+      f.s.name = tidyName(String(body.name));
+    }
+    if ('hidden' in body) f.s.hidden = body.hidden === true;
+    return { status: 200, json: f.s };
+  }
+  if (path === '/api/admin/users') return { status: 200, json: [...m.users].sort((a, b) => b.registeredAt.localeCompare(a.registeredAt)) };
+  const role = /^\/api\/admin\/users\/(\d+)\/role$/.exec(path);
+  if (role) {
+    const u = m.users.find(x => x.id === Number(role[1]));
+    if (!u) return notFound;
+    if (u.you) return refuse(403, 'own_role', 'Nu îți poți schimba propriul rol.');
+    if (u.name.startsWith('Cristina')) return null; // never answers: "Se salvează"
+    if (u.name.startsWith('Mihai')) return server500;
+    if (!u.confirmed) return refuse(409, 'account_unconfirmed', 'Contul trebuie să-și confirme întâi emailul.');
+    u.role = body.role as AdminUser['role'];
+    return { status: 200, json: u };
+  }
+  return notFound;
+}
+
 export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: 'GET', body: {}, session: 'vizitator' }): Answer | null {
   const path = url.pathname;
+  if (path.startsWith('/api/admin/')) return adminAnswer(path, mode, req);
   if (path === '/api/categories') return { status: 200, json: CATEGORIES };
   if (path === '/api/subcategories') return { status: 200, json: SUBCATEGORIES };
   if (path === '/api/uploads' || path === '/api/sesizari/duplicate' || (path === '/api/sesizari' && req.method === 'POST')) return reportAnswer(path, url, mode, req);

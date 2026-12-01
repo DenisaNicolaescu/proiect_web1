@@ -219,7 +219,7 @@ designs:
       the open ones keep their termen, and a reopened one takes the SLA in force on the day it is reopened (Q-037). Add a category (name, SLA, first subcategory: every sesizare has one, D-014),
       add or rename a category or subcategory. A category or subcategory with sesizări is not deleted: "Scoate din formularul de raportare" removes it from DS-003 only and labels it "Nu apare la raportare", its sesizări,
       filters and statistics keep it, and "Arată din nou la raportare" brings it back; one without sesizări is deleted with a confirmation; the only subcategory of a category is not deleted (Q-038, D-021).
-      A note says the default SLAs are estimates not validated by Primăria (Q-007). A read-only section lists the statutory holidays of the current and the next year,
+      A read-only section lists the statutory holidays of the current and the next year,
       computed (Orthodox Easter and Pentecost included; holidayList in mocks/shared.js), with the weekday and the ones that fall on a weekend. Duplicate thresholds are not
       here — they are fixed in server configuration (D-005). Tabs to DS-013. Every other role sees "Nu ai acces la această pagină" with a link to the map (D-022).
       States: categories, change SLA, wrong SLA, SLA over 260, save error, SLA saved, add category, name taken, category added, rename, removed from the report form, delete (confirmation),

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 import { screens } from '../client/screens.config.js';
-import { FIXED_NOW, apiAnswer, type ApiMode, type SessionMode } from './fixtures.js';
+import { FIXED_NOW, apiAnswer, resetAdmin, type ApiMode, type SessionMode } from './fixtures.js';
 import { checkOneH1 } from './h1.js';
 
 const SIZES = {
@@ -56,6 +56,7 @@ try {
         for (const [i, state] of screen.states.entries()) {
           mode = state.api ?? 'date';
           session = state.session ?? 'vizitator';
+          resetAdmin(); // the admin model starts again for each state (fixtures.ts)
           // An unanswered request keeps the network busy: the loading state waits for its message instead
           const pending = mode === 'incarcare' || !!state.steps?.length;
           await page.goto(new URL(state.path, base).href, { waitUntil: pending ? 'load' : 'networkidle' });

@@ -1,6 +1,6 @@
 // The answers of the API in the screenshots (fixtures.ts): the 22 field sesizări of Field.md, as the seed writes them.
-import { expect, test } from 'vitest';
-import { FIXED_NOW, apiAnswer, type SessionMode } from './fixtures.js';
+import { beforeEach, describe, expect, test } from 'vitest';
+import { FIXED_NOW, apiAnswer, resetAdmin, type SessionMode } from './fixtures.js';
 
 const json = (path: string, mode: Parameters<typeof apiAnswer>[1] = 'date') => {
   const a = apiAnswer(new URL(path, 'http://x'), mode);
@@ -249,4 +249,69 @@ test('the statistics are computed from the sesizări, not written: the mock\'s e
   expect(t.total).toMatchObject({ n: 22, resolved: 2, timed: 2, avg: 6, inTime: 0 }); // #18 and #20: 15 → 23 Nov = 6 working days, over their termen
   expect(json('/api/statistics', 'nimic')!.json).toMatchObject({ total: { n: 0, avg: null } });
   expect((json('/api/statistics', 'lung')!.json as { total: { n: number } }).total.n).toBe(22 * 57);
+});
+
+// Bucata 15: /api/admin answers the admin screens (DS-006, DS-013) with a model that follows what a state sends
+describe('the admin fixtures (DS-006, DS-013)', () => {
+  const call = (path: string, session: SessionMode = 'admin', method = 'GET', body: Record<string, unknown> = {}, mode: Parameters<typeof apiAnswer>[1] = 'date') => {
+    const a = apiAnswer(new URL(path, 'http://x'), mode, { method, body, session });
+    return a && 'status' in a ? a as { status: number; json?: any } : null;
+  };
+  beforeEach(() => resetAdmin());
+
+  test('only an Admin is answered: 401 for a vizitator, 403 for the others', () => {
+    expect(call('/api/admin/categories', 'vizitator')!.status).toBe(401);
+    for (const s of ['cetatean', 'neconfirmat', 'operator'] as const) expect(call('/api/admin/users', s)!.status).toBe(403);
+  });
+
+  test('the 14 categories by SLA, with the field sesizări as counts; the open ones are the mock\'s example statuses', () => {
+    const list = call('/api/admin/categories')!.json as { name: string; slaDays: number; count: number; open: number; subcategories: unknown[] }[];
+    expect(list).toHaveLength(14);
+    expect(list.map(c => c.slaDays)).toEqual([...list.map(c => c.slaDays)].sort((a, b) => a - b));
+    expect(list.reduce((n, c) => n + c.count, 0)).toBe(22);
+    expect(list.reduce((n, c) => n + c.subcategories.length, 0)).toBe(53);
+    expect(list.find(c => c.name === 'Fumat în spații interzise')!.count).toBe(0);
+    resetAdmin(); // the model is built once per page, in the mode of its first request
+    expect(call('/api/admin/categories', 'admin', 'GET', {}, 'nimic')!.json.every((c: { count: number }) => c.count === 0)).toBe(true);
+  });
+
+  test('a change is kept for the next request: SLA, name, hidden, a new category, a delete', () => {
+    const list = () => call('/api/admin/categories')!.json as { id: number; name: string; slaDays: number; hidden: boolean; count: number }[];
+    const street = list().find(c => c.name === 'Străzi și iluminat')!;
+    expect(call(`/api/admin/categories/${street.id}`, 'admin', 'PATCH', { slaDays: 20 })!.status).toBe(200);
+    expect(list().find(c => c.id === street.id)!.slaDays).toBe(20);
+    expect(call(`/api/admin/categories/${street.id}`, 'admin', 'PATCH', { slaDays: 300 })!.json.code).toBe('invalid_sla');
+    expect(call(`/api/admin/categories/${street.id}`, 'admin', 'PATCH', { slaDays: 99 })!.status).toBe(500);
+    expect(call(`/api/admin/categories/${street.id}`, 'admin', 'PATCH', { name: 'salubritate' })!.json).toMatchObject({ code: 'name_taken', existing: 'Salubritate' });
+    expect(call(`/api/admin/categories/${street.id}`, 'admin', 'PATCH', { hidden: true })!.json.hidden).toBe(true);
+    expect(call('/api/admin/categories', 'admin', 'POST', { name: 'Panouri publicitare', slaDays: 10, subcategory: 'Panou căzut' })!.status).toBe(201);
+    expect(list().some(c => c.name === 'Panouri publicitare')).toBe(true);
+    expect(call(`/api/admin/categories/${street.id}`, 'admin', 'DELETE')!.json.code).toBe('has_sesizari');
+    const empty = list().find(c => c.name === 'Fumat în spații interzise')!;
+    expect(call(`/api/admin/categories/${empty.id}`, 'admin', 'DELETE')!.status).toBe(204);
+    expect(list().some(c => c.id === empty.id)).toBe(false);
+  });
+
+  test('the accounts, newest first; a role change follows the rules of the server', () => {
+    const users = () => call('/api/admin/users')!.json as { id: number; name: string; role: string; you: boolean; registeredAt: string }[];
+    expect(users()).toHaveLength(8);
+    expect(users().map(u => u.registeredAt)).toEqual([...users().map(u => u.registeredAt)].sort().reverse());
+    const denisa = users().find(u => u.name === 'Denisa N.')!;
+    expect(call(`/api/admin/users/${denisa.id}/role`, 'admin', 'PUT', { role: 'operator' })!.json.role).toBe('operator');
+    expect(users().find(u => u.id === denisa.id)!.role).toBe('operator');
+    expect(call(`/api/admin/users/${users().find(u => u.you)!.id}/role`, 'admin', 'PUT', { role: 'operator' })!.json.code).toBe('own_role');
+    expect(call(`/api/admin/users/${users().find(u => u.name === 'Andrei C.')!.id}/role`, 'admin', 'PUT', { role: 'operator' })!.json.code).toBe('account_unconfirmed');
+    expect(call(`/api/admin/users/${users().find(u => u.name === 'Mihai P.')!.id}/role`, 'admin', 'PUT', { role: 'operator' })!.status).toBe(500);
+    expect(call(`/api/admin/users/${users().find(u => u.name === 'Cristina D.')!.id}/role`, 'admin', 'PUT', { role: 'operator' })).toBeNull();
+    resetAdmin();
+    expect(call('/api/admin/users', 'admin', 'GET', {}, 'solo')!.json.filter((u: { role: string }) => u.role === 'admin')).toHaveLength(1);
+    resetAdmin();
+    expect(call('/api/admin/users', 'admin', 'GET', {}, 'nimic')!.json).toHaveLength(1);
+  });
+
+  test('the session of an Admin is the Admin account of the screens, and the loading and error modes follow the mode', () => {
+    expect(call('/api/auth/me', 'admin')!.json.user).toMatchObject({ role: 'admin', name: 'Ioana M.' });
+    expect(call('/api/admin/users', 'admin', 'GET', {}, 'eroare')!.status).toBe(500);
+    expect(call('/api/admin/users', 'admin', 'GET', {}, 'incarcare')).toBeNull();
+  });
 });

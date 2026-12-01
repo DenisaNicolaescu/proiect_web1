@@ -104,8 +104,8 @@ function CitizenOnly({ admin }: { admin: boolean }) {
 
 /* ── The form ───────────────────────────────────────────────────────────── */
 function ReportFormView({ desktop, locked, onSent }: { desktop: boolean; locked: boolean; onSent: (id: number | null) => void }) {
-  const cats = useApi<Category[]>('/api/categories');
-  const subs = useApi<Subcategory[]>('/api/subcategories');
+  const cats = useApi<Category[]>('/api/categories?raportare=1');
+  const subs = useApi<Subcategory[]>('/api/subcategories?raportare=1');
   const categories = cats.load.status === 'ok' ? cats.load.data : [];
   const subcategories = subs.load.status === 'ok' ? subs.load.data : [];
 
