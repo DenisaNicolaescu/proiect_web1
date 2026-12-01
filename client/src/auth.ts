@@ -55,13 +55,14 @@ export async function authCall<T = unknown>(path: string, body?: object, method 
 export type Return = { href: string; label: string; query: string };
 const MAP: Return = { href: '/', label: 'Înapoi la hartă', query: '?din=DS-001' };
 
-/** The view ?din= names, among the built ones (DS-001, DS-002 with its id, DS-003, DS-010); anything else goes back to the map.
+/** The view ?din= names, among the built ones (DS-001, DS-002 with its id, DS-003, DS-009, DS-010); anything else goes back to the map.
     Never another site: only these fixed paths come out. */
 export function returnTo(search: string): Return {
   const p = new URLSearchParams(search);
   const id = p.get('id') ?? '';
   if (p.get('din') === 'DS-002' && /^[1-9][0-9]{0,8}$/.test(id))
     return { href: `/issues/${id}`, label: `Înapoi la sesizarea #${id}`, query: `?din=DS-002&id=${id}` };
+  if (p.get('din') === 'DS-009') return { href: '/me/reports', label: 'Înapoi la sesizările mele', query: '?din=DS-009' };
   if (p.get('din') === 'DS-010') return { href: '/me/profile', label: 'Înapoi la contul meu', query: '?din=DS-010' };
   if (p.get('din') === 'DS-003') return { href: '/report', label: 'Înapoi la raportare', query: '?din=DS-003' };
   return MAP;

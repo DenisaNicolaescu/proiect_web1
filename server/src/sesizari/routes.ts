@@ -5,8 +5,9 @@ import { AGE_FILTERS, FILTER_STATUSES } from '@proiect/shared';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
+import { writer } from '../accounts/guards.js';
 import { currentUser } from '../accounts/routes.js';
-import { getPhoto, getSesizare, listCategories, listSesizari, listSubcategories, type ListFilters } from './queries.js';
+import { getPhoto, getSesizare, listCategories, listSesizari, listSubcategories, mySesizari, type ListFilters } from './queries.js';
 
 const ID = { type: 'integer', minimum: 1, maximum: 2147483647 } as const;
 // D-038: one day, not immutable, so a photo that must be taken down leaves the caches within a day
@@ -20,6 +21,16 @@ export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool;
       raportata: { type: 'string', enum: AGE_FILTERS.map(a => a.value) },
     } } },
   }, req => listSesizari(db, req.query, now()));
+
+  // DS-009 (Bucata 14): only a signed-in, confirmed Cetățean has lists (D-017, D-022); the answer depends on the session, so no shared cache keeps it
+  app.get('/api/me/sesizari', async (req, reply) => {
+    reply.header('cache-control', 'private, no-store');
+    const at = now();
+    const user = await writer(db, req, reply, at, { notSignedIn: 'Intră în cont ca să-ți vezi sesizările.',
+      notConfirmed: 'Verifică-ți emailul ca să poți raporta.', notCitizen: 'Ca să-ți vezi sesizările, folosește contul tău de cetățean.' });
+    if (!user) return reply;
+    return mySesizari(db, user.id, at);
+  });
 
   app.get<{ Params: { id: number } }>('/api/sesizari/:id', {
     schema: { params: { type: 'object', properties: { id: ID }, required: ['id'] } },

@@ -24,6 +24,9 @@ export const STATISTICS_TITLE = 'Statistici publice · Harta sesizărilor';
 export const ADMIN_CATEGORIES_TITLE = 'Categorii și SLA · Administrare · Harta sesizărilor';
 export const ADMIN_USERS_TITLE = 'Utilizatori și roluri · Administrare · Harta sesizărilor';
 
+/** DS-009 (Bucata 14) */
+export const MINE_TITLE = 'Sesizările mele · Harta sesizărilor';
+
 /** DS-010 (Bucata 14): the profile and the unsubscribe page */
 export const PROFILE_TITLE = 'Contul meu · Harta sesizărilor';
 export const UNSUBSCRIBE_TITLE = 'Emailurile de notificare · Harta sesizărilor';

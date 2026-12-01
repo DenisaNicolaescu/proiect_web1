@@ -3,7 +3,7 @@
 // Votes count Cetățean accounts only: a vote kept from before a promotion to Operator or Admin does not count (D-022). A primary counts
 // the votes of the sesizări merged into it, once per account (D-005, Bucata 12).
 import { bucharestDay, termen, type AgeFilter, type Category, type Comment, type FilterStatus, type MergedInto, type Role, type SesizareDetail, type SesizareList,
-  type SesizareListItem, type Status, type StatusChange, type Subcategory, type TriageInfo, type Viewer } from '@proiect/shared';
+  type MyListItem, type MySesizari, type SesizareListItem, type Status, type StatusChange, type Subcategory, type TriageInfo, type Viewer } from '@proiect/shared';
 import type pg from 'pg';
 
 export type ListFilters = { categorie?: number; status?: FilterStatus[]; raportata?: AgeFilter };
@@ -40,6 +40,21 @@ export async function listSesizari(db: pg.Pool | pg.ClientBase, f: ListFilters, 
     [f.categorie ?? null, f.status?.length ? f.status : null, f.raportata ?? 'oricand', today, now]);
   const { rows: [count] } = await db.query<{ total: number }>("SELECT count(*)::int AS total FROM sesizari WHERE status <> 'fuzionata'");
   return { total: count!.total, items: rows.map(r => item(r, today)) };
+}
+
+/** DS-009 (Bucata 14): what an account reported and what it follows, every status (a fuzionată shows "Unită cu #N", D-005), newest
+    first by report date in both (Q-032). Only the account's own id is used; `anonymous` is sent to its author alone (Q-018). */
+export async function mySesizari(db: pg.Pool | pg.ClientBase, userId: number, now: Date): Promise<MySesizari> {
+  const today = bucharestDay(now);
+  const list = async (where: string): Promise<MyListItem[]> => {
+    const { rows } = await db.query<Row & { anonymous: boolean; merged_into_id: number | null }>(
+      `${SELECT}, s.anonymous, s.merged_into_id ${FROM} WHERE ${where} ORDER BY s.reported_at DESC, s.id DESC`, [userId]);
+    return rows.map(r => ({ ...item(r, today), anonymous: r.anonymous, mergedInto: r.merged_into_id }));
+  };
+  return {
+    reported: await list('s.author_id = $1'),
+    following: await list('s.id IN (SELECT f.sesizare_id FROM follows f WHERE f.user_id = $1)'),
+  };
 }
 
 /** The name a comment shows (Q-063, Q-064): "Operator" for one written by an Operator or Admin, "Cetățean anonim" for the

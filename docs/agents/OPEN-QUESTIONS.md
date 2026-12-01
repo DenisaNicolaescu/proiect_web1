@@ -104,3 +104,4 @@
 - Q-080 · Are the choices of Bucata 13 (the notification job, DS-014 and the unsubscribe link) right? · _investigating_
 - Q-081 · Are the choices of Bucata 14 (the profile and the unsubscribe page of DS-010) right? · _investigating_
 - Q-082 · Are the choices of Bucata 17 (the server serves the client, /health, the proxy, compression, the limits) right? · _investigating_
+- Q-083 · Are the choices of Bucata 14 (DS-009, Sesizările mele) right? · _investigating_

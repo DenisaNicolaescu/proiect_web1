@@ -341,3 +341,27 @@ describe('DS-010 answers (Bucata 14)', () => {
     expect(ask('/api/unsubscribe', 'vizitator', 'POST', { token: 'eroare', notify: false })!.status).toBe(500);
   });
 });
+
+describe('DS-009 answers (Bucata 14)', () => {
+  const ask = (session: SessionMode, mode: Parameters<typeof apiAnswer>[1] = 'date') => {
+    const a = apiAnswer(new URL('/api/me/sesizari', 'http://x'), mode, { method: 'GET', body: {}, session });
+    return a && 'status' in a ? a as { status: number; json?: Record<string, unknown> } : null;
+  };
+  type Mine = { reported: { id: number; anonymous: boolean; mergedInto: number | null; status: string }[]; following: unknown[] };
+  test('a Cetățean has both lists: every field sesizare, #13 anonymous, #1 merged into #13', () => {
+    const a = ask('cetatean')!;
+    expect(a.status).toBe(200);
+    const { reported, following } = a.json as unknown as Mine;
+    expect(reported).toHaveLength(22);
+    expect(following).toEqual(reported);
+    expect(reported.filter(i => i.anonymous).map(i => i.id)).toEqual([13]);
+    expect(reported.find(i => i.id === 1)).toMatchObject({ status: 'fuzionata', mergedInto: 13 });
+  });
+  test('the states: empty lists, and the refusals of each other role', () => {
+    expect(ask('cetatean', 'gol')!.json).toEqual({ reported: [], following: [] });
+    expect(ask('vizitator')!.status).toBe(401);
+    expect(ask('neconfirmat')!.status).toBe(403);
+    expect(ask('operator')!.status).toBe(403);
+    expect(ask('admin')!.status).toBe(403);
+  });
+});

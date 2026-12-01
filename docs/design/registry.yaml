@@ -121,6 +121,7 @@ designs:
       appear in both tabs ("Raportată de tine" in "Urmărite"). Operator and admin do not report or follow (D-022): no "Sesizările mele" in their header; opened by URL, "Ca să-ți vezi sesizările, folosește contul tău de cetățean." with a link to the map.
       Vizitator — sent to DS-007 (din=DS-009, PATTERN-004); unconfirmed account (D-017) — the page with empty lists and "Verifică-ți emailul ca să poți raporta".
       Order: newest first, by report date, in both tabs (Q-032). States: list, one item, empty, loading, error, long text.
+      Built in Bucata 14 (client/src/views/Mine.tsx at /me/reports, GET /api/me/sesizari); the choices: Q-083.
     brief: Urmărire (notificare la schimbare de status); "Raportate de mine" is not explicitly in the brief
 
   - id: DS-010

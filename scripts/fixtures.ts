@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { DUP_METRES, addWorkingDays, bucharestDay, nameError, nameKey, slaError, statistics, takenCategory, takenSubcategory, tidyName, termen, triageOrder,
   type AdminCategory, type AdminUser, type Category, type Comment, type Duplicate, type DuplicateCandidate, type MergePreview,
-  type MergeSide, type NewReport, type SesizareDetail, type StatRow, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue, type UnmergePreview } from '@proiect/shared';
+  type MergeSide, type MyListItem, type MySesizari, type NewReport, type SesizareDetail, type StatRow, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue, type UnmergePreview } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
 export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite' | 'solo';
@@ -218,6 +218,20 @@ function triaged(d: SesizareDetail): SesizareDetail {
 const staffInfo = (d: SesizareDetail, session: SessionMode) =>
   session === 'operator' ? { followers: FOLLOWERS[d.id] ?? 2, slaDays: slaOf(d) } : null;
 const notStaff = (session: SessionMode) => session === 'vizitator' ? refuse(401, 'not_signed_in') : session !== 'operator' ? refuse(403, 'not_staff') : null;
+
+// Bucata 14: DS-009. The signed-in Cetățean of the screenshots reported every field sesizare (the seed's one author, D-027) and follows them
+// (Q-016), newest first (Q-032); #13 was sent anonymously (Q-018, "Raportată anonim") and the merge #1 → #13 of "unite" shows "Unită cu #13"
+// in every state (as the mock's #15 → #14); "lung" takes the long texts of DS-001. Example data for the screenshot only, never seeded.
+const ANON_MINE = 13;
+function mineAnswer(mode: ApiMode, session: SessionMode): Answer {
+  if (session === 'vizitator') return refuse(401, 'not_signed_in');
+  if (session === 'neconfirmat') return refuse(403, 'not_confirmed');
+  if (session !== 'cetatean') return refuse(403, 'not_citizen');
+  const all = (mode === 'lung' ? longItems() : DETAILS).map(d => unite(triaged(d)));
+  const list: MyListItem[] = mode === 'gol' || mode === 'nimic' ? [] : all.map(d => ({ ...item(d), anonymous: d.id === ANON_MINE, mergedInto: d.mergedInto }));
+  const json: MySesizari = { reported: list, following: list };
+  return { status: 200, json };
+}
 
 // Bucata 12: the merge and unmerge of DS-012. The possible duplicates are computed from the field sesizări as D-005 and D-030 say
 // (same category, under 50 m, open, here all reported on 15 Nov); the pairs are #14, #15, #17 (Strada Oslo) and #1, #13. Merging #15
@@ -463,6 +477,7 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   if (change && req.method === 'POST') return statusAnswer(Number(change[1]), req);
   if (mode === 'incarcare') return null;
   if (mode === 'eroare') return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+  if (path === '/api/me/sesizari') return mineAnswer(mode, req.session);
   if (path === '/api/triage') return triageQueue(url, mode, req.session);
   if (path === '/api/statistics') return statisticsAnswer(mode);
   // the resolution photo of a step: the sesizare's own field photo stands in for it (example)
