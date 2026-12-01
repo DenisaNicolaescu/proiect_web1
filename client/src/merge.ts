@@ -39,7 +39,9 @@ export type MergeReply = { ok: true; data: SesizareDetail } | { ok: false; statu
 export async function sendMerge(id: number, into: number | null): Promise<MergeReply> {
   try {
     const res = await fetch(`/api/sesizari/${id}/${into === null ? 'unmerge' : 'merge'}`, { method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' }, ...(into === null ? {} : { body: JSON.stringify({ into }) }) });
+      // No body, no Content-Type: an empty JSON body is not valid JSON
+      headers: into === null ? { accept: 'application/json' } : { 'content-type': 'application/json', accept: 'application/json' },
+      ...(into === null ? {} : { body: JSON.stringify({ into }) }) });
     const data: unknown = await res.json().catch(() => undefined);
     if (res.ok) return { ok: true, data: data as SesizareDetail };
     const err = (data ?? {}) as { code?: MergeErrorCode; mergedInto?: number };

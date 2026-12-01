@@ -20,6 +20,12 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   const app = Fastify({ logger });
   // Only JSON bodies: a cross-site <form> can post text/plain without a CORS check (CSRF, Bucata 8)
   app.removeContentTypeParser('text/plain');
+  // A POST without a body (the unmerge of DS-012) may still say application/json: an empty body is no body, not a 400. A route that
+  // needs a body still refuses it through its schema.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_req, body, done) => {
+    if (body === '') return done(null, undefined);
+    try { done(null, JSON.parse(body as string)); } catch (err) { done(Object.assign(err as Error, { statusCode: 400 }), undefined); }
+  });
   app.setErrorHandler<FastifyError>((err, req, reply) => {
     // A client error (validation, 4xx) keeps Fastify's own answer
     if (err.statusCode !== undefined && err.statusCode < 500) return reply.send(err);

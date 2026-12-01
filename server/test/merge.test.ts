@@ -221,6 +221,20 @@ describe('POST /api/sesizari/:id/merge and /unmerge', () => {
     expect(holder.json().code).toBe('has_merges');
   });
 
+  test('the unmerge as the browser sends it: Content-Type application/json and no body (a 400 before the fix)', async () => {
+    await merge(402, 401);
+    const res = await app.inject({ method: 'POST', url: '/api/sesizari/402/unmerge', remoteAddress: '10.0.0.1',
+      headers: { cookie: operator.cookie, 'content-type': 'application/json', accept: 'application/json' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ id: 402, status: 'in-lucru', mergedInto: null });
+  });
+
+  test('an empty JSON body does not hide a required one: the merge without `into` is still a 400', async () => {
+    const res = await app.inject({ method: 'POST', url: '/api/sesizari/402/merge', remoteAddress: '10.0.0.1',
+      headers: { cookie: operator.cookie, 'content-type': 'application/json' } });
+    expect(res.statusCode).toBe(400);
+  });
+
   test('an unmerge of a sesizare that is not merged is a 409 not_merged', async () => {
     const res = await unmerge(401);
     expect(res.statusCode).toBe(409);

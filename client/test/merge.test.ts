@@ -35,6 +35,7 @@ test('a merge sends the primary to the secondary\'s endpoint; an unmerge sends n
   await sendMerge(15, null);
   expect(fetch.mock.calls.at(-1)![0]).toBe('/api/sesizari/15/unmerge');
   expect(fetch.mock.calls.at(-1)![1]).not.toHaveProperty('body');
+  expect(fetch.mock.calls.at(-1)![1].headers).not.toHaveProperty('content-type'); // an empty JSON body is a 400 in Fastify
 });
 
 test('a refusal keeps its code and the sesizare it was merged into; no network is status 0', async () => {
