@@ -2,6 +2,7 @@
 // Fastify validates every input with its schema: ids are whole numbers from 1, the filters are fixed values only (no free
 // date, review of PR #2), anything else is a 400.
 import { AGE_FILTERS, FILTER_STATUSES } from '@proiect/shared';
+import { createHash } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type pg from 'pg';
 import { currentUser } from '../accounts/routes.js';
@@ -34,11 +35,15 @@ export function sesizariRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool;
   }, async (req, reply) => {
     const jpeg = await getPhoto(db, req.params.id, req.params.size);
     if (!jpeg) return reply.callNotFound();
-    return reply.type('image/jpeg').header('cache-control', PHOTO_CACHE).send(jpeg);
+    // The ETag is the hash of the bytes: after the day a cache asks again and gets a 304 unless the photo changed
+    const etag = `"${createHash('sha1').update(jpeg).digest('base64url')}"`;
+    reply.header('cache-control', PHOTO_CACHE).header('etag', etag);
+    if (req.headers['if-none-match'] === etag) return reply.code(304).send();
+    return reply.type('image/jpeg').send(jpeg);
   });
 
   // ?raportare=1: what the report form offers (DS-003), without the categories and subcategories an Admin hid (D-021 (3), Bucata 15)
   const forReport = { schema: { querystring: { type: 'object', additionalProperties: false, properties: { raportare: { type: 'string', enum: ['1'] } } } } };
-  app.get<{ Querystring: { raportare?: string } }>('/api/categories', forReport, req => listCategories(db, req.query.raportare === '1'));
+  app.get<{ Querystring: { raportare?: string } }>('/api/categories', forReport, (req, reply) => { reply.header('cache-control', 'public, max-age=300'); return listCategories(db, req.query.raportare === '1'); });
   app.get<{ Querystring: { raportare?: string } }>('/api/subcategories', forReport, req => listSubcategories(db, req.query.raportare === '1'));
 }

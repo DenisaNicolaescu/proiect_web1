@@ -686,3 +686,31 @@ npm test -w client -- test/profile.test.ts
 ```bash
 npm test -w server -- test/web.test.ts test/limits.test.ts
 ```
+
+## „Ce a verificat o revizuire de securitate și ce s-a găsit în regulă?” (revizuire cu trei specialiști, fix/review-hardening)
+
+O revizuire doar de citire a lui `server/src` și `client/src` (fără teste de penetrare) a găsit postura bună. Ce a ieșit **în regulă**:
+
+1. **Validarea intrărilor:** fiecare rută are schemă JSON cu `additionalProperties: false`, `maxLength` și limite pentru numere; id-urile din cale sunt întregi limitați. După schemă se verifică strada, zona, subcategoria și lungimea textului.
+2. **Încărcarea pozelor:** tipul vine din primii octeți, nu din MIME; limita de 10 MB se aplică la parser și la rută; fiecare poză e recodificată în JPEG cu sharp, deci nu rămâne EXIF (nici GPS). GPS-ul se citește doar ca sugestie de pin și se întoarce celui care încarcă.
+3. **Autorizarea:** `writer()` din `server/src/accounts/guards.ts` verifică rolul la fiecare rută de scriere (cetățean raportează, personalul triază și unește, adminul administrează). Nu există IDOR la încărcări: `claimUpload` cere `uploaded_by = user.id` și vârstă sub 24 de ore.
+4. **Confidențialitate:** exportul și rutele publice nu fac JOIN cu emailul utilizatorilor; autorii anonimi sunt ascunși.
+5. **Sesiuni:** cookie `HttpOnly`, `SameSite=Lax`, tokenul se păstrează doar ca hash, 30 de zile; resetarea parolei închide toate sesiunile, schimbarea parolei le închide pe celelalte.
+6. **Parole:** scrypt cu sare aleasă la întâmplare per parolă, `timingSafeEqual`, cost verificat în interval, listă de parole comune, plafon de 1024 de caractere, iar un email necunoscut rulează la fel scrypt.
+7. **Injecție SQL:** toate interogările sunt parametrizate; șabloanele interpolează doar constante.
+8. **XSS și secrete:** singurul `dangerouslySetInnerHTML` (`client/src/components/Icon.tsx`) injectează un sprite SVG constant; HTML-ul emailurilor trece fiecare valoare prin `esc()`; nu sunt secrete în cod, configurarea vine din mediu.
+9. **Fișiere statice:** calea e închisă în directorul build-ului și extensia e pe listă albă.
+
+**Închis în această ramură** (din aceeași revizuire): antetele `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`; cookie `Secure` la `NODE_ENV=production` și refuzul pornirii cu `APP_URL` fără `https://`; sesiunea veche se încheie la autentificare; plafonul de pixeli și pentru JPEG/PNG; ETag pe poze; `noindex` pe paginile private.
+**Rămas deschis (raportat, nefăcut):** CSP, limite pe citirile publice și exporturi, verificarea `Origin` pentru CSRF, expirarea tokenului de dezabonare, enumerarea de emailuri la înregistrare.
+
+| Ce dovedește | Testul |
+|---|---|
+| Antete, `noindex` pe vederile private | `server/test/web.test.ts` |
+| Cookie `Secure` în producție, rotația sesiunii | `server/test/auth.test.ts` |
+| Plafonul de pixeli pentru PNG | `server/test/photo.test.ts` |
+| ETag/304 pe poze, cache pe categorii | `server/test/sesizari.test.ts` |
+
+```bash
+npm test -w server -- test/web.test.ts test/auth.test.ts test/photo.test.ts test/sesizari.test.ts
+```

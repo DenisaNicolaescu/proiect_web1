@@ -44,6 +44,11 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
     req.log.error({ err }, 'request failed');
     return reply.code(500).send({ statusCode: 500, error: 'Internal Server Error', message: 'A apărut o eroare pe server.' });
   });
+  // Review hardening: no MIME sniffing, no framing, no full referrer to other sites
+  app.addHook('onSend', async (_req, reply, payload) => {
+    reply.header('x-content-type-options', 'nosniff').header('x-frame-options', 'DENY').header('referrer-policy', 'strict-origin-when-cross-origin');
+    return payload;
+  });
   sesizariRoutes(app, { db, now });
   exportRoutes(app, { db, now });
   authRoutes(app, { db, now, mail, appUrl });

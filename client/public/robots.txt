@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /operator/
+Disallow: /me/
+Disallow: /auth/
+Disallow: /report
+Disallow: /unsubscribe
