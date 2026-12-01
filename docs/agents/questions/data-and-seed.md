@@ -80,3 +80,11 @@
 - **Context:** D-040 (8) fills `data_rezolvarii` from the status history (Bucata 11), but a sesizare can be resolved, reopened and resolved again (D-015). Asked in the Bucata 11 plan (A3).
 - **Answer:** The time of the last change to rezolvată, ISO 8601 with the Bucharest offset (D-040 (4)), filled only while the status is rezolvată; empty for every other status, including after a reopening (owner, 2026-12-01).
 - **Date:** 2026-12-01
+
+## Q-078 · Are the choices of Bucata 16 (the public statistics of DS-005) right?
+- **Status:** investigating
+- **Blocks:** nothing built; confirms the assumptions below
+- **Who answers:** project owner
+- **Context:** The owner asked Bucata 16 to go on without blocking questions (2026-12-01). Chosen, to confirm: (1) The figures of D-016 are computed in `shared/` (`statistics`, one function for the server and the screenshots' fixtures) from one light row per sesizare but the fuzionate; the server answers `GET /api/statistics`, public, no input, and the client shows it at `/statistics` (the route of the registry). (2) The last resolution is the latest step to rezolvată in `status_changes`, taken only while the sesizare is rezolvată; "în termen" compares its Bucharest day with `due_on`, which a reopening already restarts (D-015), so no second termen is stored. (3) A rezolvată without a resolution step (it cannot happen through the app) counts as rezolvată but not in the average nor in "în termen"; the mock's "Date incomplete în seed.js" message is a mock artifact and is not built. (4) Every category is listed: those with sesizări by their number, the others grouped, as the mock; "Prea puține date" under 3 sesizări (`MIN_STAT_N`). (5) "Pe status" shows the five statuses of the mock, without fuzionată. (6) The answer is not cached (the page is read rarely); "Statistici" is now in the header for everyone, as in the mocks.
+- **Proposed answer:** All six as chosen.
+

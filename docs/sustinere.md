@@ -570,3 +570,29 @@ Exemplu din test: #401 are voturile Anei și ale lui Ion; #402 ale Anei și ale 
 npm run db:up
 npm test -w server -- test/merge.test.ts
 ```
+
+## „Cum sunt calculate statisticile publice și unde le verifici?” (Bucata 16, D-016)
+
+Nicio cifră de pe DS-005 nu e scrisă de mână: pagina `/statistics` cere `GET /api/statistics`, iar răspunsul vine din funcția `statistics()` din `shared/src/statistics.ts`, aceeași pe care o folosesc și capturile.
+
+1. **Rândurile:** serverul citește câte un rând ușor pe sesizare (categorie, status, data raportării, termenul `due_on`, ultima rezolvare), fără fuzionate: o sesizare unită se numără o singură dată, prin principala ei.
+2. **% rezolvate** = rezolvate / toate sesizările fără fuzionate; respinsele intră în total.
+3. **Termen depășit acum** = doar sesizările deschise (nouă, confirmată, în lucru) al căror termen a trecut azi (aceeași funcție `termen()` ca pe hartă, D-037).
+4. **Timp mediu de rezolvare** = zile lucrătoare (D-024) de la raportare până la **ultima** rezolvare (D-015). Ultima rezolvare e ultimul pas spre „rezolvată” din `status_changes`, luat doar cât sesizarea e rezolvată: una redeschisă e din nou deschisă.
+5. **Rezolvate în termen: X din Y** = ziua ultimei rezolvări ≤ `due_on`. La redeschidere `due_on` pornește din nou (D-015), deci compararea e cu termenul în vigoare atunci.
+6. **Sub 3 sesizări** o categorie arată „Prea puține date”; categoriile fără sesizări sunt grupate.
+
+| Ce dovedește | Testul |
+|---|---|
+| Respinsele în total, fuzionatele afară, termen depășit, media în zile lucrătoare, „în termen” după redeschidere | `shared/test/statistics.test.ts` |
+| Aceleași cifre din baza reală: o sesizare redeschisă și rezolvată din nou (10 zile, în termen), una redeschisă și deschisă, o fuzionată | `server/test/statistics.test.ts` |
+| Textele cifrelor (procent, medie cu virgulă) și titlul paginii | `client/test/statistics.test.ts` |
+| Capturile iau cifrele din aceeași funcție | `scripts/fixtures.test.ts` |
+
+```bash
+npm run db:up
+npm test -w shared -- test/statistics.test.ts
+npm test -w server -- test/statistics.test.ts
+npm test -w client -- test/statistics.test.ts
+```
+

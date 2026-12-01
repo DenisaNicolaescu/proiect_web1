@@ -241,3 +241,12 @@ test('merging: #15 was merged meanwhile (conflict), #17 fails, #13 never answers
   expect(unite('/api/sesizari/13').json).toMatchObject({ merges: [{ id: 1 }], comments: [{ from: 1 }] });
   expect(unite('/api/sesizari/1/unmerge-preview').json).toMatchObject({ secondary: { id: 1, status: 'noua' }, primary: { id: 13 } });
 });
+
+// Bucata 16: DS-005
+test('the statistics are computed from the sesizări, not written: the mock\'s example statuses', () => {
+  const t = (json('/api/statistics')!.json as { today: string; total: { n: number; resolved: number; timed: number; avg: number; inTime: number; over: number } });
+  expect(t.today).toBe('2026-11-25');
+  expect(t.total).toMatchObject({ n: 22, resolved: 2, timed: 2, avg: 6, inTime: 0 }); // #18 and #20: 15 → 23 Nov = 6 working days, over their termen
+  expect(json('/api/statistics', 'nimic')!.json).toMatchObject({ total: { n: 0, avg: null } });
+  expect((json('/api/statistics', 'lung')!.json as { total: { n: number } }).total.n).toBe(22 * 57);
+});

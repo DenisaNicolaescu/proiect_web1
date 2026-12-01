@@ -1123,3 +1123,20 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - **Q-077: aprobată (approved), toate cele 8 alegeri** din Bucata 12 (PR #15): (1) nimic nu se mută la unire, totul se agregă; (2) desfacerea pune înapoi statusul din pasul de unire; (3) perechea valabilă: ambele deschise, aceeași categorie, sub 50 m, ambele din ultimele 30 × 24 de ore, fără lanțuri; (4) endpointurile `duplicates`, `merge-preview`, `unmerge-preview`, `merge`, `unmerge`, cu 409 `already_merged`; (5) blocările pentru Q-067; (6) rutele DS-012 și textele stărilor fără mock; (7) „Posibil duplicat” cu cel mai apropiat candidat, `duplicates` în `GET /api/triage`; (8) `unita_cu` e principala.
   - Intrarea Q-077 din `docs/agents/questions/` și din `OPEN-QUESTIONS.md` e pe ramura `feat/merge-unmerge` (PR #15) și rămâne `investigating` acolo; am atins doar cele două fișiere cerute, deci `Status: answered` și `Confirmed` se scriu după merge-ul PR-ului.
   - `docs/sustinere.md` are acum secțiunea despre voturi, cu tabelul testelor din `server/test/merge.test.ts`. Fișierul de test și codul sunt tot pe ramura PR-ului până la merge.
+
+## Sesiunea 34 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Bucata 16 (Statistici DS-005, calculate din date): `/plan` apoi imediat `/build`, fără oprire și fără întrebări blocante (recomandările mele devin decizii aprobate, notate aici), pe o singură ramură nouă din `main`, cu teste întâi, rulând doar testele noi, o singură rulare a capturilor, commit, push și PR spre `main`, fără merge și fără să schimb aserțiuni existente.
+
+- **Ce am primit (What I received):**  
+  - **Decizii aprobate pentru această bucată (alese fără oprire, de confirmat în Q-078):** (1) cifrele din D-016 se calculează într-o singură funcție din `shared/` (`statistics`), din câte un rând ușor pe sesizare, fără fuzionate; serverul răspunde la `GET /api/statistics`, public, fără parametri, iar clientul arată pagina la `/statistics` (ruta din registry); (2) ultima rezolvare e ultimul pas spre „rezolvată” din `status_changes`, luat doar cât sesizarea e rezolvată, iar „în termen” compară ziua ei (Bucureşti) cu `due_on`, care pornește din nou la redeschidere (D-015); (3) o sesizare rezolvată fără pas de rezolvare (nu se poate prin aplicație) e numărată ca rezolvată, dar nu intră în medie și în „în termen”; mesajul „Date incomplete în seed.js” din mock era doar pentru mock și nu se construiește; (4) toate categoriile apar: cele cu sesizări după număr, restul grupate; „Prea puține date” sub 3 sesizări; (5) „Pe status” arată cele cinci statusuri din mock; (6) răspunsul nu se pune în cache; „Statistici” apare acum în antet pentru toți, ca în mock-uri.
+  - Teste scrise înaintea codului, care au picat pentru motivul corect (modulele lipseau): `shared/test/statistics.test.ts` (8), `server/test/statistics.test.ts` (5, pe PostGIS: o sesizare redeschisă și rezolvată din nou, una redeschisă și deschisă, o respinsă, o fuzionată, termen depășit, media pe zile lucrătoare), `client/test/statistics.test.ts` (3). Ulterior am adăugat un test în `scripts/fixtures.test.ts` (cifrele capturilor vin din aceeași funcție).
+  - Cod: `shared/src/statistics.ts`; `server/src/statistics/{queries,routes}.ts`; clientul: `views/Statistics.tsx` și `.css` (din mock-ul DS-005, light și dark, telefon și desktop), `statistics.ts`, ruta în `App.tsx`, „Statistici” în `AppBar.tsx`, titlul paginii; `scripts/fixtures.ts` și `client/screens.config.ts` cu șapte stări (implicit, gol, gol cetățean, gol operator, încărcare, eroare, text lung).
+  - Două reparații mecanice în teste, numite aici: importul `bucharestDay` vine din `workdays.ts`, nu din `sesizare.ts`, iar în testul serverului a trebuit un `::timestamptz` la data raportării.
+  - Nu am schimbat nicio aserțiune existentă.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Q-078 adăugată (`investigating`); `docs/sustinere.md` are secțiunea despre statistici, cu testele; `BUILD-PLAN.md`, rândul 16.
+  - Nicio decizie sau pattern aprobat schimbat; PATTERN-007, -011, -012 și -013 sunt urmate, fără pattern nou.

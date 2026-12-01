@@ -6,6 +6,7 @@ export * from './merge.js';
 export * from './photo.js';
 export * from './report.js';
 export * from './sesizare.js';
+export * from './statistics.js';
 export * from './streets.js';
 export * from './triage.js';
 export * from './workdays.js';
