@@ -626,3 +626,25 @@ npm test -w server -- test/admin-api.test.ts
 npm test -w client -- test/admin.test.ts
 ```
 
+
+## „Cum ajunge un singur email cu zece schimbări, și cum te dezabonezi?” (Bucata 13, D-019, D-020, D-032)
+
+1. Fiecare schimbare de status, unire și desfacere scrie, în aceeași tranzacție, câte un rând în `notification_events` pentru fiecare urmăritor Cetățean cu emailurile pornite.
+2. Un job din server (`server/src/notifications/job.ts`) rulează în fiecare minut: trimite un email (DS-014, HTML și text) fiecărei persoane al cărei cel mai vechi rând nefolosit are cel puțin 5 minute, cu **toate** rândurile ei. Peste 10, emailul arată primele 10 și „și încă N schimbări”, iar subiectul le numără pe toate.
+3. Rândurile unei persoane se iau într-o tranzacție cu `FOR UPDATE SKIP LOCKED`: două rulări deodată nu trimit de două ori. Dacă trimiterea eșuează, rândurile rămân și se reîncearcă în minutul următor.
+4. Linkul de dezabonare are un token pe persoană, același în fiecare email, fără expirare (D-019). Deschiderea lui nu schimbă nimic; butonul trimite `POST /api/unsubscribe`. Pagina e pe DS-010 (Bucata 14).
+5. Același job șterge sesiunile și linkurile de confirmare și de resetare expirate.
+
+| Ce dovedește | Testul |
+|---|---|
+| Așteptarea de 5 minute, fereastra de la prima schimbare, câte un email pe persoană, peste 10 schimbări, termenul de azi, motivul, unirea, escaparea | `server/test/notifications.test.ts` (jobul) |
+| Emailurile oprite sau contul schimbat în Operator: niciun email, rândurile închise; rândurile nu se scriu pentru cine a oprit emailurile | `server/test/notifications.test.ts` (cine nu primește) |
+| Eșecul de trimitere, două rulări deodată | `server/test/notifications.test.ts` (eșecuri) |
+| Linkul de dezabonare: deschiderea nu schimbă nimic, butonul, „Repornește”, fără expirare, token inexistent | `server/test/notifications.test.ts` (dezabonare) |
+| Sesiunile și linkurile expirate se șterg | `server/test/notifications.test.ts` (curățare) |
+| Emailul HTML ajunge cu ambele versiuni prin SMTP | `server/test/mail.test.ts` |
+
+```bash
+npm run db:up
+npm test -w server -- test/notifications.test.ts test/mail.test.ts
+```

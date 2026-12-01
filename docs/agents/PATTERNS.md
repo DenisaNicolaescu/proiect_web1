@@ -27,6 +27,7 @@
 - PATTERN-019 · A save on a view keeps what was shown until the server answers, and shows a refusal in the panel of its action · candidate
 - PATTERN-020 · A staff action on a sesizare locks its row and carries the status the operator saw · candidate
 - PATTERN-021 · A dialog view is its own route and draws the screen it came from, dimmed and inert, behind itself · candidate
+- PATTERN-022 · A background job is an exported function that takes the database, the mail and the clock, and a person's work is one transaction · candidate
 
 ---
 
@@ -216,3 +217,11 @@
 - **Why:** PATTERN-003 draws a dialog over its origin and goes back to it; a route of its own keeps the dialog linkable and reloadable without rendering the whole origin view behind it.
 - **Source:** session · confidence medium
 
+
+## PATTERN-022 · A background job is an exported function that takes the database, the mail and the clock, and a person's work is one transaction
+- **Status:** candidate
+- **Use when:** A build part adds work the server does on a timer (the notification job of D-032; later any other)
+- **How:** The work is `runX({ db, mail, now, … })` that returns a count of what it did; `startX` only wraps it in `setInterval` (`unref`, never two runs at once, errors to `console.error` with the message only, D-039) and returns the function that stops it; `src/index.ts` starts it and stops it in `onClose`. Each person's (or row's) work is one `inTransaction` with `FOR UPDATE SKIP LOCKED`: a second run or server skips what is taken, and a failure rolls back, so the rows stay for the next run. The tests call `runX` with a fixed clock and a `mail` that keeps the messages; they never wait for the timer.
+- **Example:** `server/src/notifications/job.ts`, `server/test/notifications.test.ts`
+- **Why:** D-023 tests on the real PostGIS; a timer would make the five-minute rule of D-020 untestable without waiting.
+- **Source:** session · confidence medium
