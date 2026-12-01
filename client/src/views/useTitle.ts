@@ -20,6 +20,10 @@ export const mergeTitle = (id: string, unmerge: boolean) => `${unmerge ? 'Anulea
 /** DS-005 (Bucata 16) */
 export const STATISTICS_TITLE = 'Statistici publice · Harta sesizărilor';
 
+/** DS-006 and DS-013 (Bucata 15) */
+export const ADMIN_CATEGORIES_TITLE = 'Categorii și SLA · Administrare · Harta sesizărilor';
+export const ADMIN_USERS_TITLE = 'Utilizatori și roluri · Administrare · Harta sesizărilor';
+
 export function useTitle(title: string, noindex = false) {
   useEffect(() => { document.title = title; }, [title]);
   useEffect(() => {

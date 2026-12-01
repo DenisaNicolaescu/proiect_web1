@@ -1,7 +1,8 @@
 // Bucata 15: the checks of DS-006 (D-021) and the texts both sides use. The strings are those of docs/design/mocks/shared.js
 // (tests/workdays.test.js checks the mock's own copy).
 import { describe, expect, test } from 'vitest';
-import { ITEM_NAME_MAX, SLA_MAX, SLA_MSG, nameError, slaError, takenCategory, takenSubcategory, tidyName } from '../src/admin.js';
+import { SLA_MAX } from '../src/workdays.js';
+import { ITEM_NAME_MAX, SLA_MSG, nameError, slaError, takenCategory, takenSubcategory, tidyName } from '../src/admin.js';
 
 describe('slaError (D-021 (1))', () => {
   test('a whole number from 1 to 260, spaces and a leading zero allowed', () => {

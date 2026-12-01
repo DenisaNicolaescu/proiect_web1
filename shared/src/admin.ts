@@ -2,9 +2,8 @@
 // shapes of /api/admin. The strings are those of docs/design/mocks/shared.js (slaError, nameError).
 import { charLength } from './auth.js';
 import type { Role } from './auth.js';
+import { SLA_MAX, SLA_MIN } from './workdays.js'; // D-021 (1): 1 to 260 working days, about one year, the top of Primăria's range ("6 luni – 1 an")
 
-/** D-021 (1): about one year of working days, the top of Primăria's range ("6 luni – 1 an"). */
-export const SLA_MIN = 1, SLA_MAX = 260;
 /** The longest name of a category or subcategory, in characters (Q-079). */
 export const ITEM_NAME_MAX = 100;
 

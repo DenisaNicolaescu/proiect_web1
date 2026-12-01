@@ -100,4 +100,5 @@
 - Q-075 · Are the new states of DS-011 drawn in Bucata 11b right? · _investigating_
 - Q-076 · Is the reopened sesizare on DS-002 drawn right? · _investigating_
 - Q-077 · Are the choices of Bucata 12 (merge and unmerge of DS-012) right? · _investigating_
+- Q-079 · Are the choices of Bucata 15 (the Admin screens DS-006 and DS-013) right? · _investigating_
 

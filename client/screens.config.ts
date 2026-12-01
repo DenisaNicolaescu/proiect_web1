@@ -7,10 +7,10 @@ export interface ScreenState {
   name: string;
   /** path on the Vite dev server, e.g. "/issues/9" */
   path: string;
-  /** what /api/** answers (scripts/fixtures.ts): the field sesizări (default), none for the filters, none at all, an error, never (loading), long texts, "unite": #1 merged into #13 (Bucata 12) */
-  api?: 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite';
+  /** what /api/** answers (scripts/fixtures.ts): the field sesizări (default), none for the filters, none at all, an error, never (loading), long texts, "unite": #1 merged into #13 (Bucata 12), "solo": the signed-in Admin is the only one (DS-013, Bucata 15) */
+  api?: 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite' | 'solo';
   /** who GET /api/auth/me says is signed in (scripts/fixtures.ts); default: a vizitator */
-  session?: 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator';
+  session?: 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator' | 'admin';
   /** what is done on the page after it loads, in order, to reach a state a URL alone does not show (typing, a click).
       Playwright selectors; `wait` waits for its selector to be visible. The /api/auth answers follow what is typed (fixtures.ts). */
   steps?: Step[];
@@ -36,6 +36,65 @@ function report(title: string): Step[] {
     { fill: '#f-reper', value: 'pe trotuarul dinspre locul de joacă' }, { click: 'button[type=submit]' }];
 }
 
+// DS-006 (Bucata 15): the 14 categories of the migration with the field sesizări as counts; the model of fixtures.ts follows what a state sends
+// (an SLA of 99 fails, the SLA of 20 saves). "Străzi și iluminat" opens to change its SLA, "Protecția Mediului" to be renamed, "Animale pe domeniu
+// public" has a sesizare (hidden, not deleted), "Fumat în spații interzise" has none (deleted after a confirmation).
+const category = (name: string) => `details.cat:has(summary[aria-label^="${name}:"])`;
+const openCategory = (name: string): Step[] => [{ click: `${category(name)} > summary` }];
+const sla = (value: string, submit = false): Step[] => [...openCategory('Străzi și iluminat'), { click: `${category('Străzi și iluminat')} button:has-text("Schimbă SLA")` },
+  { fill: '#sla-in', value }, ...(submit ? [{ click: 'button[type=submit]' } as Step] : [])];
+const newCategory = (name: string, slaDays: string, sub: string): Step[] => [{ click: 'button:has-text("Adaugă o categorie")' }, { fill: '#new-name', value: name },
+  { fill: '#new-sla', value: slaDays }, { fill: '#new-sub', value: sub }, { click: 'button[type=submit]' }];
+const adminScreens: Screen[] = [
+  { id: 'DS-006', states: [
+    { name: 'categorii', path: '/admin/categories', session: 'admin' },
+    { name: 'categorie deschisă', path: '/admin/categories', session: 'admin', steps: openCategory('Străzi și iluminat') },
+    { name: 'schimbă SLA', path: '/admin/categories', session: 'admin', steps: sla('20') },
+    { name: 'SLA greșit', path: '/admin/categories', session: 'admin', steps: [...sla('2,5', true), { wait: '#sla-in-err' }] },
+    { name: 'SLA peste 260', path: '/admin/categories', session: 'admin', steps: [...sla('300', true), { wait: '#sla-in-err' }] },
+    { name: 'eroare la salvare', path: '/admin/categories', session: 'admin', steps: [...sla('99', true), { wait: '.msg-error' }] },
+    { name: 'SLA salvat', path: '/admin/categories', session: 'admin', steps: [...sla('20', true), { wait: '.msg-success' }] },
+    { name: 'adaugă categorie', path: '/admin/categories', session: 'admin', steps: [{ click: 'button:has-text("Adaugă o categorie")' }, { wait: '#new-name' }] },
+    { name: 'nume folosit', path: '/admin/categories', session: 'admin', steps: [...newCategory('Salubritate', '10', 'Panou deteriorat sau căzut'), { wait: '#new-name-err' }] },
+    { name: 'categorie adăugată', path: '/admin/categories', session: 'admin', steps: [...newCategory('Panouri publicitare', '10', 'Panou deteriorat sau căzut'), { wait: '.msg-success' }] },
+    { name: 'redenumire', path: '/admin/categories', session: 'admin', steps: [...openCategory('Protecția Mediului'),
+      { click: `${category('Protecția Mediului')} button:has-text("Redenumește")` }, { fill: '#rn-in', value: 'Protecția mediului' }] },
+    { name: 'scoasă din formular', path: '/admin/categories', session: 'admin', steps: [...openCategory('Animale pe domeniu public'),
+      { click: `${category('Animale pe domeniu public')} button:has-text("Scoate din formularul de raportare")` }, { wait: '.chip-hidden' }] },
+    { name: 'șterge, confirmare', path: '/admin/categories', session: 'admin', steps: [...openCategory('Fumat în spații interzise'),
+      { click: `${category('Fumat în spații interzise')} button:has-text("Șterge categoria")` }, { wait: '[role=dialog]' }] },
+    { name: 'gol', path: '/admin/categories', session: 'admin', api: 'nimic' },
+    { name: 'încărcare', path: '/admin/categories', session: 'admin', api: 'incarcare' },
+    { name: 'eroare', path: '/admin/categories', session: 'admin', api: 'eroare' },
+    { name: 'text lung', path: '/admin/categories', session: 'admin', api: 'lung', steps: [{ wait: '.cat-name' }] },
+    { name: 'fără acces, operator', path: '/admin/categories', session: 'operator' },
+    { name: 'fără acces, vizitator', path: '/admin/categories' },
+  ] },
+  // DS-013 (Bucata 15): the accounts of fixtures.ts, newest first. "Denisa N." (22 votes) becomes operator, "Radu T." goes back to cetățean,
+  // "Cristina D." never gets an answer (Se salvează), "Mihai P." fails (Eroare la salvare); in "solo" the signed-in Admin is the only one
+  { id: 'DS-013', states: [
+    { name: 'utilizatori', path: '/admin/users', session: 'admin' },
+    { name: 'căutare, un rezultat', path: '/admin/users', session: 'admin', steps: [{ fill: '#q', value: 'denisa' }, { wait: 'text=1 cont în listă' }] },
+    { name: 'căutare, niciun rezultat', path: '/admin/users', session: 'admin', steps: [{ fill: '#q', value: 'popescu' }, { wait: 'text=Niciun cont nu se potrivește' }] },
+    { name: 'operatori', path: '/admin/users', session: 'admin', steps: [{ click: 'button.chip:has-text("Operatori")' }] },
+    { name: 'schimbă rolul, în operator', path: '/admin/users', session: 'admin', steps: [{ click: 'button[aria-label="Schimbă rolul: Denisa N."]' }, ...chooseRole('Operator')] },
+    { name: 'schimbă rolul, în cetățean', path: '/admin/users', session: 'admin', steps: [{ click: 'button[aria-label="Schimbă rolul: Radu T."]' }, ...chooseRole('Cetățean')] },
+    { name: 'se salvează', path: '/admin/users', session: 'admin', steps: [{ click: 'button[aria-label="Schimbă rolul: Cristina D."]' }, ...chooseRole('Operator'),
+      { click: '.dialog-foot .btn-primary' }, { wait: 'button[aria-busy=true]' }] },
+    { name: 'eroare la salvare', path: '/admin/users', session: 'admin', steps: [{ click: 'button[aria-label="Schimbă rolul: Mihai P."]' }, ...chooseRole('Operator'),
+      { click: '.dialog-foot .btn-primary' }, { wait: '.dialog .msg-error' }] },
+    { name: 'rol schimbat', path: '/admin/users', session: 'admin', steps: [{ click: 'button[aria-label="Schimbă rolul: Denisa N."]' }, ...chooseRole('Operator'),
+      { click: '.dialog-foot .btn-primary' }, { wait: '.msg-success' }] },
+    { name: 'singurul admin', path: '/admin/users', session: 'admin', api: 'solo' },
+    { name: 'doar tu', path: '/admin/users', session: 'admin', api: 'nimic' },
+    { name: 'încărcare', path: '/admin/users', session: 'admin', api: 'incarcare' },
+    { name: 'eroare', path: '/admin/users', session: 'admin', api: 'eroare' },
+    { name: 'text lung', path: '/admin/users', session: 'admin', api: 'lung' },
+    { name: 'fără acces, cetățean', path: '/admin/users', session: 'cetatean' },
+  ] },
+];
+function chooseRole(name: string): Step[] { return [{ click: `label.choice:has-text("${name}")` }]; }
+
 // The steps of DS-011 (Bucata 11b): a step chosen by its card; a rejection with its reason, sent
 const choose = (status: string): Step[] => [{ click: `label.choice:has-text("${status}")` }];
 const reject = (reason: string): Step[] => [...choose('Respinsă'), { fill: '#reason', value: reason }, { click: '.dialog-foot .btn-primary' }];
@@ -45,6 +104,7 @@ const pickPrimary = (card: 0 | 1): Step => ({ click: `label.pick >> nth=${card}`
 const mergeNow: Step[] = [{ click: '.dialog-foot .btn-primary' }];
 
 export const screens: Screen[] = [
+  ...adminScreens,
   { id: 'DS-001', states: [
     { name: 'implicit', path: '/' },
     { name: 'gol', path: '/?categorie=10&status=rezolvata', api: 'gol' },

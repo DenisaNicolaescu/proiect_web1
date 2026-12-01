@@ -596,3 +596,33 @@ npm test -w server -- test/statistics.test.ts
 npm test -w client -- test/statistics.test.ts
 ```
 
+## „Cine poate schimba SLA-urile și rolurile, și ce nu poate face?” (Bucata 15, D-021, D-022)
+
+Două pagini, doar pentru admin: `/admin/categories` (DS-006) și `/admin/users` (DS-013). Orice alt rol vede „Nu ai acces la această pagină”, iar serverul refuză singur cererile (`/api/admin/*`: 401 fără cont, 403 pentru cetățean, operator sau cont neconfirmat), deci ascunderea din interfață nu e singura apărare.
+
+**Categorii și SLA** (`server/src/admin/`, `shared/src/admin.ts`, `client/src/views/AdminCategories.tsx`):
+1. **SLA-ul** e un număr întreg de zile lucrătoare între 1 și 260 (D-021); aceeași verificare (`slaError`) rulează în client și pe server.
+2. **Se aplică doar sesizărilor noi:** schimbarea scrie doar `categories.sla_days`, iar termenul fiecărei sesizări e deja păstrat în `sesizari.due_on`. La redeschidere, termenul se calculează din nou cu SLA-ul din ziua aceea (D-015).
+3. **Ce nu se șterge:** o categorie sau subcategorie cu sesizări (și fuzionate) nu se șterge (409); se scoate din formularul de raportare (`hidden`), iar sesizările, filtrele și statisticile o păstrează. Singura subcategorie a unei categorii nu se șterge. Formularul DS-003 cere `?raportare=1`, iar un raport într-o subcategorie ascunsă e refuzat.
+4. **Nume:** nu e gol, cel mult 100 de caractere, iar „salubritate” = „Salubritate” (fără litere mari, diacritice, spații duble).
+5. **Zilele libere** de pe pagină vin din `holidayList()` (D-024), pentru anul curent și următorul.
+
+**Utilizatori și roluri:**
+1. Toate conturile, cele mai noi primele; filtrul pe rol și căutarea se fac în client.
+2. **Nu-ți schimbi propriul rol**, **un cont neconfirmat nu devine operator sau admin**, iar **ultimul admin nu se retrogradează**: serverul blochează rândurile adminilor în aceeași tranzacție, deci doi admini care se retrogradează deodată lasă unul.
+3. La promovare, voturile și urmăririle nu se șterg: numărătoarea citește rolul (D-022), deci contează din nou la întoarcerea la cetățean. Testul arată votul numărat, apoi 0, apoi iar numărat.
+
+| Ce dovedește | Testul |
+|---|---|
+| Verificările SLA și nume, mesajele | `shared/test/admin.test.ts` |
+| Accesul pe roluri, SLA-ul nou doar pentru sesizările noi, redeschiderea cu SLA-ul de azi, ascunderea și ștergerea, numele luate, rolurile (propriul rol, neconfirmat, ultimul admin, voturile păstrate) | `server/test/admin-api.test.ts` |
+| Textele dialogului de rol, filtrul și căutarea, apelul `/api/admin` | `client/test/admin.test.ts` |
+| Capturile urmează aceleași reguli | `scripts/fixtures.test.ts` |
+
+```bash
+npm run db:up
+npm test -w shared -- test/admin.test.ts
+npm test -w server -- test/admin-api.test.ts
+npm test -w client -- test/admin.test.ts
+```
+
