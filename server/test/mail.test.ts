@@ -37,4 +37,14 @@ describe('the SMTP transport (Q-003, Mailpit)', () => {
     expect(msg.Text).toContain(`${tag} — ăîșț`);
     expect(msg.HTML).toBe('');
   });
+  test('a message with an HTML version (the notification email, DS-014) arrives with both versions', async () => {
+    const tag = randomBytes(6).toString('hex');
+    const send = smtpMail({ host: host!, port: Number(port), from: 'Harta sesizărilor <no-reply@localhost>' });
+    await send({ to: 'test@mailpit.test', subject: `Html ${tag}`, text: `Text ${tag}`, html: `<p>Html ${tag}</p>` });
+    const res = await fetch(`http://127.0.0.1:${uiPort}/api/v1/search?query=${encodeURIComponent(`subject:"Html ${tag}"`)}`);
+    const body = await res.json() as { messages: { ID: string }[] };
+    const msg = await (await fetch(`http://127.0.0.1:${uiPort}/api/v1/message/${body.messages[0]!.ID}`)).json() as { Text: string; HTML: string };
+    expect(msg.Text).toContain(`Text ${tag}`);
+    expect(msg.HTML).toContain(`<p>Html ${tag}</p>`);
+  });
 });

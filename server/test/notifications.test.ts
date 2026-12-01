@@ -178,7 +178,7 @@ describe('the job: one email 5 minutes after the first change (D-020, D-032)', (
   });
 
   test('the termen is counted today (D-037); a resolved sesizare has none, and carries the link of its photo', async () => {
-    await sesizare(522, 'in-lucru', '2026-11-30'); // Wednesday 25 Nov → 3 working days left (26, 27, 30)
+    await sesizare(522, 'in-lucru', '2026-11-30'); // Wednesday 25 Nov → 3 working days left: today counts (25, 26, 27); 30 November is a holiday (D-024)
     await sesizare(523, 'rezolvata', '2026-12-02');
     await follow(522, ion);
     await follow(523, ion);
@@ -187,7 +187,8 @@ describe('the job: one email 5 minutes after the first change (D-020, D-032)', (
     await job();
     const text = sent[0]!.text;
     expect(text).toContain('Mai sunt 3 zile lucrătoare');
-    expect(text).not.toMatch(/Termen/);
+    expect(text).not.toMatch(/Termen depășit|Termenul începe/);
+    expect(text.match(/zile lucrătoare\./g)).toHaveLength(1); // only #522 has a termen line, #523 (rezolvată) has none
     expect(sent[0]!.html).toContain(`${APP}/api/sesizari/523/status/${photoChange}/photo/thumb`);
   });
 

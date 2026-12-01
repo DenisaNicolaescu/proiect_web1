@@ -8,6 +8,7 @@ import { authRoutes } from './accounts/routes.js';
 import { engagementRoutes } from './engagement/routes.js';
 import { exportRoutes } from './export/routes.js';
 import { mergeRoutes } from './merge/routes.js';
+import { notificationRoutes } from './notifications/routes.js';
 import { reportRoutes } from './reports/routes.js';
 import { sesizariRoutes } from './sesizari/routes.js';
 import { statisticsRoutes } from './statistics/routes.js';
@@ -43,5 +44,6 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   mergeRoutes(app, { db, now });
   statisticsRoutes(app, { db, now });
   adminRoutes(app, { db, now });
+  notificationRoutes(app, { db });
   return app;
 }
