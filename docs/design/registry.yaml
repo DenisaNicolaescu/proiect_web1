@@ -139,6 +139,7 @@ designs:
       expire, one token per user (D-019); invalid link only for a token that does not exist.
       States: profile, name saved, empty name, wrong current password, too many attempts, weak password, password changed, loading, save error, unsubscribe, unsubscribe error,
       unsubscribed, restarted, invalid link, long text.
+      Built in Bucata 14 (client/src/views/Profile.tsx at /me/profile, Unsubscribe.tsx at /unsubscribe); the choices: Q-081.
     brief: Notificări prin email; the profile itself is not in the brief
 
   - id: DS-014

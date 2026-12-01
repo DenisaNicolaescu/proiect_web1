@@ -1,0 +1,29 @@
+/* DS-010 only, from the <style> of docs/design/mocks/DS-010.html; tokens and the auth form are shared (components.css). */
+.ds-010 .auth.profile { display: grid; gap: var(--space-4); }
+.is-desktop.ds-010 .auth.profile { width: calc(var(--space-8) * 20); }
+.ds-010 .sec-title { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; }
+.ds-010 .value { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; overflow-wrap: anywhere; min-width: 0; }
+.ds-010 .value strong { min-width: 0; overflow-wrap: anywhere; }
+.ds-010 .chip { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600;
+  padding: 0 var(--space-2); min-height: calc(var(--lh-xs) + var(--space-2)); border-radius: var(--radius-sm); border: 1px solid; white-space: nowrap; }
+.ds-010 .chip .i { width: var(--space-3); height: var(--space-3); }
+.ds-010 .chip-ok { color: var(--color-success); background: var(--color-success-bg); border-color: var(--color-success); }
+.ds-010 .chip-wait { color: var(--color-text-muted); background: var(--color-surface-elevated); border-color: var(--color-border-input); }
+.ds-010 .btns, .ds-unsub .btns { display: grid; gap: var(--space-2); }
+.ds-010 .hint .i { vertical-align: text-bottom; }
+/* Switch: the state is in its text ("Pornite" / "Oprite") and in the knob's position, never in color alone */
+.switch { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; width: 100%; min-height: var(--size-touch);
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--color-surface);
+  color: var(--color-text); text-align: left; cursor: pointer; font: inherit; }
+.switch:hover { background: var(--color-surface-elevated); }
+.switch:disabled { cursor: not-allowed; background: var(--color-surface-elevated); color: var(--color-text-muted); }
+.sw-label { display: grid; font-weight: 600; min-width: 0; }
+.sw-label small { font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 400; color: var(--color-text-muted); }
+.sw-end { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 600; }
+.track { position: relative; width: calc(var(--space-8) + var(--space-3)); height: var(--space-6); border-radius: var(--radius-full); flex: none;
+  background: var(--color-surface-elevated); border: 1px solid var(--color-border-input); }
+.knob { position: absolute; top: calc(var(--space-1) - 1px); left: var(--space-1); width: var(--space-4); height: var(--space-4); border-radius: var(--radius-full);
+  background: var(--color-border-input); }
+.switch[aria-checked="true"] .track { background: var(--color-primary); border-color: var(--color-primary); }
+.switch[aria-checked="true"] .knob { left: auto; right: var(--space-1); background: var(--color-on-primary); }
+.switch[aria-checked="true"] .sw-end { color: var(--color-primary); }

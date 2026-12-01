@@ -304,7 +304,33 @@ export const screens: Screen[] = [
     { name: 'text lung', path: '/auth/reset-password',
       steps: [...request('maria-magdalena.constantinescu-dumitrescu@asociatia-proprietarilor-tineretului.ro'), { wait: 'text=Verifică-ți emailul' }] },
   ] },
+  // DS-010 (Bucata 14): the profile at /me/profile and the page of the unsubscribe link (the token of fixtures.ts: bun, oprit, eroare, incarcare)
+  { id: 'DS-010', states: [
+    { name: 'profil', path: '/me/profile', session: 'cetatean' },
+    { name: 'nume salvat', path: '/me/profile', session: 'cetatean', steps: [{ fill: '#name', value: 'Ana P.' }, { click: 'text=Salvează numele' }, { wait: '.msg-success' }] },
+    { name: 'nume gol', path: '/me/profile', session: 'cetatean', steps: [{ fill: '#name', value: '' }, { click: 'text=Salvează numele' }, { wait: '#name-err' }] },
+    { name: 'eroare la salvare', path: '/me/profile', session: 'cetatean', steps: [{ fill: '#name', value: 'eroare' }, { click: 'text=Salvează numele' }, { wait: '.msg-error' }] },
+    { name: 'parola actuală greșită', path: '/me/profile', session: 'cetatean', steps: [...changePassword('gresita', 'parola-noua-1'), { wait: '#pw-current-err' }] },
+    { name: 'prea multe încercări', path: '/me/profile', session: 'cetatean', steps: [...changePassword('blocat', 'parola-noua-1'), { wait: '.msg-error' }] },
+    { name: 'parolă slabă', path: '/me/profile', session: 'cetatean', steps: [...changePassword('parola-exemplu', 'sibiu1'), { wait: '#pw-new-err' }] },
+    { name: 'parolă schimbată', path: '/me/profile', session: 'cetatean', steps: [...changePassword('parola-exemplu', 'parola-noua-1'), { wait: '.msg-success' }] },
+    { name: 'emailuri oprite', path: '/me/profile', session: 'cetatean', steps: [{ wait: '.switch:not([disabled])' }, { click: '.switch' }, { wait: 'text=Am oprit emailurile' }] },
+    { name: 'cont neconfirmat', path: '/me/profile', session: 'neconfirmat' },
+    { name: 'operator', path: '/me/profile', session: 'operator' },
+    { name: 'text lung', path: '/me/profile', session: 'cetatean', steps: [{ fill: '#name', value: 'Maria-Magdalena Constantinescu-Dumitrescu' }] },
+    { name: 'dezabonare', path: '/unsubscribe?t=bun' },
+    { name: 'dezabonare, eroare', path: '/unsubscribe?t=eroare', steps: [{ click: 'text=Oprește emailurile' }, { wait: '.msg-error' }] },
+    { name: 'emailuri oprite (link)', path: '/unsubscribe?t=bun', steps: [{ click: 'text=Oprește emailurile' }, { wait: 'text=Repornește emailurile' }] },
+    { name: 'emailuri repornite', path: '/unsubscribe?t=oprit', steps: [{ click: 'text=Repornește emailurile' }, { wait: 'text=Am repornit emailurile' }] },
+    { name: 'link invalid', path: '/unsubscribe?t=nu-exista' },
+    { name: 'link fără token', path: '/unsubscribe' },
+  ] },
 ];
+
+// The steps of the profile's password form (DS-010)
+function changePassword(current: string, fresh: string): Step[] {
+  return [{ fill: '#pw-current', value: current }, { fill: '#pw-new', value: fresh }, { click: 'text=Schimbă parola' }];
+}
 
 // The comment form of DS-002 (Bucata 10b)
 function comment(text: string): Step[] {

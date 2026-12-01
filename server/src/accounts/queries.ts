@@ -94,6 +94,20 @@ export async function setPassword(db: Db, userId: number, passwordHash: string):
   await db.query('DELETE FROM sessions WHERE user_id = $1', [userId]);
 }
 
+/** D-029 on DS-010: the new password ends the account's other sessions and keeps the one it was changed from. */
+export async function changePassword(db: Db, userId: number, passwordHash: string, keepToken: string): Promise<void> {
+  await db.query('UPDATE users SET password_hash = $2 WHERE id = $1', [userId, passwordHash]);
+  await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2', [userId, hashToken(keepToken)]);
+}
+
+export const setName = (db: Db, userId: number, name: string) => db.query('UPDATE users SET name = $2 WHERE id = $1', [userId, name]);
+export const setNotify = async (db: Db, userId: number, notify: boolean) =>
+  (await db.query<{ notify: boolean }>('UPDATE users SET notify = $2 WHERE id = $1 RETURNING notify', [userId, notify])).rows[0]!.notify;
+export const getNotify = async (db: Db, userId: number) =>
+  (await db.query<{ notify: boolean }>('SELECT notify FROM users WHERE id = $1', [userId])).rows[0]!.notify;
+export const passwordHashOf = async (db: Db, userId: number) =>
+  (await db.query<{ password_hash: string }>('SELECT password_hash FROM users WHERE id = $1', [userId])).rows[0]!.password_hash;
+
 /** Runs `fn` in one transaction on a client of the pool. */
 export async function inTransaction<T>(pool: pg.Pool, fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   const c = await pool.connect();
