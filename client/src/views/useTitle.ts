@@ -14,6 +14,8 @@ export const detailTitle = (id: string, title?: string) => `${title ? `${title} 
 export const TRIAGE_TITLE = 'Coada de triaj · Harta sesizărilor';
 /** DS-011 (Bucata 11b) */
 export const statusTitle = (id: string) => `Schimbă statusul · Sesizarea #${id} · Harta sesizărilor`;
+/** DS-012 (Bucata 12) */
+export const mergeTitle = (id: string, unmerge: boolean) => `${unmerge ? 'Anulează unirea' : 'Unește sesizările'} · Sesizarea #${id} · Harta sesizărilor`;
 
 export function useTitle(title: string, noindex = false) {
   useEffect(() => { document.title = title; }, [title]);

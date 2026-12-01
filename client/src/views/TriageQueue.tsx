@@ -1,7 +1,7 @@
 // DS-004 · Coada de triaj (Bucata 11b), built from docs/design/mocks/DS-004.html: the sesizări by SLA (Q-025, ordered by the server),
 // filtered by status, category and street on the server and searched here (Q-074, client/src/triage.ts); the filters live in the
 // URL, so DS-011 comes back to them. The row opens DS-002; "Schimbă statusul" opens DS-011 (?din=DS-004, Q-073). A Vizitator,
-// Cetățean or unconfirmed account sees "Nu ai acces la această pagină" (D-022). Not here yet: "Posibil duplicat" (Q-071, Bucata 12).
+// Cetățean or unconfirmed account sees "Nu ai acces la această pagină" (D-022). Bucata 12: "Posibil duplicat" on a row (Q-071) opens DS-012 with the closest candidate.
 import './TriageQueue.css';
 import { STATUS_NAMES, de, FILTER_STATUSES, subName, type Category, type FilterStatus, type SesizareListItem, type TriageQueue as Queue } from '@proiect/shared';
 import { useState } from 'react';
@@ -90,7 +90,7 @@ function Loaded({ queue, f, desktop }: { queue: Queue; f: QueueFilters; desktop:
   else list = (<>
     <p className="hint" role="status">{sesizari(rows.length)} în listă</p>
     <div className="table-head" aria-hidden="true"><span>Sesizare</span><span>Categorie</span><span>Stradă</span><span>Status și SLA</span><span>Persoane afectate</span><span /></div>
-    <ol className="rows" aria-label="Sesizări, ordonate după SLA">{rows.map(i => <Row key={i.id} i={i} back={here} />)}</ol>
+    <ol className="rows" aria-label="Sesizări, ordonate după SLA">{rows.map(i => <Row key={i.id} i={i} back={here} dup={queue.duplicates?.[i.id]} />)}</ol>
   </>);
 
   return (
@@ -139,7 +139,7 @@ function Filters({ f, set, desktop }: { f: QueueFilters; set: (next: Partial<Que
 }
 
 /** One sesizare: the title link covers the row (DS-002); "Schimbă statusul" sits above it and opens DS-011, which comes back here. */
-function Row({ i, back }: { i: SesizareListItem; back: string }) {
+function Row({ i, back, dup }: { i: SesizareListItem; back: string; dup: number | undefined }) {
   const late = !!i.termen && 'over' in i.termen;
   const sla = i.termen ? <SlaBadge termen={i.termen} /> : <><span className="muted">—</span><span className="sr-only">Fără SLA: sesizare închisă</span></>;
   return (
@@ -156,6 +156,9 @@ function Row({ i, back }: { i: SesizareListItem; back: string }) {
         <div className="cell"><span className="cell-label">Persoane afectate</span><span className="people"><Icon id="i-votes" />
           <strong className="count-num">{fmt(i.votes)}</strong><span className="sr-only">{persoane(i.votes)}</span></span></div>
       </div>
+      {dup !== undefined && <div className="dupline above"><span className="dup-tag"><Icon id="i-fuzionata" />Posibil duplicat</span>
+        <Link className="dup-link" href={`/issues/${i.id}/merge?cu=${dup}&din=DS-004`} back={back}
+          aria-label={`Unește #${i.id} cu #${dup}`}>cu #{dup}</Link></div>}
       <Link className="btn btn-secondary btn-sm btn-change above" href={`/issues/${i.id}/status?din=DS-004`} back={back}
         aria-label={`Schimbă statusul sesizării #${i.id}`}><Icon id="i-refresh" />Schimbă statusul</Link>
     </li>

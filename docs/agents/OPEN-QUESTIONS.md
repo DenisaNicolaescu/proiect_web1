@@ -98,4 +98,5 @@
 - Q-074 · How does the search of DS-004 work? · _answered_
 - Q-075 · Are the new states of DS-011 drawn in Bucata 11b right? · _investigating_
 - Q-076 · Is the reopened sesizare on DS-002 drawn right? · _investigating_
+- Q-077 · Are the choices of Bucata 12 (merge and unmerge of DS-012) right? · _investigating_
 

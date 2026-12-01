@@ -7,8 +7,8 @@ export interface ScreenState {
   name: string;
   /** path on the Vite dev server, e.g. "/issues/9" */
   path: string;
-  /** what /api/** answers (scripts/fixtures.ts): the field sesizări (default), none for the filters, none at all, an error, never (loading), long texts */
-  api?: 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
+  /** what /api/** answers (scripts/fixtures.ts): the field sesizări (default), none for the filters, none at all, an error, never (loading), long texts, "unite": #1 merged into #13 (Bucata 12) */
+  api?: 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite';
   /** who GET /api/auth/me says is signed in (scripts/fixtures.ts); default: a vizitator */
   session?: 'vizitator' | 'cetatean' | 'neconfirmat' | 'operator';
   /** what is done on the page after it loads, in order, to reach a state a URL alone does not show (typing, a click).
@@ -39,6 +39,10 @@ function report(title: string): Step[] {
 // The steps of DS-011 (Bucata 11b): a step chosen by its card; a rejection with its reason, sent
 const choose = (status: string): Step[] => [{ click: `label.choice:has-text("${status}")` }];
 const reject = (reason: string): Step[] => [...choose('Respinsă'), { fill: '#reason', value: reason }, { click: '.dialog-foot .btn-primary' }];
+
+// The steps of DS-012 (Bucata 12): the card of the primary (0: the first of the pair, 1: the second), and "Unește"
+const pickPrimary = (card: 0 | 1): Step => ({ click: `label.pick >> nth=${card}` });
+const mergeNow: Step[] = [{ click: '.dialog-foot .btn-primary' }];
 
 export const screens: Screen[] = [
   { id: 'DS-001', states: [
@@ -87,6 +91,12 @@ export const screens: Screen[] = [
     { name: 'respinsă', path: '/issues/22' },
     { name: 'redeschisă', path: '/issues/18', session: 'cetatean' },
     { name: 'redeschisă, operator', path: '/issues/18', session: 'operator' },
+    // Bucata 12 (fixtures.ts): #14 has #15 and #17 as possible duplicates; in the "unite" mode #1 is merged into #13
+    { name: 'posibile duplicate', path: '/issues/14', session: 'operator', steps: [{ wait: '.dup' }] },
+    { name: 'fuzionată', path: '/issues/1', api: 'unite' },
+    { name: 'fuzionată, operator', path: '/issues/1', api: 'unite', session: 'operator' },
+    { name: 'principală, cu unirea', path: '/issues/13', api: 'unite', session: 'operator' },
+    { name: 'poza din #1', path: '/issues/13', api: 'unite', steps: [{ click: '.tab-thumb:has-text("Din #1")' }, { wait: '.tab-thumb[aria-pressed=true]:has-text("Din #1")' }] },
   ] },
   // DS-004 (Bucata 11b): the queue of fixtures.ts, by SLA; the filters in the URL, the search in the client (Q-074)
   { id: 'DS-004', states: [
@@ -129,6 +139,26 @@ export const screens: Screen[] = [
     { name: 'eroare', path: '/issues/14/status', session: 'operator', api: 'eroare' },
     { name: 'text lung', path: '/issues/17/status', session: 'operator', api: 'lung', steps: [...choose('Respinsă'), { wait: '#reason' }] },
     { name: 'fără acces', path: '/issues/14/status', session: 'cetatean' },
+  ] },
+  // DS-012 (Bucata 12): /issues/:id/merge?cu=N and /issues/:id/unmerge over the dimmed queue (?din=DS-004) or the sesizare; #14 and #15
+  // merge into a conflict (#15 was merged meanwhile), #14 and #17 fail with #17 as secondary, #1 and #13 never answer when #13 is the
+  // secondary; in the "unite" mode #1 is merged into #13 (fixtures.ts)
+  { id: 'DS-012', states: [
+    { name: 'alege principala', path: '/issues/14/merge?cu=15', session: 'operator' },
+    { name: 'din coadă', path: '/issues/14/merge?cu=15&din=DS-004', session: 'operator' },
+    { name: 'previzualizare', path: '/issues/14/merge?cu=15', session: 'operator', steps: [pickPrimary(0), { wait: '#eff-h' }] },
+    { name: 'se unește', path: '/issues/1/merge?cu=13', session: 'operator', steps: [pickPrimary(0), ...mergeNow, { wait: 'button[aria-busy=true]' }] },
+    { name: 'unire reușită', path: '/issues/14/merge?cu=17', session: 'operator', steps: [pickPrimary(1), ...mergeNow, { wait: '.msg-success' }] },
+    { name: 'deja unită', path: '/issues/14/merge?cu=15', session: 'operator', steps: [pickPrimary(0), ...mergeNow, { wait: '.msg-error' }] },
+    { name: 'eroare la unire', path: '/issues/14/merge?cu=17', session: 'operator', steps: [pickPrimary(0), ...mergeNow, { wait: 'text=Nu am putut uni sesizările' }] },
+    { name: 'fără duplicate', path: '/issues/13/merge?cu=16', session: 'operator' },
+    { name: 'anulare', path: '/issues/1/unmerge', session: 'operator', api: 'unite' },
+    { name: 'anulare reușită', path: '/issues/1/unmerge', session: 'operator', api: 'unite', steps: [{ click: '.dialog-foot .btn-primary' }, { wait: '.msg-success' }] },
+    { name: 'unirea nu mai există', path: '/issues/1/unmerge', session: 'operator', steps: [{ wait: '.msg-error' }] },
+    { name: 'încărcare', path: '/issues/14/merge?cu=15', session: 'operator', api: 'incarcare' },
+    { name: 'eroare', path: '/issues/14/merge?cu=15', session: 'operator', api: 'eroare' },
+    { name: 'text lung', path: '/issues/14/merge?cu=17', session: 'operator', api: 'lung', steps: [pickPrimary(1), { wait: '#eff-h' }] },
+    { name: 'fără acces', path: '/issues/14/merge?cu=15', session: 'cetatean' },
   ] },
   // DS-003 (Bucata 9b): the upload answers the GPS of the mock's duplicate pin (Strada Oslo); the report follows its title (fixtures.ts)
   { id: 'DS-003', states: [

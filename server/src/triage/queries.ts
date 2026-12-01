@@ -2,6 +2,7 @@
 // (D-015) with the rows of the notification job (D-032), and the resolution photo (D-038).
 import { bucharestDay, termen, triageOrder, type FilterStatus, type Status, type TriageQueue } from '@proiect/shared';
 import type pg from 'pg';
+import { duplicateMap } from '../merge/queries.js';
 import { FROM, item, SELECT, type Row } from '../sesizari/queries.js';
 
 type Db = pg.Pool | pg.ClientBase;
@@ -19,7 +20,7 @@ export async function triageQueue(db: Db, f: QueueFilters, now: Date): Promise<T
   const { rows: open } = await db.query<{ due_on: string; status: Status }>(
     `SELECT status, due_on::text AS due_on FROM sesizari WHERE status = ANY ($1)`, [OPEN]);
   const late = open.filter(r => { const t = termen(r.status, r.due_on, today); return t !== null && 'over' in t; }).length;
-  return { open: open.length, late, items: rows.map(r => item(r, today)).sort(triageOrder) };
+  return { open: open.length, late, items: rows.map(r => item(r, today)).sort(triageOrder), duplicates: await duplicateMap(db, now) };
 }
 
 /** The status and the SLA of its category now, the row locked until the end of the transaction (Q-072), or undefined. */
@@ -31,7 +32,8 @@ export async function lockSesizare(c: pg.ClientBase, id: number) {
 }
 
 export type NewChange = { sesizareId: number; from: Status; to: Status; reason: string | null; photoId: number | null; by: number; dueOn: string | null };
-/** The step, the new status (and, at a reopening, the new termen), and one row per Cetățean follower for the job (D-032). */
+/** The step, the new status (and, at a reopening, the new termen), and one row per Cetățean follower for the job (D-032); the
+    followers of the sesizări merged into this one get the change too, once each (D-030 (4)). */
 export async function saveChange(c: pg.ClientBase, ch: NewChange, now: Date): Promise<void> {
   const { rows: [r] } = await c.query<{ id: number }>(
     `INSERT INTO status_changes (sesizare_id, from_status, to_status, reason, photo_id, changed_by, changed_at)
@@ -39,7 +41,8 @@ export async function saveChange(c: pg.ClientBase, ch: NewChange, now: Date): Pr
   await c.query('UPDATE sesizari SET status = $2, due_on = coalesce($3::date, due_on) WHERE id = $1', [ch.sesizareId, ch.to, ch.dueOn]);
   await c.query(
     `INSERT INTO notification_events (user_id, change_id, created_at)
-     SELECT f.user_id, $2, $3 FROM follows f JOIN users u ON u.id = f.user_id WHERE f.sesizare_id = $1 AND u.role = 'cetatean'`,
+     SELECT DISTINCT f.user_id, $2::int, $3::timestamptz FROM follows f JOIN users u ON u.id = f.user_id
+     WHERE (f.sesizare_id = $1 OR f.sesizare_id IN (SELECT m.id FROM sesizari m WHERE m.merged_into_id = $1)) AND u.role = 'cetatean'`,
     [ch.sesizareId, r!.id, now]);
 }
 

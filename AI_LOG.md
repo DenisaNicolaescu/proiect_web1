@@ -1093,6 +1093,26 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 
 ---
 
+## Sesiunea 32 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Bucata 12 (unire și desfacere, DS-012, cu teste pe voturile COUNT DISTINCT înainte și după desfacere): un plan scurt, fără întrebări blocante (recomandările devin presupuneri notate aici), apoi construit direct pe o singură ramură (`feat/merge-unmerge`), cu teste, o singură rulare a capturilor, commit, push și PR spre `main`, fără merge și fără schimbat aserțiuni existente.
+
+- **Ce am primit (What I received):**  
+  - Planul în pași: unirea nu șterge și nu mută nimic (D-005): `merged_into_id` și statusul fuzionată pe secundară, iar numerele unei principale se calculează peste pereche; desfacerea șterge legătura și pune înapoi statusul din pasul de unire.
+  - Server: migrarea `1765058400000_merges.sql`; `GET /api/sesizari/:id/duplicates`, `merge-preview`, `unmerge-preview`, `POST …/merge` și `…/unmerge`; voturile, comentariile (cu „din #N”), pozele, urmăritorii și exportul (`unita_cu`) numără perechea; unirea și desfacerea scriu pasul în istoric și rândurile `notification_events` ale urmăritorilor secundarei; urmăritorii secundarei primesc și schimbările de status ale principalei, o dată fiecare (D-030 (4)); votul, urmărirea și comentariul se scriu acum într-o tranzacție, sub `FOR SHARE` pe sesizare, după ce statusul e citit din nou (Q-067).
+  - Teste noi, scrise înaintea codului: `server/test/merge.test.ts` (voturile 2 și 2 → 3 persoane după unire → 2 și 2 după desfacere, cu cele 9 rânduri din `votes` neatinse; perechea D-005 / D-030 pe 0, 31, 111 m, altă categorie, 40 de zile, închisă; refuzurile; lanțuri; o unire dublă în paralel; un vot în paralel cu unirea; istoricul pe ambele cronologii; exportul), `client/test/merge.test.ts` și trei teste în `scripts/fixtures.test.ts`.
+  - Client: DS-012 la `/issues/:id/merge?cu=N` și `/issues/:id/unmerge` (`MergeDialog.tsx`, `merge.ts`); pe DS-002 „Posibile duplicate”, „Sesizări unite aici” cu „Anulează unirea”, bannerul sesizării fuzionate, pașii de unire în cronologie, poza „Din #N” în galerie și „din #N” la comentarii; pe DS-004 „Posibil duplicat cu #N”.
+  - Capturi: o singură rulare a `npm run screens` (DS-012 are 15 stări, DS-002 încă 5); toate stările au trecut verificarea cu un singur `<h1>`. Am privit capturile desktop ale DS-012. După captură am schimbat o frază din DS-012 (data raportării, scrisă o dată când ambele sesizări au aceeași zi), așa că PNG-ul arată încă „15 nov 2026 și 15 nov 2026”.
+  - Presupuneri (alese fără oprire, de confirmat în Q-077): (1) nimic nu se mută la unire, totul se agregă; (2) desfacerea pune înapoi statusul din pasul de unire; (3) perechea valabilă: ambele deschise, aceeași categorie, sub 50 m, ambele raportate în ultimele 30 × 24 de ore, fără lanțuri; (4) endpointurile de mai sus, cu 409 `already_merged` și `mergedInto`; (5) cele două blocări (unirea `FOR UPDATE` pe ambele rânduri, cel mai mic id întâi; scrierile `FOR SHARE`); (6) rutele DS-012 și textele stărilor fără mock (unirea eșuată, desfacerea deja făcută) luate din DS-011; (7) „Posibil duplicat” arată cel mai apropiat candidat, iar `GET /api/triage` aduce `duplicates` (opțional în tip, ca să nu schimb un test existent din fixtures); (8) `unita_cu` e principala.
+  - Nu am schimbat nicio aserțiune existentă: testele vechi rulează neschimbate, iar câmpurile noi ale istoricului apar doar la pașii de unire.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Verificări: `npm test -w server` 320 din 320 (cu `db:up`), testele clientului 59 din 59, `vitest run scripts` 29 din 29, `npm run typecheck` fără erori, `ledger-lint.py` trece (avertisment vechi: `PATTERNS.md` are peste 200 de linii).
+  - Q-077 adăugată (`investigating`); nu am promovat și nu am schimbat nicio decizie sau un pattern aprobat. PATTERN-020 și PATTERN-021 (candidate) sunt urmate; niciun pattern nou.
+  - Commit pe `feat/merge-unmerge`, push și PR spre `main`; fără merge.
+
 ## Sesiunea 33 — 1 decembrie 2026
 
 - **Data:** 2026-12-01

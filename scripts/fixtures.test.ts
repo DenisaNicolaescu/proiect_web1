@@ -213,3 +213,31 @@ test('a status change: saved, stale (#21, Q-072), failed or never answered, by t
   expect(post(9, { from: 'noua', to: 'respinsa', reason: 'eroare: nu e în cartier' })).toMatchObject({ status: 500 });
   expect(post(9, { from: 'noua', to: 'respinsa', reason: 'incarcare: nu e în cartier' })).toBeNull();
 });
+
+// Bucata 12: the merge and unmerge of DS-012 in the screenshots
+test('the possible duplicates of #14 are #17 (12 m) and #15 (38 m); the queue marks them with the closest (D-005, D-030)', () => {
+  expect(req('/api/sesizari/14/duplicates')).toMatchObject({ status: 200, json: { items: [{ id: 17, distance: 12 }, { id: 15, distance: 38 }] } });
+  expect((req('/api/sesizari/16/duplicates') as { json: { items: unknown[] } }).json.items).toEqual([]);
+  expect((req('/api/triage') as { json: { duplicates: Record<number, number> } }).json.duplicates).toMatchObject({ 14: 17, 15: 14, 17: 14, 1: 13, 13: 1 });
+  expect((req('/api/sesizari/14/duplicates', { session: 'cetatean' }) as { status: number }).status).toBe(403);
+});
+
+test('the preview of a pair counts the common account once; a pair that is no duplicate is refused', () => {
+  const p = (req('/api/sesizari/14/merge-preview?cu=15') as { json: any }).json;
+  expect(p.distance).toBe(38);
+  expect(p.effects[14]).toMatchObject({ votes: 1, commonVotes: 1 });
+  expect(req('/api/sesizari/14/merge-preview?cu=16')).toMatchObject({ status: 400, json: { code: 'not_duplicates' } });
+});
+
+test('merging: #15 was merged meanwhile (conflict), #17 fails, #13 never answers, others work; the unmerge is in the "unite" mode', () => {
+  const post = (id: number, path = 'merge', body: object = { into: 14 }) => req(`/api/sesizari/${id}/${path}`, { method: 'POST', body });
+  expect(post(15)).toMatchObject({ status: 409, json: { code: 'already_merged', mergedInto: 17 } });
+  expect(post(17)).toMatchObject({ status: 500 });
+  expect(post(13)).toBeNull();
+  expect(post(14, 'merge', { into: 17 })).toMatchObject({ status: 200, json: { id: 17, merges: [{ id: 14 }] } });
+  expect(req('/api/sesizari/1/unmerge-preview')).toMatchObject({ status: 409, json: { code: 'not_merged' } });
+  const unite = (path: string) => req(path, {}, 'unite') as { json: any };
+  expect(unite('/api/sesizari/1').json).toMatchObject({ status: 'fuzionata', mergedInto: 13, termen: null });
+  expect(unite('/api/sesizari/13').json).toMatchObject({ merges: [{ id: 1 }], comments: [{ from: 1 }] });
+  expect(unite('/api/sesizari/1/unmerge-preview').json).toMatchObject({ secondary: { id: 1, status: 'noua' }, primary: { id: 13 } });
+});

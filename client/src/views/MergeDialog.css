@@ -1,0 +1,30 @@
+/* DS-012 only, from docs/design/mocks/DS-012.html. The dialog, its scrim and its choice cards are those of DS-011 (StatusChange.css,
+   components.css); the root carries .ds-011 and .ds-012 and holds the dialog over the dimmed screen it came from (PATTERN-003). */
+.ds-012 {
+    h2.sec { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 600; }
+    .idrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .checks { list-style: none; display: grid; gap: var(--space-2); font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .checks li { display: flex; gap: var(--space-2); align-items: flex-start; }
+    .checks .i { color: var(--color-success); margin-top: calc(var(--space-1) / 2); }
+    .pick { grid-template-columns: var(--space-6) auto minmax(0, 1fr); }
+    .pick .thumb { width: calc(var(--space-8) + var(--space-4)); height: calc(var(--space-8) + var(--space-4)); }
+    .pick-title { font-weight: 600; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+    .role-tag { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+      font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; border: 1px solid var(--color-primary); color: var(--color-primary); background: var(--color-surface); }
+    .effects { list-style: none; display: grid; gap: var(--space-3); }
+    .effect { display: grid; grid-template-columns: var(--size-touch) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg);
+      border: 1px solid var(--color-border); background: var(--color-surface); }
+    .effect-ico { width: var(--size-touch); height: var(--size-touch); border-radius: var(--radius-full); display: grid; place-items: center;
+      background: var(--color-surface-elevated); color: var(--color-text-muted); }
+    .effect-body { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+    .effect-body strong.h { font-size: var(--text-base); line-height: var(--lh-base); }
+    .calc { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);
+      background: var(--color-surface-elevated); font-variant-numeric: var(--font-numeric); }
+    .calc .total { font-size: var(--text-lg); line-height: var(--lh-lg); font-weight: 700; }
+    .preview-empty { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-lg);
+      border: 1px dashed var(--color-border-input); font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .merged { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-lg);
+      background: var(--color-status-fuzionata-bg); border: 1px solid var(--color-status-fuzionata); font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .merged > .i { color: var(--color-status-fuzionata); }
+    .sk.w-40 { width: 40%; } .sk.w-50 { width: 50%; }
+}

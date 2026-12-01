@@ -4,11 +4,11 @@
 // The "lung" state takes the long texts of docs/design/mocks/DS-001.html: example data, for the screenshot only, never seeded.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DUP_METRES, addWorkingDays, bucharestDay, termen, triageOrder, type Category, type Comment, type Duplicate, type NewReport,
-  type SesizareDetail, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue } from '@proiect/shared';
+import { DUP_METRES, addWorkingDays, bucharestDay, termen, triageOrder, type Category, type Comment, type Duplicate, type DuplicateCandidate, type MergePreview,
+  type MergeSide, type NewReport, type SesizareDetail, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue, type UnmergePreview } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
-export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
+export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung' | 'unite';
 export const FIXED_NOW = new Date('2026-11-25T10:00:00Z');
 const TODAY = bucharestDay(FIXED_NOW);
 const MOCK_PHOTOS = fileURLToPath(new URL('../docs/design/mocks/photos/', import.meta.url));
@@ -32,7 +32,8 @@ const DETAILS: SesizareDetail[] = parseField(readFileSync(FIELD_FILE, 'utf8'))
       reportedAt: r.reportedAt.toISOString(), termen: termen(status, addWorkingDays(bucharestDay(r.reportedAt), sla), TODAY), votes: 1,
       description: r.description, reper: r.reper, author: 'Denisa N.', photoWidth: 960, photoHeight: 1280, // the committed photos are 960 × 1280
       comments: [], viewer: null, // no comments, as the seed; the viewer follows the session (detailAnswer, Bucata 10b)
-      history: [], statusSince: r.reportedAt.toISOString(), triage: null }; // nouă without steps, as the seed (Bucata 11)
+      history: [], statusSince: r.reportedAt.toISOString(), triage: null, // nouă without steps, as the seed (Bucata 11)
+      mergedInto: null, merges: [] };
   });
 
 const LONG: Partial<SesizareDetail>[] = [
@@ -121,7 +122,7 @@ function reportAnswer(path: string, url: URL, mode: ApiMode, { body }: ApiReques
     reportedAt: FIXED_NOW.toISOString(), termen: termen('noua', addWorkingDays(TODAY, cat.slaDays), TODAY), votes: 1, description: r.description,
     reper: r.reper ?? null, author: r.anonymous ? null : 'Ana P.', photoWidth: 960, photoHeight: 1280,
     comments: [], viewer: { voted: true, following: true, author: true }, // as the server answers the author (Bucata 10)
-    history: [], statusSince: FIXED_NOW.toISOString(), triage: null };
+    history: [], statusSince: FIXED_NOW.toISOString(), triage: null, mergedInto: null, merges: [] };
   return { status: 201, json };
 }
 
@@ -189,6 +190,64 @@ const staffInfo = (d: SesizareDetail, session: SessionMode) =>
   session === 'operator' ? { followers: FOLLOWERS[d.id] ?? 2, slaDays: slaOf(d) } : null;
 const notStaff = (session: SessionMode) => session === 'vizitator' ? refuse(401, 'not_signed_in') : session !== 'operator' ? refuse(403, 'not_staff') : null;
 
+// Bucata 12: the merge and unmerge of DS-012. The possible duplicates are computed from the field sesizări as D-005 and D-030 say
+// (same category, under 50 m, open, here all reported on 15 Nov); the pairs are #14, #15, #17 (Strada Oslo) and #1, #13. Merging #15
+// finds it merged meanwhile with #17 (the mock's conflict), merging #17 fails (500), merging #13 never answers ("Se unește…"), any other merge works. In the "unite" mode #1 is
+// merged into #13 (example data: the merge step, the comment "din #1"), for the unmerge and the merged banner.
+const open = (d: SesizareDetail) => OPEN_STATUSES.includes(d.status);
+const CONFLICT = 15, MERGE_FAILS = 17, MERGE_WAITS = 13, UNITE = { secondary: 1, primary: 13 };
+const candidatesOf = (d: SesizareDetail): DuplicateCandidate[] => DETAILS.map(triaged).filter(x => x.id !== d.id && open(x) && x.category === d.category && metres(d, x) < DUP_METRES)
+  .sort((a, b) => metres(d, a) - metres(d, b) || a.id - b.id).map(x => ({ id: x.id, title: x.title, status: x.status, street: x.street, distance: Math.round(metres(d, x)) }));
+const duplicateMap = (items: SesizareDetail[]): Record<number, number> => Object.fromEntries(items.filter(open)
+  .map(d => [d.id, candidatesOf(d)[0]?.id] as const).filter((e): e is [number, number] => e[1] !== undefined));
+const sideOf = (d: SesizareDetail): MergeSide => ({ id: d.id, title: d.title, status: d.status, category: d.category, street: d.street, reportedAt: d.reportedAt,
+  termen: d.termen, votes: d.votes, comments: d.comments.length, followers: FOLLOWERS[d.id] ?? 2 });
+const mergeStep = (): StatusChange => ({ id: 901, from: 'noua', to: 'fuzionata', reason: null, photo: false, at: at(24, 5), merge: UNITE });
+const mergedAt = at(24, 5);
+
+/** The "unite" mode: #1 merged into #13 (fuzionată, with its step) and #13 holding it (the step, its photo, its comment "din #1"). */
+function unite(d: SesizareDetail): SesizareDetail {
+  if (d.id === UNITE.secondary) return { ...d, status: 'fuzionata', termen: null, mergedInto: UNITE.primary, history: [mergeStep()], statusSince: mergedAt };
+  if (d.id !== UNITE.primary) return d;
+  return { ...d, merges: [{ id: UNITE.secondary, title: DETAILS.find(x => x.id === UNITE.secondary)!.title, at: mergedAt }], history: [...d.history, mergeStep()],
+    comments: [...d.comments, { id: 90, author: 'Denisa N.', byOperator: false, text: 'Am văzut și eu groapa asta, e chiar lângă cea raportată.', createdAt: at(23), from: UNITE.secondary }] };
+}
+
+function mergeAnswer(path: string, url: URL, mode: ApiMode, { method, body, session }: ApiRequest): Answer | null {
+  const no = notStaff(session);
+  if (no) return no;
+  const m = /^\/api\/sesizari\/(\d+)\/(duplicates|merge-preview|unmerge-preview|merge|unmerge)$/.exec(path)!;
+  const all = mode === 'lung' ? DETAILS.map(x => ({ ...x, ...LONG.find(l => l.id === x.id) })) : DETAILS;
+  const id = Number(m[1]), d = all.find(x => x.id === id);
+  if (!d) return { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+  const fail = { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+  const pick = (x: SesizareDetail) => mode === 'unite' ? unite(triaged(x)) : triaged(x);
+  if (m[2] === 'duplicates') return { status: 200, json: { items: candidatesOf(triaged(d)) } };
+  if (m[2] === 'merge-preview') {
+    const cu = all.find(x => x.id === Number(url.searchParams.get('cu')));
+    if (!cu || !candidatesOf(triaged(d)).some(x => x.id === cu.id)) return { status: 400, json: { statusCode: 400, code: 'not_duplicates', message: '' } };
+    const a = sideOf(triaged(d)), b = sideOf(triaged(cu));
+    // the author of every field sesizare is the same account (Denisa N.): her vote and her follow are on both sides, once
+    const effect = (p: MergeSide, s: MergeSide) => ({ votes: 1, commonVotes: 1, comments: p.comments + s.comments, followers: p.followers + s.followers - 1, commonFollowers: 1 });
+    const json: MergePreview = { distance: Math.round(metres(d, cu)), a, b, effects: { [a.id]: effect(a, b), [b.id]: effect(b, a) } };
+    return { status: 200, json };
+  }
+  if (m[2] === 'unmerge-preview') {
+    if (mode !== 'unite' || id !== UNITE.secondary) return refuse(409, 'not_merged', 'Sesizarea nu mai e unită cu alta.');
+    const s = sideOf(triaged(d)), p = sideOf(pick(DETAILS.find(x => x.id === UNITE.primary)!));
+    const json: UnmergePreview = { at: mergedAt, secondary: s, primary: p, primaryAfter: { votes: 1, comments: p.comments - 1, followers: p.followers - s.followers + 1 } };
+    return { status: 200, json };
+  }
+  if (method !== 'POST') return null;
+  if (m[2] === 'unmerge') return mode === 'unite' && id === UNITE.secondary ? { status: 200, json: detailAnswer(triaged(d), session) } : refuse(409, 'not_merged', 'Sesizarea nu mai e unită cu alta.');
+  const into = Number(body.into);
+  if (id === MERGE_WAITS) return null;
+  if (id === MERGE_FAILS) return fail;
+  if (id === CONFLICT) return { status: 409, json: { statusCode: 409, code: 'already_merged', message: 'Sesizarea a fost deja unită cu alta.', mergedInto: MERGE_FAILS } };
+  const primary = DETAILS.find(x => x.id === into) ?? d;
+  return { status: 200, json: detailAnswer({ ...triaged(primary), merges: [{ id, title: d.title, at: FIXED_NOW.toISOString() }] }, session) };
+}
+
 function triageQueue(url: URL, mode: ApiMode, session: SessionMode): Answer {
   const no = notStaff(session);
   if (no) return no;
@@ -199,7 +258,8 @@ function triageQueue(url: URL, mode: ApiMode, session: SessionMode): Answer {
   const strada = url.searchParams.get('strada');
   const items = mode === 'gol' || mode === 'nimic' ? [] : all.filter(d => (status.length ? status : OPEN_STATUSES).includes(d.status)
     && (!url.searchParams.has('categorie') || d.category === cat) && (!strada || d.street === strada)).map(item).sort(triageOrder);
-  const json: TriageQueue = { open: open.length, late, items };
+  const dups = duplicateMap(open);
+  const json: TriageQueue = { open: open.length, late, items, ...(Object.keys(dups).length ? { duplicates: dups } : {}) };
   return { status: 200, json };
 }
 
@@ -229,6 +289,8 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   if (path.startsWith('/api/auth/')) return authAnswer(path, req);
   const act = /^\/api\/sesizari\/(\d+)\/(vote|follow|comments)$/.exec(path);
   if (act && req.method !== 'GET') return engagementAnswer(Number(act[1]), act[2]!, req);
+  if (/^\/api\/sesizari\/\d+\/(duplicates|merge-preview|unmerge-preview|merge|unmerge)$/.test(path) && (req.method === 'POST' || mode !== 'incarcare'))
+    return mode === 'eroare' && req.method === 'GET' ? { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } } : mergeAnswer(path, url, mode, req);
   const change = /^\/api\/sesizari\/(\d+)\/status$/.exec(path);
   if (change && req.method === 'POST') return statusAnswer(Number(change[1]), req);
   if (mode === 'incarcare') return null;
@@ -243,7 +305,7 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   const one = /^\/api\/sesizari\/(\d+)$/.exec(path);
   if (one) {
     const d = (mode === 'lung' ? longItems() : DETAILS).find(x => x.id === Number(one[1])) ?? DETAILS.find(x => x.id === Number(one[1]));
-    return d ? { status: 200, json: detailAnswer(mode === 'lung' ? d : triaged(d), req.session) } : { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+    return d ? { status: 200, json: detailAnswer(mode === 'lung' ? d : mode === 'unite' ? unite(triaged(d)) : triaged(d), req.session) } : { status: 404, json: { statusCode: 404, error: 'Not Found' } };
   }
   if (path === '/api/sesizari') {
     const list: SesizareList = mode === 'gol' ? { total: DETAILS.length, items: [] } : mode === 'nimic' ? { total: 0, items: [] }

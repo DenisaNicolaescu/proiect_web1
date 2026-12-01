@@ -24,9 +24,13 @@ export function triageOrder(a: TriageOrderItem, b: TriageOrderItem): number {
 }
 
 /** GET /api/triage: the rows for the filters; open and late count every open sesizare, whatever the filters (the summary of DS-004). */
-export interface TriageQueue { open: number; late: number; items: SesizareListItem[] }
+export interface TriageQueue { open: number; late: number; items: SesizareListItem[];
+  /** id → the closest possible duplicate (D-005, D-030) for the open sesizări in `items` that have one: "Posibil duplicat" (Q-071); absent means none */
+  duplicates?: Record<number, number> }
 /** A step in the status history of DS-002; by an Operator or Admin, shown as "Operator" (Q-073). photo: it has a resolution photo. */
-export interface StatusChange { id: number; from: Status; to: Status; reason: string | null; photo: boolean; at: string }
+export interface StatusChange { id: number; from: Status; to: Status; reason: string | null; photo: boolean; at: string;
+  /** a merge or unmerge step (Bucata 12), on the history of the secondary and of the primary: the two sesizări of the pair */
+  merge?: { secondary: number; primary: number } }
 /** What an Operator or Admin also sees on DS-002 and DS-011: the Cetățean followers (D-032) and the SLA of the category (D-004). */
 export interface TriageInfo { followers: number; slaDays: number }
 /** POST /api/sesizari/:id/status: from is the status the operator saw (Q-072); a 409 stale_status also carries `status`, the one it has now. */
