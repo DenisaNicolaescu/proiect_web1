@@ -24,6 +24,8 @@ const VIEWS = [
   /^\/$/, /^\/report\/?$/, /^\/statistics\/?$/, /^\/operator\/triage\/?$/, /^\/unsubscribe\/?$/, /^\/me\/profile\/?$/,
   /^\/auth\/(login|register|reset-password)\/?$/, /^\/admin\/(categories|users)\/?$/,
 ];
+/** Private views: never in a search index, whatever the client shows (the 404 shell has its own noindex below). */
+const PRIVATE = /^\/(auth|me|operator|admin)(\/|$)|^\/(report|unsubscribe)\/?$/;
 const ISSUE = /^\/issues\/(\d{1,9})(\/(status|merge|unmerge))?\/?$/;
 
 /** Where `GET /health` and the client are served. Without `clientDir` (the tests, `npm run dev:server`), only /health. */
@@ -82,7 +84,8 @@ export function webRoutes(app: FastifyInstance, { db, clientDir }: { db: pg.Pool
       found = rows.length > 0;
     }
     reply.header('cache-control', 'no-cache').type(TYPES['.html']!);
-    if (!found) reply.code(404).header('x-robots-tag', 'noindex');
+    if (!found || PRIVATE.test(pathname)) reply.header('x-robots-tag', 'noindex');
+    if (!found) reply.code(404);
     return reply.send(await getShell());
   });
 }

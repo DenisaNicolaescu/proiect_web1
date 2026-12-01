@@ -46,7 +46,7 @@ export const currentUser = async (db: pg.Pool, req: FastifyRequest, now: Date) =
 };
 
 export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db: pg.Pool; now: () => Date; mail: Mail; appUrl: string }) {
-  const secure = appUrl.startsWith('https:') ? '; Secure' : '';
+  const secure = appUrl.startsWith('https:') || process.env.NODE_ENV === 'production' ? '; Secure' : '';
   const setCookie = (reply: FastifyReply, token: string) =>
     reply.header('set-cookie', `${COOKIE}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MS / 1000}${secure}`);
   const clearCookie = (reply: FastifyReply) => reply.header('set-cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`);
@@ -99,6 +99,9 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
       signIn.fail(keys);
       return fail(reply, 401, 'wrong_credentials', 'Emailul sau parola nu se potrivesc.');
     }
+    // Rotation: the session this request already carried ends, so a planted cookie does not survive the sign-in
+    const presented = readCookie(req);
+    if (presented) await q.deleteSession(db, presented);
     setCookie(reply, await q.createSession(db, found.id, now(), SESSION_MS));
     return { user: await q.userById(db, found.id) };
   });

@@ -162,6 +162,21 @@ describe('photos, only through their sesizare (D-038)', () => {
     }
   });
 
+  test('an ETag lets a cache revalidate: the same tag answers 304 without the photo', async () => {
+    const first = await get('/api/sesizari/101/photo/thumb');
+    const etag = String(first.headers.etag);
+    expect(etag).toMatch(/^"[A-Za-z0-9_-]+"$/);
+    const again = await app.inject({ url: '/api/sesizari/101/photo/thumb', headers: { 'if-none-match': etag } });
+    expect(again.statusCode).toBe(304);
+    expect(again.rawPayload.length).toBe(0);
+    expect(again.headers['cache-control']).toBe('public, max-age=86400');
+  });
+
+  test('the categories are cached five minutes', async () => {
+    expect((await get('/api/categories')).headers['cache-control']).toBe('public, max-age=300');
+    expect((await get('/api/categories?raportare=1')).headers['cache-control']).toBe('public, max-age=300');
+  });
+
   test('a missing sesizare is a 404, an unknown size a 400', async () => {
     expect((await get('/api/sesizari/9999/photo/thumb')).statusCode).toBe(404);
     expect((await get('/api/sesizari/101/photo/original')).statusCode).toBe(400);

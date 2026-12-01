@@ -1,0 +1,18 @@
+# Sesizări Tineretului
+
+> Harta civică a cartierului Tineretului din Sibiu: cetățenii raportează probleme (groapă, iluminat, gunoi etc.) cu poză și locație, votează și urmăresc statusul; operatorul Primăriei le triază față de termenele SLA. Proiect universitar (P08).
+
+Limba: română.
+
+## Pagini publice
+- /: harta și lista sesizărilor, cu filtre după categorie, status și vechime
+- /issues/<id>: o sesizare, cu poză, locație, istoric de status și comentarii
+- /statistics: statistici publice (număr, timp de rezolvare, respectarea termenelor)
+
+## Date publice (doar citire)
+- GET /api/sesizari: lista sesizărilor (JSON)
+- GET /api/sesizari/<id>: o sesizare
+- GET /api/categories: categoriile și termenele SLA
+- GET /api/export.csv și GET /api/export.geojson: exportul sesizărilor, fără date personale
+
+Paginile /auth/, /report, /me/, /operator/ și /admin/ sunt private.

@@ -81,6 +81,16 @@ describe('POST /api/auth/register (DS-007)', () => {
     expect(String((await register({ email: 'bob@auth.test' })).headers['set-cookie'])).toMatch(/Secure/);
   });
 
+  test('the cookie is Secure in production even over an http APP_URL', async () => {
+    const before = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    try {
+      await app.close();
+      app = build('http://app.test');
+      expect(String((await register()).headers['set-cookie'])).toMatch(/Secure/);
+    } finally { process.env.NODE_ENV = before; }
+  });
+
   test('the session and the link are stored only as hashes (D-041 (2))', async () => {
     const res = await register();
     const token = sid(res).slice('sid='.length);
@@ -155,6 +165,15 @@ describe('POST /api/auth/register (DS-007)', () => {
 });
 
 describe('POST /api/auth/login (DS-007)', () => {
+  test('a login ends the session the request presented (rotation)', async () => {
+    const first = sid(await register());
+    const res = await post('/login', { email: ANA.email, password: ANA.password }, { cookie: first });
+    expect(res.statusCode).toBe(200);
+    expect(sid(res)).not.toBe(first);
+    expect(await me(first)).toBeNull();
+    expect(await me(sid(res))).toMatchObject({ email: ANA.email });
+  });
+
   test('the right password signs in, whatever the case of the email; an unconfirmed account signs in too (D-017)', async () => {
     await confirmed();
     const res = await post('/login', { email: 'ION@auth.test', password: 'parola-ion-1' });

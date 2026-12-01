@@ -107,12 +107,16 @@ export async function getSesizare(db: pg.Pool, id: number, now: Date, user: { id
     `${SELECT}, s.description, s.reper, CASE WHEN s.anonymous THEN NULL ELSE u.name END AS author, p.width, p.height, s.merged_into_id
      ${FROM} JOIN users u ON u.id = s.author_id JOIN photos p ON p.id = s.photo_id WHERE s.id = $1`, [id]);
   if (!r) return null;
-  const history = await listHistory(db, id);
+  // The five reads depend only on the id: they run together
+  const [history, comments, viewer, merges, triage] = await Promise.all([
+    listHistory(db, id), listComments(db, id), viewerOf(db, id, user?.id ?? null), listMerges(db, id),
+    user && user.role !== 'cetatean' ? triageInfo(db, id) : null,
+  ]);
   return { ...item(r, bucharestDay(now)), description: r.description, reper: r.reper, author: r.author,
-    photoWidth: r.width, photoHeight: r.height, comments: await listComments(db, id), viewer: await viewerOf(db, id, user?.id ?? null),
+    photoWidth: r.width, photoHeight: r.height, comments, viewer,
     history, statusSince: history.filter(h => h.merge?.primary !== id).at(-1)?.at ?? r.reported_at.toISOString(),
-    mergedInto: r.merged_into_id, merges: await listMerges(db, id),
-    triage: user && user.role !== 'cetatean' ? await triageInfo(db, id) : null };
+    mergedInto: r.merged_into_id, merges,
+    triage };
 }
 
 /** One JPEG of a sesizare's photo (D-034), read through the sesizare (D-038): only the column asked for. */

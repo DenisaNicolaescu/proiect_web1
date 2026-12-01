@@ -120,3 +120,18 @@ test('without a client directory the server has /health and the JSON 404 only', 
     expect((await a.inject('/')).headers['content-type']).toMatch(/^application\/json/);
   } finally { await a.close(); }
 });
+
+test('private views get X-Robots-Tag noindex; public ones do not (review hardening)', async () => {
+  for (const url of ['/auth/login', '/auth/register', '/report', '/me/profile', '/operator/triage', '/admin/users', '/unsubscribe?t=a'])
+    expect((await app.inject(url)).headers['x-robots-tag'], url).toBe('noindex');
+  for (const url of ['/', '/statistics', '/issues/7']) expect((await app.inject(url)).headers['x-robots-tag'], url).toBeUndefined();
+});
+
+test('every answer carries nosniff, X-Frame-Options DENY and a strict Referrer-Policy', async () => {
+  for (const url of ['/', '/health', '/ceva', '/api/nimic']) {
+    const h = (await app.inject(url)).headers;
+    expect(h['x-content-type-options'], url).toBe('nosniff');
+    expect(h['x-frame-options'], url).toBe('DENY');
+    expect(h['referrer-policy'], url).toBe('strict-origin-when-cross-origin');
+  }
+});

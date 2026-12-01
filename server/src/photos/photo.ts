@@ -92,7 +92,7 @@ export async function processPhoto(input: Buffer, { sizeLimit = true } = {}): Pr
     try {
       // D-002: heic-decode gives the RGBA pixels with the rotation stored in the HEIC (irot) already applied, straight to sharp;
       // raw pixels carry no EXIF orientation, so rotate() does nothing more for them
-      const image = (type === 'heic' ? await heicPixels(input) : sharp(input)).rotate();
+      const image = (type === 'heic' ? await heicPixels(input) : sharp(input, { limitInputPixels: PHOTO_MAX_PIXELS })).rotate();
       const [large, thumb] = await Promise.all([
         jpeg(image.clone().resize(1280, 1280, { fit: 'inside', withoutEnlargement: true })).toBuffer({ resolveWithObject: true }),
         jpeg(image.clone().resize(320, 240, { fit: 'cover', position: 'centre' })).toBuffer(),

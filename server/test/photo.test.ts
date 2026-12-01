@@ -181,3 +181,10 @@ describe.skipIf(!existsSync(HEIC))('HEIC: an original field photo (docs/field_ph
     for (const buf of [out.large, out.thumb]) expect(await exifr.parse(buf)).toBeUndefined();
   }, 60_000);
 });
+
+describe('the pixel cap reaches sharp for JPEG and PNG too (review hardening)', () => {
+  test('a PNG over 50 MP is unreadable, not decoded', async () => {
+    const big = await sharp({ create: { width: 8000, height: 6300, channels: 3, background: '#fff' } }).png({ compressionLevel: 9 }).toBuffer();
+    await expect(processPhoto(big, { sizeLimit: false })).rejects.toMatchObject({ code: 'unreadable' });
+  });
+});

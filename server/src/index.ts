@@ -23,6 +23,11 @@ for (const [name, value] of [['APP_URL', appUrl], ['SMTP_HOST', smtpHost], ['SMT
     process.exit(1);
   }
 
+if (process.env.NODE_ENV === 'production' && !appUrl!.startsWith('https://')) {
+  console.error('APP_URL trebuie să înceapă cu https:// când NODE_ENV=production (cookie-ul de sesiune e Secure).');
+  process.exit(1);
+}
+
 // Bucata 17: the built client (npm run build) is served by this server when it exists; in dev the Vite server serves it
 const builtClient = fileURLToPath(new URL('../../client/dist', import.meta.url));
 const clientDir = existsSync(`${builtClient}/index.html`) ? builtClient : undefined;
