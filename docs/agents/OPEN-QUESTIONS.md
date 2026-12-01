@@ -103,3 +103,4 @@
 - Q-079 · Are the choices of Bucata 15 (the Admin screens DS-006 and DS-013) right? · _investigating_
 - Q-080 · Are the choices of Bucata 13 (the notification job, DS-014 and the unsubscribe link) right? · _investigating_
 - Q-081 · Are the choices of Bucata 14 (the profile and the unsubscribe page of DS-010) right? · _investigating_
+- Q-082 · Are the choices of Bucata 17 (the server serves the client, /health, the proxy, compression, the limits) right? · _investigating_
