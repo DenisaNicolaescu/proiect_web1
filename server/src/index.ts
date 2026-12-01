@@ -39,7 +39,7 @@ const host = process.env.HOST?.trim() || '127.0.0.1';
 
 const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 // Only errors (D-039): the request lines would log the visitors' IP addresses
-const mail = smtpMail({ host: smtpHost!, port: Number(smtpPort), from: from! });
+const mail = smtpMail({ host: smtpHost!, port: Number(smtpPort), from: from!, user: process.env.SMTP_USER, pass: process.env.SMTP_PASS });
 const app = buildServer({ db, logger: { level: 'error' }, mail, appUrl: appUrl!.replace(/\/$/, ''), clientDir, trustProxy });
 const stopJob = startNotificationJob({ db, mail, appUrl: appUrl!.replace(/\/$/, '') }); // D-032: every minute
 app.addHook('onClose', async () => { stopJob(); await db.end(); });

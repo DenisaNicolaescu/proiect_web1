@@ -8,8 +8,8 @@ import { firstName } from '@proiect/shared';
 export interface MailMessage { to: string; subject: string; text: string; html?: string }
 export type Mail = (message: MailMessage) => Promise<void>;
 
-export function smtpMail({ host, port, from }: { host: string; port: number; from: string }): Mail {
-  const transport = nodemailer.createTransport({ host, port, secure: port === 465 });
+export function smtpMail({ host, port, from, user, pass }: { host: string; port: number; from: string; user?: string; pass?: string }): Mail {
+  const transport = nodemailer.createTransport({ host, port, secure: port === 465, ...(user && pass ? { auth: { user, pass } } : {}) });
   return async ({ to, subject, text, html }) => { await transport.sendMail({ from, to, subject, text, html }); };
 }
 
