@@ -36,6 +36,10 @@ function report(title: string): Step[] {
     { fill: '#f-reper', value: 'pe trotuarul dinspre locul de joacă' }, { click: 'button[type=submit]' }];
 }
 
+// The steps of DS-011 (Bucata 11b): a step chosen by its card; a rejection with its reason, sent
+const choose = (status: string): Step[] => [{ click: `label.choice:has-text("${status}")` }];
+const reject = (reason: string): Step[] => [...choose('Respinsă'), { fill: '#reason', value: reason }, { click: '.dialog-foot .btn-primary' }];
+
 export const screens: Screen[] = [
   { id: 'DS-001', states: [
     { name: 'implicit', path: '/' },
@@ -77,6 +81,54 @@ export const screens: Screen[] = [
     { name: 'prea multe comentarii', path: '/issues/9', session: 'cetatean', steps: [...comment('limita: și eu am observat'), { wait: '#c-err' }] },
     { name: 'comentariul nu s-a salvat', path: '/issues/9', session: 'cetatean', steps: [...comment('eroare: și eu am observat'), { wait: 'text=Nu am putut salva' }] },
     { name: 'refuz fără text în mock', path: '/issues/9', session: 'cetatean', steps: [...comment('unita: și eu am observat'), { wait: 'text=Nu am putut salva' }] },
+    // Bucata 11b: the steps in the timeline (fixtures.ts: #20 rezolvată, #22 respinsă, #18 reopened), the resolution photo, the SLA and Triaj panel
+    { name: 'rezolvată', path: '/issues/20' },
+    { name: 'poza de la rezolvare', path: '/issues/20', steps: [{ click: 'text=Vezi poza de la rezolvare' }, { wait: '.tab-thumb[aria-pressed=true]:has-text("La rezolvare")' }] },
+    { name: 'respinsă', path: '/issues/22' },
+    { name: 'redeschisă', path: '/issues/18', session: 'cetatean' },
+    { name: 'redeschisă, operator', path: '/issues/18', session: 'operator' },
+  ] },
+  // DS-004 (Bucata 11b): the queue of fixtures.ts, by SLA; the filters in the URL, the search in the client (Q-074)
+  { id: 'DS-004', states: [
+    { name: 'coadă', path: '/operator/triage', session: 'operator' },
+    // on a phone "Filtre" opens them; on a desktop they are always open (the click lands on the category field)
+    { name: 'filtre deschise', path: '/operator/triage', session: 'operator', steps: [{ click: '.filters-toggle, #f-cat' }, { wait: '#f-cat' }] },
+    { name: 'închise', path: '/operator/triage?status=rezolvata&status=respinsa', session: 'operator' },
+    { name: 'stradă', path: '/operator/triage?strada=Strada+Oslo', session: 'operator' },
+    { name: 'căutare după titlu', path: '/operator/triage?q=groapa', session: 'operator' },
+    { name: 'căutare după id', path: '/operator/triage', session: 'operator', steps: [{ fill: '#q', value: '#14' }, { wait: 'text=1 sesizare în listă' }] },
+    { name: 'nimic nu se potrivește', path: '/operator/triage?q=zzz', session: 'operator' },
+    { name: 'niciun status', path: '/operator/triage?status=', session: 'operator' },
+    { name: 'gol', path: '/operator/triage', session: 'operator', api: 'nimic' },
+    { name: 'încărcare', path: '/operator/triage', session: 'operator', api: 'incarcare' },
+    { name: 'eroare', path: '/operator/triage', session: 'operator', api: 'eroare' },
+    { name: 'text lung', path: '/operator/triage', session: 'operator', api: 'lung' },
+    { name: 'fără acces, vizitator', path: '/operator/triage' },
+    { name: 'fără acces, cetățean', path: '/operator/triage', session: 'cetatean' },
+  ] },
+  // DS-011 (Bucata 11b, Q-073): /issues/:id/status over the dimmed queue (?din=DS-004) or the sesizare; #13 în lucru, #20 rezolvată,
+  // #21 changed meanwhile (Q-072), #3 without followers; a reason starting with "eroare" fails, with "incarcare" never answers (fixtures.ts)
+  { id: 'DS-011', states: [
+    { name: 'alege pasul', path: '/issues/14/status?din=DS-004', session: 'operator' },
+    { name: 'din sesizare', path: '/issues/14/status', session: 'operator' },
+    { name: 'fără pas ales', path: '/issues/14/status', session: 'operator', steps: [{ click: '.dialog-foot .btn-primary' }, { wait: '#step-err' }] },
+    { name: 'fără motiv', path: '/issues/14/status', session: 'operator', steps: [...choose('Respinsă'), { click: '.dialog-foot .btn-primary' }, { wait: '#reason-err' }] },
+    { name: 'motiv prea scurt', path: '/issues/14/status', session: 'operator', steps: [...reject('Nu'), { wait: '#reason-err' }] },
+    { name: 'motiv prea lung', path: '/issues/14/status', session: 'operator', steps: [...reject('Nu am găsit problema la adresă. '.repeat(18)), { wait: '#reason-err' }] },
+    { name: 'fără poză', path: '/issues/13/status', session: 'operator', steps: [...choose('Rezolvată'), { click: '.dialog-foot .btn-primary' }, { wait: '#photo-err' }] },
+    { name: 'poza încărcată', path: '/issues/13/status', session: 'operator',
+      steps: [...choose('Rezolvată'), { upload: '.ds-011 input[type=file]', file: 'docs/design/mocks/photos/sesizare_13.jpg' }, { wait: 'text=Poza e încărcată' }] },
+    { name: 'se salvează', path: '/issues/14/status', session: 'operator', steps: [...reject('incarcare: nu e o problemă reală'), { wait: 'button[aria-busy=true]' }] },
+    { name: 'succes', path: '/issues/14/status?din=DS-004', session: 'operator', steps: [...choose('În lucru'), { click: '.dialog-foot .btn-primary' }, { wait: '.msg-success' }] },
+    { name: 'redeschidere', path: '/issues/20/status', session: 'operator', steps: [...choose('Confirmată'), { wait: '#reason' }] },
+    { name: 'fără urmăritori', path: '/issues/3/status', session: 'operator', steps: [...choose('Confirmată'), { wait: 'text=Nu se trimite niciun email' }] },
+    { name: 'eroare la salvare', path: '/issues/14/status', session: 'operator', steps: [...reject('eroare: nu e o problemă reală'), { wait: 'text=Nu am putut salva statusul' }] },
+    { name: 'statusul s-a schimbat', path: '/issues/21/status', session: 'operator',
+      steps: [...choose('Confirmată'), { click: '.dialog-foot .btn-primary' }, { wait: 'text=Statusul sesizării s-a schimbat între timp' }] },
+    { name: 'încărcare', path: '/issues/14/status', session: 'operator', api: 'incarcare' },
+    { name: 'eroare', path: '/issues/14/status', session: 'operator', api: 'eroare' },
+    { name: 'text lung', path: '/issues/17/status', session: 'operator', api: 'lung', steps: [...choose('Respinsă'), { wait: '#reason' }] },
+    { name: 'fără acces', path: '/issues/14/status', session: 'cetatean' },
   ] },
   // DS-003 (Bucata 9b): the upload answers the GPS of the mock's duplicate pin (Strada Oslo); the report follows its title (fixtures.ts)
   { id: 'DS-003', states: [

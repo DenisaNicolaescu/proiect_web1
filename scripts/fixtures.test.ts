@@ -172,3 +172,44 @@ test('the long state has 15 comments on #17, oldest first, one of them long', ()
   expect(Math.max(...d.comments.map(c => c.text.length))).toBeGreaterThan(150);
   expect(d.comments.some(c => c.author === 'Operator')).toBe(true);
 });
+
+// Bucata 11b: the triage in the screenshots. A few sesizări carry example statuses and steps (DS-002, DS-004, DS-011) on their
+// detail and in the queue; the map's list stays as the seed writes it (nouă).
+const req = (path: string, init: { method?: string; body?: object; session?: SessionMode } = {}, mode: Parameters<typeof apiAnswer>[1] = 'date') =>
+  apiAnswer(new URL(path, 'http://x'), mode, { method: init.method ?? 'GET', body: (init.body ?? {}) as Record<string, unknown>, session: init.session ?? 'operator' }) as
+    { status: number; json: any } | { file: string } | null;
+
+test('the queue: the open sesizări by SLA, with the summary; filters by status, category and street; only for staff', () => {
+  const q = req('/api/triage') as { status: number; json: { open: number; late: number; items: { id: number; status: string; termen: unknown }[] } };
+  expect(q.status).toBe(200);
+  expect(q.json.items.every(i => ['noua', 'confirmata', 'in-lucru'].includes(i.status))).toBe(true);
+  expect(q.json.open).toBe(q.json.items.length);
+  expect(q.json.late).toBeGreaterThan(0);
+  const closed = (req('/api/triage?status=rezolvata&status=respinsa') as { json: { items: { id: number }[] } }).json.items.map(i => i.id);
+  expect(closed.sort()).toEqual([20, 22]);
+  const oslo = (req('/api/triage?strada=Strada+Oslo') as { json: { items: { street: string }[] } }).json.items;
+  expect(oslo.length).toBeGreaterThan(0);
+  expect(oslo.every(i => i.street === 'Strada Oslo')).toBe(true);
+  expect((req('/api/triage', { session: 'cetatean' }) as { status: number }).status).toBe(403);
+  expect((req('/api/triage', {}, 'gol') as { json: { items: unknown[]; open: number } }).json).toMatchObject({ items: [] });
+  expect((req('/api/triage', {}, 'nimic') as { json: unknown }).json).toEqual({ open: 0, late: 0, items: [] });
+});
+
+test('the detail of an example sesizare carries its steps; an Operator also gets the followers and the SLA', () => {
+  const d = (req('/api/sesizari/18') as { json: any }).json;
+  expect(d.status).toBe('confirmata');
+  expect(d.history.map((c: { to: string }) => c.to)).toEqual(['confirmata', 'in-lucru', 'rezolvata', 'confirmata']);
+  expect(d.history.at(-1)).toMatchObject({ from: 'rezolvata', reason: expect.any(String) });
+  expect(d.triage).toEqual({ followers: expect.any(Number), slaDays: expect.any(Number) });
+  expect((req('/api/sesizari/18', { session: 'vizitator' }) as { json: any }).json.triage).toBeNull();
+  const photo = req('/api/sesizari/20/status/3/photo/large');
+  expect(photo && 'file' in photo && photo.file).toMatch(/mocks\/photos\/large\/sesizare_20\.jpg$/);
+});
+
+test('a status change: saved, stale (#21, Q-072), failed or never answered, by the reason typed', () => {
+  const post = (id: number, body: object) => req(`/api/sesizari/${id}/status`, { method: 'POST', body });
+  expect(post(9, { from: 'noua', to: 'confirmata' })).toMatchObject({ status: 200, json: { id: 9, status: 'confirmata' } });
+  expect(post(21, { from: 'noua', to: 'confirmata' })).toMatchObject({ status: 409, json: { code: 'stale_status', status: 'confirmata' } });
+  expect(post(9, { from: 'noua', to: 'respinsa', reason: 'eroare: nu e în cartier' })).toMatchObject({ status: 500 });
+  expect(post(9, { from: 'noua', to: 'respinsa', reason: 'incarcare: nu e în cartier' })).toBeNull();
+});

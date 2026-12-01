@@ -52,7 +52,9 @@
        The sesizare comes from seed.js (Field.md), by ?id=. Its status, SLA and votes, the number of followers,
        the reasons and the photo name are example values. ?din=DS-004 | DS-002: where the dialog goes back to. */
     const STATES = [['form', 'Alege pasul'], ['motiv', 'Eroare: fără motiv'], ['poza', 'Eroare: fără poză'], ['upload', 'Se încarcă poza'],
-      ['saving', 'Se salvează'], ['success', 'Succes'], ['redeschide', 'Redeschidere'], ['empty', 'Gol'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung']];
+      ['saving', 'Se salvează'], ['success', 'Succes'], ['redeschide', 'Redeschidere'], ['empty', 'Gol'], ['loading', 'Încărcare'], ['error', 'Eroare'], ['long', 'Text lung'],
+      // Bucata 11b: the motive outside 5–500 characters (D-028), a photo the server refused (Q-062), the status changed meanwhile (Q-072)
+      ['motivscurt', 'Motiv prea scurt'], ['motivlung', 'Motiv prea lung'], ['pozaeroare', 'Poza nu s-a încărcat'], ['schimbat', 'Statusul s-a schimbat']];
     const ROLES = ['vizitator', 'cetatean', 'neconfirmat', 'operator', 'admin'];
     const S = mockState({ state: 'form', role: 'operator', size: 'phone', theme: 'light' }, { roles: ROLES, states: STATES.map(x => x[0]) });
     S.id = Number(URLP.get('id')) || 14;
@@ -68,7 +70,8 @@
       if (S.state === 'long') S.id = LONG.id;
       if (['poza', 'upload'].includes(S.state) && i.st !== 'in-lucru') S.id = 13;          // rezolvată needs "în lucru" (#13, Strada Oslo)
       if (S.state === 'redeschide' && !isClosed(i.st)) S.id = 20;                           // #20 is rezolvată in the seed
-      if (['motiv', 'saving', 'success', 'error', 'empty', 'form'].includes(S.state) && isClosed(i.st)) S.id = 14;
+      if (['pozaeroare'].includes(S.state) && i.st !== 'in-lucru') S.id = 13;
+      if (['motiv', 'motivscurt', 'motivlung', 'schimbat', 'saving', 'success', 'error', 'empty', 'form'].includes(S.state) && isClosed(i.st)) S.id = 14;
       const cur = SEED.find(x => x.id === S.id);
       if (S.state === 'motiv') { S.next = 'respinsa'; S.err = 'reason'; }
       if (S.state === 'poza') { S.next = 'rezolvata'; S.err = 'photo'; }
@@ -76,7 +79,15 @@
       if (S.state === 'redeschide') S.next = 'confirmata';
       if (['saving', 'success', 'error', 'empty'].includes(S.state)) S.next = NEXT_STATUS[cur.st][0];
       if (S.state === 'long') { S.next = 'respinsa'; S.reason = LONG.reason; }
+      if (S.state === 'motivscurt') { S.next = 'respinsa'; S.reason = 'Nu'; S.err = 'reason-short'; }
+      if (S.state === 'motivlung') { S.next = 'respinsa'; S.reason = (LONG.reason + ' ').repeat(2).trim(); S.err = 'reason-long'; }
+      if (S.state === 'pozaeroare') { S.next = 'rezolvata'; S.err = 'photo-server'; }
+      // another operator made the first step meanwhile; this one had chosen the same step (example)
+      if (S.state === 'schimbat') { S.next = NEXT_STATUS[cur.st][0]; S.stale = NEXT_STATUS[cur.st][0]; } else S.stale = '';
     }
+    // D-028: the reason is 5–500 characters, counted after trimming (the server checks the same values)
+    const REASON_MIN = 5, REASON_MAX = 500;
+    const reasonLen = t => [...t.trim()].length;
     fitState();
 
     function current() {
@@ -112,17 +123,21 @@
     function reasonField(i) {
       if (!S.next || !needsReason(i)) return '';
       const label = reopening(i) ? 'Motivul redeschiderii' : 'Motivul respingerii';
-      const bad = S.err === 'reason';
+      const bad = ['reason', 'reason-short', 'reason-long'].includes(S.err);
+      const what = reopening(i) ? 'redeschiderii' : 'respingerii';
+      const errText = S.err === 'reason-short' ? `Motivul are cel puțin ${REASON_MIN} caractere.`
+        : S.err === 'reason-long' ? `Motivul are peste ${REASON_MAX} de caractere.`
+        : `Scrie motivul ${what}: apare în cronologia sesizării, ca vecinii să știe de ce.`;
       return `<div class="form"><label for="reason">${label} (obligatoriu)</label>
         <textarea class="textarea" id="reason" placeholder="${reopening(i) ? 'De ex. problema a reapărut la aceeași adresă' : 'De ex. nu am găsit problema la adresa indicată'}"
           ${bad ? 'aria-invalid="true" aria-describedby="reason-err"' : 'aria-describedby="reason-h"'} ${busy() ? 'disabled' : ''}>${S.reason}</textarea>
-        ${bad ? `<p class="field-error" id="reason-err">${ic('i-alert')}Scrie motivul ${reopening(i) ? 'redeschiderii' : 'respingerii'}: apare în cronologia sesizării, ca vecinii să știe de ce.</p>`
-          : `<p class="hint" id="reason-h">Motivul apare public în cronologia sesizării.${S.state === 'long' ? ` ${exTag()}` : ''}</p>`}</div>`;
+        ${bad ? `<p class="field-error" id="reason-err">${ic('i-alert')}${errText}</p>`
+          : `<p class="hint" id="reason-h">Motivul apare public în cronologia sesizării: între ${REASON_MIN} și ${REASON_MAX} de caractere.${S.state === 'long' ? ` ${exTag()}` : ''}</p>`}</div>`;
     }
 
     function photoField() {
       if (S.next !== 'rezolvata') return '';
-      const bad = S.err === 'photo';
+      const bad = S.err === 'photo' || S.err === 'photo-server';
       const privacy = `<p class="privacy">${ic('i-lock')}<span>Poza se micșorează și se publică fără datele din poză (EXIF, inclusiv locația GPS).</span></p>`;
       let box;
       if (S.photo === 'uploading') box = `<div class="picked" aria-busy="true"><span class="thumb thumb-res">${ic('i-camera')}</span>
@@ -135,7 +150,8 @@
       else box = `<div class="drop" ${bad ? 'aria-invalid="true" aria-describedby="photo-err"' : ''}>${ic('i-camera', 'i-xl')}
           <span>Poza arată locul după rezolvare.</span>
           <button class="btn btn-secondary" data-act="photo" ${busy() ? 'disabled' : ''}>${ic('i-camera')}Fă o poză sau alege una</button></div>
-          ${bad ? `<p class="field-error" id="photo-err">${ic('i-alert')}Adaugă poza de la rezolvare: fără ea nu poți marca sesizarea ca rezolvată.</p>` : ''}`;
+          ${S.err === 'photo' ? `<p class="field-error" id="photo-err">${ic('i-alert')}Adaugă poza de la rezolvare: fără ea nu poți marca sesizarea ca rezolvată.</p>`
+            : S.err === 'photo-server' ? `<p class="field-error" id="photo-err">${ic('i-alert')}Poza are peste 10 MB.</p>` : ''}`;
       return `<div class="form"><span class="label" id="photo-l">Poza de la rezolvare (obligatorie)</span>${box}${privacy}</div>`;
     }
 
@@ -159,6 +175,9 @@
           <div class="btns"><a class="btn btn-primary" href="${backHref(i)}">${ic('i-back')}${backLabel()}</a>
           ${ORIGIN === 'DS-004' ? `<a class="btn btn-secondary" href="${mockHref('DS-002', { id: i.id })}">Vezi sesizarea #${i.id}</a>` : ''}</div></div>`;
       }
+      if (S.stale) return `<div class="result"><div class="msg msg-note" role="alert"><div class="msg-title">${ic('i-refresh')}Statusul sesizării s-a schimbat între timp</div>
+          <p>Altcineva a schimbat statusul cât timp aveai dialogul deschis: acum e ${statusBadge(S.stale)}. Pasul ales de tine nu s-a salvat și nu s-a trimis niciun email.</p>
+          <p>Reîncarcă sesizarea ca să alegi pasul de la statusul nou.</p></div></div>`;
       const error = S.state === 'error' ? `<div class="msg msg-error" role="alert"><div class="msg-title">${ic('i-alert')}Nu am putut salva statusul</div>
         <p>Statusul a rămas „${STATUS_ALL[i.st].name}” și nu s-a trimis niciun email. Verifică-ți conexiunea la internet și încearcă din nou; alegerile tale au rămas.</p></div>` : '';
       return `${error}${steps(i)}${reasonField(i)}${photoField()}${emailNote(i)}`;
@@ -166,6 +185,8 @@
 
     function foot(i) {
       if (S.state === 'success') return '';
+      if (S.stale) return `<div class="dialog-foot"><a class="btn btn-secondary" href="${backHref(i)}">Renunță</a>
+        <button class="btn btn-primary" data-act="reload">${ic('i-refresh')}Reîncarcă</button></div>`;
       const label = !S.next ? 'Schimbă statusul' : reopening(i) ? 'Redeschide sesizarea' : `Schimbă în „${STATUS_ALL[S.next].name}”`;
       const save = busy()
         ? `<button class="btn btn-primary" disabled aria-busy="true">${ic('i-hourglass')}Se salvează…</button>`
@@ -210,6 +231,10 @@
       loading: 'Dialogul se deschide imediat, cu scheleturi, cât se încarcă sesizarea.',
       error: 'Salvarea a eșuat: statusul a rămas cel vechi, nu s-a trimis niciun email, alegerile rămân; butonul devine „Încearcă din nou”.',
       long: 'Titlu lung (#17, ca în DS-002), motiv de respingere lung (exemplu) și 1.248 de urmăritori: textele se rup pe rânduri, butoanele rămân jos.',
+      motivscurt: 'Motivul are sub 5 caractere după ce se taie spațiile (D-028: 5–500): câmpul e marcat, textul rămâne în el. Verificarea se face la apăsarea butonului, în browser și pe server, cu aceleași valori. <strong>Desenată în Bucata 11b, de confirmat.</strong>',
+      motivlung: 'Motivul are peste 500 de caractere (D-028), numărate ca pe server (un emoji e un caracter): câmpul e marcat, textul rămâne, ca să poată fi scurtat. <strong>Desenată în Bucata 11b, de confirmat.</strong>',
+      pozaeroare: 'Serverul a refuzat poza (aici: peste 10 MB): mesajul serverului apare sub zona pozei, ca în DS-003 (Q-062); fără internet: „Nu am putut încărca poza. Verifică-ți conexiunea la internet și încearcă din nou.” <strong>Desenată în Bucata 11b, de confirmat.</strong>',
+      schimbat: 'Alt operator a schimbat statusul cât timp dialogul era deschis (Q-072): serverul refuză pasul (409), nu salvează nimic și nu trimite emailuri. Dialogul arată statusul nou și „Reîncarcă”, care încarcă din nou sesizarea și pașii permiși de la statusul nou. Nu e roșu: nimic nu s-a stricat. <strong>Desenată în Bucata 11b, de confirmat.</strong>',
     };
     function notes() {
       return `<h2>Note pentru revizuire</h2>
@@ -255,9 +280,12 @@
       const a = act.dataset.act, i = current();
       if (a === 'photo') { S.photo = 'uploading'; S.err = ''; clearTimeout(timer); timer = setTimeout(() => { S.photo = 'done'; render(); }, 1200); }
       if (a === 'photo-cancel') { clearTimeout(timer); S.photo = ''; }
+      if (a === 'reload') { S.state = 'form'; S.next = ''; S.reason = ''; S.stale = ''; S.err = ''; }
       if (a === 'save') {
         if (!S.next) S.err = 'step';
         else if (needsReason(i) && !S.reason.trim()) S.err = 'reason';
+        else if (needsReason(i) && reasonLen(S.reason) < REASON_MIN) S.err = 'reason-short';
+        else if (needsReason(i) && reasonLen(S.reason) > REASON_MAX) S.err = 'reason-long';
         else if (S.next === 'rezolvata' && S.photo !== 'done') S.err = 'photo';
         else { S.err = ''; S.state = 'saving'; timer = setTimeout(() => { S.state = 'success'; render(); }, 1200); }
       }

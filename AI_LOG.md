@@ -1065,3 +1065,28 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
 - **Ce am făcut cu răspunsul (What I did with the response):**  
   - Am aprobat planul, ambele propuneri și variantele recomandate: rândurile pentru emailuri scrise de acum (D-032), `data_rezolvarii` doar cât e rezolvată (Q-070), duplicatele în Bucata 12 (Q-071), starea „Statusul s-a schimbat între timp” (Q-072), stările noi desenate întâi în mock, în 11b; am confirmat presupunerile ca Q-073 și Q-074.
   - Testul din `server/test/reports.test.ts` care cerea ca operatorul să nu poată încărca o poză s-a schimbat odată cu D-042 (1) aprobat.
+
+---
+
+## Sesiunea 31 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Bucata 11b (partea UI a triajului, după planul aprobat) pe `feat/triage-ui`, fără opriri pentru întrebări sau confirmări de mock: alegerile recomandate, stările lipsă desenate în mock și notate aici ca presupuneri; teste și capturi ca de obicei; commit, push și PR, fără merge.
+
+- **Ce am primit (What I received):**  
+  - Mock-uri: DS-011 cu patru stări noi („Motiv prea scurt”, „Motiv prea lung”, „Poza nu s-a încărcat”, „Statusul s-a schimbat”, Q-072); DS-002 cu starea „Redeschisă” (#18).
+  - Server: refuzul 409 `stale_status` aduce și statusul curent (`status`), ca dialogul să-l arate fără o a doua cerere; un test nou în `server/test/triage.test.ts`, care a picat înainte de cod.
+  - Client: DS-004 la `/operator/triage` (`TriageQueue.tsx`), DS-011 la `/issues/:id/status` (`StatusChange.tsx`, Q-073), în DS-002 cronologia din istoric, poza ultimei rezolvări în galerie, SLA-ul și panoul „Triaj” pentru operator; „Triere” în antet pentru operator și admin; logica în `client/src/triage.ts`, cu `client/test/triage.test.ts` scris întâi; fixtures și 37 de stări noi în `client/screens.config.ts`; PATTERN-021 (candidat).
+  - O abatere de la mock, explicată în CSS: la 320 px, „Vezi poza de la rezolvare” din cronologie trece pe două rânduri.
+  - Presupuneri (alese fără oprire, de confirmat):
+    1. Q-075: textele stărilor noi din DS-011 și faptul că 409-ul aduce statusul curent; un refuz fără text în mock (sesiune expirată, rol schimbat) arată „Nu am putut salva statusul” și cere din nou sesizarea și sesiunea, ca Q-069.
+    2. Q-076: cum arată o sesizare redeschisă în DS-002; la o rezolvare mai veche, „Vezi poza de la rezolvare” deschide poza mare într-un tab nou.
+    3. Filtrele cozii stau în adresă (`status`, `categorie`, `strada`, `q`); cu toate statusurile debifate, lista e goală, iar adresa păstrează `status=`.
+    4. Paginile de triaj au `noindex`, ca paginile de cont (Q-058).
+    5. Un id fără sesizare la `/issues/:id/status` duce la DS-002, care arată „Nu am găsit sesizarea” (Q-052).
+    6. Pe DS-002, o sesizare fuzionată nu are panoul „Triaj” (statusul se schimbă la cea principală); bannerul vine în Bucata 12.
+    7. Starea „Se încarcă poza” e construită, dar nu e în capturi: fixtures nu pot ține încărcarea deschisă cât sesizarea se încarcă.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - (de completat după revizia PR-ului)

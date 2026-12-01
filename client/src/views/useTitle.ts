@@ -1,4 +1,4 @@
-// The page title of each view, and noindex for a page that is not found, /auth/* and /report (Q-058) (owner, 2026-11-30; the real 404 comes with Bucata 17).
+// The page title of each view, and noindex for a page that is not found, /auth/* and /report (Q-058), and the triage pages (Bucata 11b) (owner, 2026-11-30; the real 404 comes with Bucata 17).
 import { useEffect } from 'react';
 
 // The neighbourhood stays in the map's title, as in index.html (review of PR #6)
@@ -9,6 +9,11 @@ export const REPORT_TITLE = 'Raportează o problemă · Harta sesizărilor';
 export const sentTitle = (id: number) => `Sesizarea #${id} a fost trimisă · Harta sesizărilor`;
 /** DS-002: the sesizare's own title once it is loaded, so its tabs and links tell apart */
 export const detailTitle = (id: string, title?: string) => `${title ? `${title} · ` : ''}Sesizarea #${id} · Harta sesizărilor`;
+
+/** DS-004 (Bucata 11b) */
+export const TRIAGE_TITLE = 'Coada de triaj · Harta sesizărilor';
+/** DS-011 (Bucata 11b) */
+export const statusTitle = (id: string) => `Schimbă statusul · Sesizarea #${id} · Harta sesizărilor`;
 
 export function useTitle(title: string, noindex = false) {
   useEffect(() => { document.title = title; }, [title]);

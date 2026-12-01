@@ -185,3 +185,41 @@ summary.avatar[aria-current="page"] { border-color: var(--color-primary); backgr
 /* ── A view a work account does not use (DS-003 for an Operator or Admin, D-022): shared.css → .noaccess ── */
 .noaccess { padding: var(--space-6) var(--space-4); }
 .noaccess .msg-title { font-size: var(--text-lg); line-height: var(--lh-lg); }
+
+/* ── The app header's "Triere" on a phone (DS-004, Bucata 11b): shared.css → .triage ── */
+@container (max-width: 340px) { .triage-label { display: none; } .triage { padding: 0; width: var(--size-touch); } }
+
+/* ── Operator screens: dialogs and choice cards (DS-011, Bucata 11b): shared.css → Operator screens.
+   .frame[data-size="phone"|"desktop"] is .is-phone / .is-desktop on the view's root, which holds the dialog (position: relative). ── */
+/* A dialog opens over the screen it came from: that screen stays behind, dimmed and inert */
+.behind { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.ghost { display: grid; gap: var(--space-3); padding: var(--space-4); align-content: start; justify-items: start; }
+.ghost .sk-card { width: 100%; }
+.ghost-h { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+/* The dimmed screen behind a dialog: --color-overlay (DESIGN.md) */
+.scrim { position: absolute; inset: 0; background: var(--color-overlay); }
+.dialog { position: absolute; z-index: 2; display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text);
+  box-shadow: var(--shadow-lg); overflow: hidden; }
+/* Phone: the dialog covers the screen (a form with a photo is easier full-screen); desktop: centred */
+.is-phone .dialog { inset: 0; }
+.is-desktop .dialog { top: 50%; left: 50%; transform: translate(-50%, -50%); max-height: calc(100% - var(--space-8) * 2);
+  width: calc(var(--space-8) * 20); border-radius: var(--radius-lg); border: 1px solid var(--color-border-input); }
+.dialog-head { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-bottom: 1px solid var(--color-border); }
+.dialog-head > div { flex: 1; min-width: 0; display: grid; gap: var(--space-1); }
+.dialog-title { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+.dialog-sub { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); overflow-wrap: anywhere; }
+.dialog-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: var(--space-4); padding: var(--space-4); align-content: start; }
+.is-desktop .dialog-body, .is-desktop .dialog-head, .is-desktop .dialog-foot { padding-left: var(--space-6); padding-right: var(--space-6); }
+.dialog-foot { display: flex; flex-wrap: wrap-reverse; gap: var(--space-2); justify-content: flex-end; padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border); background: var(--color-surface); }
+.is-phone .dialog-foot .btn { flex: 1 1 auto; }
+/* Choice cards: a radio with a whole card as its label */
+.choices { border: 0; display: grid; gap: var(--space-2); min-width: 0; }
+.choices legend { font-weight: 600; margin-bottom: var(--space-2); }
+.choice { display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr); gap: var(--space-3); align-items: start; min-height: var(--size-touch);
+  padding: var(--space-3); border: 1px solid var(--color-border-input); border-radius: var(--radius-lg); background: var(--color-surface); cursor: pointer; }
+.choice input { width: var(--space-6); height: var(--space-6); margin: 0; accent-color: var(--color-primary); }
+.choice:has(input:checked) { border-color: var(--color-primary); background: var(--color-primary-subtle); box-shadow: inset 0 0 0 1px var(--color-primary); }
+.choice:has(input:focus-visible) { outline: calc(var(--space-1) / 2) solid var(--color-focus); outline-offset: calc(var(--space-1) / 2); }
+.choice-body { display: grid; gap: var(--space-1); justify-items: start; min-width: 0; }
+.choice-body .hint { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }

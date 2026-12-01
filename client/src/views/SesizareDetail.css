@@ -96,4 +96,23 @@
     .hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
     .sk-block { background: var(--color-surface-elevated); border-radius: var(--radius-lg); }
+
+    /* Bucata 11b, from the mock: the gallery's tabs (the resolution photo), the operator panel, the reason and photo of a step */
+    .photo-count { position: absolute; right: var(--space-2); bottom: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+      background: var(--color-surface); color: var(--color-text); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; }
+    .photo-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .tab-thumb { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--size-touch); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+      border: 1px solid var(--color-border-input); border-radius: var(--radius-md); background: var(--color-surface); font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
+    .tab-thumb .thumb { width: calc(var(--space-8) + var(--space-2)); height: calc(var(--space-8) + var(--space-2)); border-radius: var(--radius-sm); }
+    .tab-thumb[aria-pressed="true"] { border-color: var(--color-primary); background: var(--color-primary-subtle); color: var(--color-primary); font-weight: 600; }
+    .panel-op { border-color: var(--color-primary); }
+    .panel-op .tag { justify-self: start; display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-2); border-radius: var(--radius-sm);
+      background: var(--color-primary-subtle); color: var(--color-primary); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600; }
+    .tl-reason { padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-status-respinsa); background: var(--color-surface-elevated);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
+    /* the reason of a reopening: the color of the status it goes back to (confirmată), never red */
+    .tl-reason.is-reopen { border-left-color: var(--color-status-confirmata); }
+    .tl-photo { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); line-height: var(--lh-sm); }
+    /* not in the mock (drawn at 375 px): at 320 px "Vezi poza de la rezolvare" goes on two lines instead of being cut, as .btn-block */
+    .tl-photo .btn { white-space: normal; text-align: left; min-width: 0; }
 }

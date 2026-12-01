@@ -34,6 +34,10 @@ designs:
       Negăsită (Q-052) — an id with no sesizare: h1 "Sesizarea #N" ("Sesizare negăsită" for an id that is not a number), "Nu am găsit sesizarea #N", "Înapoi la hartă"; not red; title "Sesizare negăsită", noindex; the HTTP 404 comes with Bucata 17.
       The comment form and a failed save (Q-065): under the field "Comentariul are peste 1.000 de caractere." and the 10-comments limit; "Nu am putut salva" in the panel of the action, which stays as it was;
       a refusal the mock has no text for shows the same and loads the sesizare again (Q-069). Vote, follow and comments built in Bucata 10b (client/src/views/SesizareDetail.tsx, client/src/engagement.ts).
+      Redeschisă (D-015; drawn in Bucata 11b, to confirm) — the timeline keeps "Rezolvată" with its photo and adds "Redeschisă" with "Motivul redeschiderii"
+      (bordered in the confirmată color, never red); the gallery keeps the photo of the last resolution (Q-073 (3)); "Termenul" / "SLA-ul" starts again.
+      Built in Bucata 11b: the timeline from the status history, the resolution photo, the SLA and the "Triaj" panel with "Schimbă statusul" for an Operator or Admin;
+      "Posibile duplicate" and the merge history come with Bucata 12 (Q-071).
     brief: Detaliu per sesizare; vot "mă afectează și pe mine", comentarii, urmărire; indicator de depășire; fuziune
 
   - id: DS-005
@@ -166,6 +170,8 @@ designs:
       Each row: thumbnail, #id, title, category, street, status, SLA ("SLA depășit cu N zile lucrătoare" / "SLA: mai sunt N zile lucrătoare"), people affected,
       and "Posibil duplicat" (same category, under 50 m, last 30 days, D-005) linking to DS-012 with the pair. The row opens DS-002; "Schimbă statusul" opens DS-011;
       both dialogs come back here. On Mobile, a list of wide cards; filters behind "Filtre". Vizitator, cetățean and unconfirmed account see "Nu ai acces la această pagină" (D-022).
+      Built in Bucata 11b (client/src/views/TriageQueue.tsx, client/src/triage.ts): the filters live in the URL, the search runs in the client (Q-074);
+      "Posibil duplicat" comes with Bucata 12 (Q-071).
     brief: Un operator poate tria o săptămână de sesizări doar din aplicație; termene (SLA) cu indicator de depășire
 
   - id: DS-011
@@ -180,6 +186,9 @@ designs:
       photo required to resolve (resized, published without EXIF, D-011). Shows that the followers get the grouped email (DS-014).
       States: choose a step, no reason, no photo, photo uploading, saving, success, reopen, no followers, loading, save error, long text.
       Goes back to the screen it was opened from (?din=DS-004, or DS-002 of the sesizare).
+      Drawn in Bucata 11b, to confirm: the reason outside 5–500 characters (D-028: "Motivul are cel puțin 5 caractere.", "Motivul are peste 500 de caractere."),
+      a photo the server refused (its message under the photo, as DS-003, Q-062), and "Statusul sesizării s-a schimbat între timp" with the new status and "Reîncarcă" (Q-072).
+      Built in Bucata 11b at /issues/:id/status (Q-073; client/src/views/StatusChange.tsx, client/src/triage.ts).
     brief: Workflow de status, cu motiv la respingere și poză la rezolvare; doar operatorii schimbă statusul
 
   - id: DS-012

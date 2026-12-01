@@ -521,3 +521,27 @@ npm run db:up
 npm test -w server -- test/triage.test.ts
 npm test -w shared -- test/triage.test.ts
 ```
+
+**Pe ecran (Bucata 11b):** coada `client/src/views/TriageQueue.tsx` (DS-004, `/operator/triage`), dialogul
+`client/src/views/StatusChange.tsx` (DS-011, `/issues/:id/status`, Q-073), cronologia, poza de rezolvare și panoul „Triaj”
+în `client/src/views/SesizareDetail.tsx`; logica fără React în `client/src/triage.ts`.
+
+- Filtrele cozii stau în adresă (`?status=…&categorie=…&strada=…&q=…`), deci dialogul se întoarce la aceeași listă filtrată.
+  Serverul primește doar statusul, categoria și strada; căutarea după titlu sau #id rulează în browser, fără diacritice (Q-074).
+- Dialogul se deschide peste ecranul de unde a venit, estompat și inactiv (`inert`), ca în mock (PATTERN-003); pagina are un singur `<h1>`.
+- Motivul e verificat în browser cu aceleași limite ca pe server (5–500 de caractere reale). Poza de rezolvare se încarcă întâi
+  (`POST /api/uploads`), apoi pasul o folosește prin `uploadId`.
+- Dacă alt operator a schimbat statusul între timp, serverul răspunde 409 cu statusul curent; dialogul îl arată și oferă „Reîncarcă” (Q-072).
+- Cronologia arată fiecare pas „de Operator”, motivul respingerii sau al redeschiderii, iar fiecare rezolvare cu poza ei;
+  galeria păstrează poza ultimei rezolvări (Q-073). Operatorul vede „SLA”, ceilalți „Termen” (CONTEXT.md).
+
+| Ce dovedește | Testul |
+|---|---|
+| Filtrele în adresă, căutarea, limitele motivului, unde apare fiecare refuz | `client/test/triage.test.ts` |
+| 409-ul aduce statusul curent | `server/test/triage.test.ts` (`the 409 carries …`) |
+| Fiecare stare a DS-004, DS-011 și a DS-002 cu pași, cu un singur `<h1>` | `npm run screens` |
+
+```bash
+npm test -w client -- test/triage.test.ts
+npm run screens
+```

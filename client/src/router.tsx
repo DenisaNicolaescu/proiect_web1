@@ -17,6 +17,13 @@ export function issueParam(pathname: string): string | null {
   try { return decodeURIComponent(m[1]!); } catch { return ''; }
 }
 
+/** The id of /issues/:id/status (DS-011, Q-073), decoded as issueParam's; null for any other path. */
+export function statusParam(pathname: string): string | null {
+  const m = /^\/issues\/([^/]+)\/status\/?$/.exec(pathname);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]!); } catch { return ''; }
+}
+
 /** Goes to `href` in the app. `state.back` is where "Înapoi la hartă" leads (the map with its filters); `state.toast` is a short
     message the next view shows once (Bucata 8: "Bine ai revenit", "Ai ieșit din cont."); replace keeps no history entry. */
 export function navigate(href: string, { replace = false, back, toast }: { replace?: boolean; back?: string; toast?: ToastMessage } = {}) {

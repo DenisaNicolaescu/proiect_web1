@@ -1,0 +1,32 @@
+/* DS-011 only, from docs/design/mocks/DS-011.html. Scoped to the view's root (.ds-011), which also carries .is-phone or .is-desktop
+   and holds the dialog over the dimmed screen it came from (PATTERN-003, Q-073). */
+.ds-011 {
+    /* the dialog and the dimmed screen behind it fill the view (the mock's .frame) */
+    position: relative; overflow: hidden;
+    /* the mock's inline sizes: the loading skeleton and the screen behind */
+    .sk.w-30 { width: 30%; } .sk.w-55 { width: 55%; } .sk.w-70 { width: 70%; } .sk.w-85 { width: 85%; } .sk.w-90 { width: 90%; } .sk.w-100 { width: 100%; }
+    .sk-tall { height: calc(var(--space-8) * 4); }
+    .sk-choice { height: calc(var(--space-8) * 2); }
+    .hint { font-size: var(--text-sm); line-height: var(--lh-sm); color: var(--color-text-muted); }
+    .now { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .form { display: grid; gap: var(--space-2); }
+    .form label, .form .label { font-weight: 600; }
+    .textarea { width: 100%; min-height: calc(var(--space-8) * 3); padding: var(--space-3); border-radius: var(--radius-md); resize: vertical;
+      border: 1px solid var(--color-border-input); background: var(--color-surface); color: var(--color-text); font: inherit; }
+    .textarea[aria-invalid="true"], .drop[aria-invalid="true"] { border-color: var(--color-danger); box-shadow: inset 0 0 0 1px var(--color-danger); }
+    .drop { display: grid; gap: var(--space-2); justify-items: center; text-align: center; padding: var(--space-4); border-radius: var(--radius-lg);
+      border: 1px dashed var(--color-border-input); background: var(--color-surface-elevated); }
+    .drop .i-xl { color: var(--color-text-muted); }
+    .picked { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: center; padding: var(--space-3);
+      border-radius: var(--radius-lg); border: 1px solid var(--color-border); }
+    .picked .acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .thumb-res { background: linear-gradient(to bottom, var(--color-status-rezolvata-bg) 55%, var(--color-border) 55%); }
+    .progress { width: 100%; height: var(--space-2); border-radius: var(--radius-full); background: var(--color-border); overflow: hidden; }
+    .progress span { display: block; height: 100%; background: var(--color-primary); }
+    .privacy { display: flex; gap: var(--space-2); align-items: flex-start; font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .privacy .i { color: var(--color-success); margin-top: calc(var(--space-1) / 2); }
+    .result { display: grid; gap: var(--space-3); }
+    .result .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .sk-block { background: var(--color-surface-elevated); border-radius: var(--radius-lg); }
+  
+}

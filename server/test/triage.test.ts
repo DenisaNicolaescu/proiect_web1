@@ -233,6 +233,11 @@ describe('the status the operator saw (Q-072)', () => {
     expect(await count('SELECT count(*) FROM status_changes')).toBe(0);
   });
 
+  test('the 409 carries the status the sesizare has now, for DS-011 to show (Bucata 11b)', async () => {
+    expect((await change(302, { from: 'noua', to: 'confirmata' })).json()).toMatchObject({ code: 'stale_status', status: 'confirmata' });
+    expect((await change(306, { from: 'noua', to: 'confirmata' })).json()).toMatchObject({ code: 'stale_status', status: 'fuzionata' });
+  });
+
   test('two changes sent at once from the same status: one is saved, the other is 409', async () => {
     const [a, b] = await Promise.all([change(301, { from: 'noua', to: 'confirmata' }), change(301, { from: 'noua', to: 'respinsa', reason: REASON }, admin.cookie)]);
     expect([a.statusCode, b.statusCode].sort()).toEqual([200, 409]);
