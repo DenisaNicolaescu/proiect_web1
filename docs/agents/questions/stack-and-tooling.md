@@ -46,6 +46,7 @@
 - **Proposed answer:** The simplest free set, not confirmed: **Render** (one web service for server and built client; its free instance sleeps after idle time and wakes in about a minute), **Neon** (free PostgreSQL with PostGIS), **Cloudflare R2** (free S3-compatible storage for the photos, as the free Render disk is wiped at each deploy) and **Brevo** (free SMTP, about 300 emails a day). Accounts to create: GitHub (exists), Render, Neon, Cloudflare and Brevo. The free plans and their limits are checked again on the day of the decision.
 - **Note (2026-11-29):** A `/health` endpoint is left for the deploy part (owner, scaffold plan).
 - **Note (2026-11-29):** The deploy runs `npm run db:migrate` before the server starts, and the server needs `docs/design/cartier.geojson` and `docs/design/strazi.geojson`: `loadGeo` (`server/src/db/geo.ts`) reads them from the repo (Bucata 3).
+- **Note (2026-12-01):** Bucata 17 prepares the app for the deploy (`npm run build`, `npm run db:migrate`, `npm start`; `/health`; `HOST`, `TRUST_PROXY`, an https `APP_URL`) but does not deploy: the accounts and the choice of host stay with the owner (Q-082).
 - **Note (2026-11-30):** The photos are stored in PostgreSQL (D-034), so Cloudflare R2 is no longer needed; the database holds them (8.4 MB for the 22 of the seed, measured).
 
 ## Q-045 · How does the app choose between the light and the dark theme?

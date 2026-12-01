@@ -8,12 +8,13 @@ import type pg from 'pg';
 import { afterAll, expect, test } from 'vitest';
 import { buildServer } from '../src/app.js';
 
-const dir = mkdtempSync(join(tmpdir(), 'client-'));
-mkdirSync(join(dir, 'assets'));
+const base = mkdtempSync(join(tmpdir(), 'web-'));
+const dir = join(base, 'client');
+mkdirSync(join(dir, 'assets'), { recursive: true });
 writeFileSync(join(dir, 'index.html'), '<!doctype html><title>Harta</title><div id="root"></div>');
 writeFileSync(join(dir, 'favicon.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
 writeFileSync(join(dir, 'assets', 'app-abc123.js'), 'console.log("x");'.repeat(200));
-writeFileSync(join(dir, 'secret.txt'), 'not in the client');
+writeFileSync(join(base, 'secret.txt'), 'not in the client');
 
 let healthy = true;
 const db = {
@@ -71,7 +72,9 @@ test('the files of the build are served with their type and cache; nothing outsi
   expect(js.headers['cache-control']).toMatch(/immutable/);
   const svg = await app.inject('/favicon.svg');
   expect(svg.headers['content-type']).toMatch(/^image\/svg\+xml/);
-  expect((await app.inject('/assets/lipsa.js')).statusCode).toBe(404);
+  const missing = await app.inject('/assets/lipsa.js');
+  expect(missing.statusCode).toBe(404);
+  expect(missing.body).not.toContain('<div id="root">');
   // Not a file of the build, and not a way out of the directory
   for (const url of ['/secret.txt', '/assets/../secret.txt', '/assets/%2e%2e/secret.txt', '/%2e%2e/%2e%2e/etc/passwd', '/assets/..%2f..%2fsecret.txt']) {
     const res = await app.inject(url);
@@ -95,15 +98,19 @@ test('a big answer is compressed for a browser that accepts it, a small one and 
   expect((await app.inject({ url: '/favicon.svg', headers: { 'accept-encoding': 'gzip' } })).headers['content-encoding']).toBeUndefined();
 });
 
-test('trustProxy: 1 takes the IP the proxy saw, a spoofed X-Forwarded-For prefix changes nothing; by default the header is ignored', async () => {
-  const ipOf = async (trustProxy: number | undefined, xff: string) => {
+test('trustProxy of the proxy address takes the IP the proxy saw, a spoofed X-Forwarded-For prefix changes nothing; by default the header is ignored', async () => {
+  const ipOf = async (trustProxy: string | undefined, xff: string) => {
     const a = buildServer({ db, trustProxy });
     a.get('/__ip', req => req.ip);
     try { return (await a.inject({ url: '/__ip', remoteAddress: '10.0.0.1', headers: { 'x-forwarded-for': xff } })).body; } finally { await a.close(); }
   };
-  expect(await ipOf(1, '6.6.6.6, 203.0.113.9')).toBe('203.0.113.9');
-  expect(await ipOf(1, '7.7.7.7, 203.0.113.9')).toBe('203.0.113.9');
+  expect(await ipOf('10.0.0.1', '6.6.6.6, 203.0.113.9')).toBe('203.0.113.9');
+  expect(await ipOf('10.0.0.1', '7.7.7.7, 203.0.113.9')).toBe('203.0.113.9');
   expect(await ipOf(undefined, '203.0.113.9')).toBe('10.0.0.1');
+  // A visitor who is not behind the proxy cannot give himself an address
+  const direct = buildServer({ db, trustProxy: '10.0.0.1' });
+  direct.get('/__ip', req => req.ip);
+  try { expect((await direct.inject({ url: '/__ip', remoteAddress: '198.51.100.4', headers: { 'x-forwarded-for': '1.2.3.4' } })).body).toBe('198.51.100.4'); } finally { await direct.close(); }
 });
 
 test('without a client directory the server has /health and the JSON 404 only', async () => {

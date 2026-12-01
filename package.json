@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "dev:server": "npm run dev -w server",
+    "start": "npm start -w server",
     "dev:client": "npm run dev -w client",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",

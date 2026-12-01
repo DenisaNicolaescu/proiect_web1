@@ -1,22 +1,24 @@
 // The views built so far, by route (registry.yaml): DS-001 at /, DS-002 at /issues/:id, DS-007 at /auth/login and
 // /auth/register, DS-008 at /auth/reset-password, DS-003 at /report (Bucata 9b), DS-004 at /operator/triage and DS-011 at
 // /issues/:id/status (Bucata 11b, Q-073), DS-012 at /issues/:id/merge and /issues/:id/unmerge (Bucata 12), DS-005 at /statistics (Bucata 16), DS-006 at /admin/categories and DS-013 at /admin/users (Bucata 15), DS-010 at /me/profile and /unsubscribe (Bucata 14). Each later build part adds its own.
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { IconSprite } from './components/Icon';
 import { issueParam, mergeParam, navigate, statusParam, useLocation, withoutParam } from './router';
-import { AdminCategories } from './views/AdminCategories';
-import { AdminUsers } from './views/AdminUsers';
 import { Auth } from './views/Auth';
 import { MapList } from './views/MapList';
-import { MergeDialog } from './views/MergeDialog';
-import { PasswordReset } from './views/PasswordReset';
-import { Profile } from './views/Profile';
-import { Report } from './views/Report';
 import { SesizareDetail } from './views/SesizareDetail';
-import { Statistics } from './views/Statistics';
-import { StatusChange } from './views/StatusChange';
-import { TriageQueue } from './views/TriageQueue';
-import { Unsubscribe } from './views/Unsubscribe';
+
+// The views a visitor does not open first (DS-003, the staff and admin screens, statistics, profile) load their code when opened (Bucata 17)
+const Report = lazy(() => import('./views/Report').then(m => ({ default: m.Report })));
+const AdminCategories = lazy(() => import('./views/AdminCategories').then(m => ({ default: m.AdminCategories })));
+const AdminUsers = lazy(() => import('./views/AdminUsers').then(m => ({ default: m.AdminUsers })));
+const MergeDialog = lazy(() => import('./views/MergeDialog').then(m => ({ default: m.MergeDialog })));
+const PasswordReset = lazy(() => import('./views/PasswordReset').then(m => ({ default: m.PasswordReset })));
+const Profile = lazy(() => import('./views/Profile').then(m => ({ default: m.Profile })));
+const Statistics = lazy(() => import('./views/Statistics').then(m => ({ default: m.Statistics })));
+const StatusChange = lazy(() => import('./views/StatusChange').then(m => ({ default: m.StatusChange })));
+const TriageQueue = lazy(() => import('./views/TriageQueue').then(m => ({ default: m.TriageQueue })));
+const Unsubscribe = lazy(() => import('./views/Unsubscribe').then(m => ({ default: m.Unsubscribe })));
 
 const AUTH = /^\/auth\/(login|register)\/?$/;
 const RESET = /^\/auth\/reset-password\/?$/;
@@ -42,6 +44,7 @@ export function App() {
   return (
     <>
       <IconSprite />
+      <Suspense fallback={null}>
       {/* keyed by id: another sesizare starts from loading, never with the data of the previous one */}
       {issue !== null ? <SesizareDetail key={issue} rawId={issue} />
         : status !== null ? <StatusChange key={status} rawId={status} search={search} />
@@ -57,6 +60,7 @@ export function App() {
         : report ? <Report />
         : reset ? <PasswordReset key={withoutParam(search, 'token')} search={search} />
         : known ? <MapList search={search} /> : null}
+      </Suspense>
     </>
   );
 }

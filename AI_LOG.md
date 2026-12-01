@@ -1198,3 +1198,23 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - `npm run screens`: o singură rulare, ieșire 0 (fiecare stare cu un singur `<h1>`); am privit `DS-010.light.desktop` și `DS-010.dark.telefon`, care urmează mock-ul. Am dat înapoi `DS-012.dark.telefon.png` și `DS-012.light.desktop.png`, schimbate de rulare fără legătură cu bucata (a doua oară).
   - Observații: scheletul de încărcare al profilului nu e capturat (fixtures nu pot întârzia `/api/auth/me`); DS-009 rămâne de construit; „Sesizările mele” rămâne ascuns în antet.
 
+
+## Sesiunea 38 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Bucata 17 (deploy, servirea clientului, 404 real, `trustProxy`, limitatorul din memorie, compresie, meta tag-uri, împărțirea codului): `/plan` apoi imediat `/build`, fără oprire și fără întrebări blocante (recomandările mele devin decizii aprobate, notate aici), pe o singură ramură nouă din `main` (`feat/deploy-web`), teste întâi, rulate testele relevante, `AI_LOG.md`, `BUILD-PLAN.md`, `docs/sustinere.md`, commit, push și PR spre `main`, fără merge, fără schimbarea aserțiunilor existente.
+
+- **Ce am primit (What I received):**  
+  - **Plan (M, un singur builder):** `server/src/web.ts` (`/health`, fișierele build-ului, shell-ul cu status real, compresie), opțiunile `clientDir` și `trustProxy` în `buildServer`, `HOST`, `TRUST_PROXY` și `npm start` în `index.ts`, plafon și măturare rară în `limits.ts`, meta tag-uri în `client/index.html`, `lazy` în `App.tsx`.
+  - **Decizii aprobate pentru această bucată (alese fără oprire, de confirmat în Q-082):** (1) serverul servește `client/dist` când există; (2) 404 real cu shell și `noindex` pentru adrese fără vedere și sesizări inexistente, redirecționarea clientului spre hartă rămâne (Q-054); (3) `/health` cu `SELECT 1`; (4) `TRUST_PROXY` e adresa proxy-ului, nu un număr: am verificat în `fastify/lib/request.js` că Fastify 5 tratează un număr ca „nu avem încredere în nimeni”, deci „`trustProxy: 1`” din plan nu ar fi făcut nimic; (5) compresie cu un hook `onSend`, fără dependență nouă; (6) limitatoare cu plafon de 10.000 de chei și măturare cel mult o dată pe minut; (7) meta tag-uri statice, fără `og:url`/`og:image`; (8) `lazy` pentru vederile rare (630 → 494 kB); (9) deploy-ul efectiv și o săptămână de triaj nu se fac aici, cer conturile proprietarului (Q-044).
+  - Teste scrise înaintea codului, care au picat pentru motivul corect (modulul lipsea): `server/test/web.test.ts` (8) și `server/test/limits.test.ts` (3).
+  - Nu am schimbat nicio aserțiune existentă. În propriile teste noi am corectat două lucruri: fișierul „secret” era în directorul clientului (l-am mutat în afara lui) și testul `trustProxy` pornea de la ideea cu număr de hopuri.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Verificări: `web.test.ts`, `limits.test.ts`, `app.test.ts`, `auth.test.ts`, `profile.test.ts` trec (73 de teste, pe PostGIS); testele clientului trec (74); `npm run typecheck` fără erori; `ledger-lint.py` trece (avertisment vechi: `PATTERNS.md` are peste 200 de linii). `npm test` complet nerulat, doar cele relevante.
+  - Smoke pe serverul real cu `npm start` și baza de dezvoltare: `/health` 200, `/` 200, `/ceva` 404, `/issues/99999` 404, `/api/nope` JSON 404; `GET /api/sesizari` 6.974 B brut, 1.393 B cu brotli.
+  - Descoperit la smoke: un asset lipsit (`/assets/nope.js`) primea shell-ul HTML; acum primește un 404 simplu (testul acoperă).
+  - Q-082 adăugată (`investigating`); Q-054 și Q-044 primesc note; `BUILD-PLAN.md` rândul 17, `ARCHITECTURE.md`, `docs/sustinere.md`. Nicio decizie sau pattern aprobat schimbat; niciun pattern nou.
+  - Propunere pentru proprietar (nu aplicată): o decizie despre `TRUST_PROXY` ca adresă, nu număr, când Q-082 e confirmată.
+  - Observații: lista de vederi din `web.ts` repetă rutele din `App.tsx` (trebuie ținute la zi împreună); limitatorul poate uita o cheie veche sub un val de chei noi (alegerea (6)); nu am încercat un deploy real, deci `HOST=0.0.0.0`, cookie-ul `Secure` și `trustProxy` în spatele unui proxy adevărat nu sunt verificate decât în teste.

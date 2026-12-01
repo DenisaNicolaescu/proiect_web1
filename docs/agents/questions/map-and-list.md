@@ -77,3 +77,4 @@
 - **Who answers:** project owner
 - **Context:** The registry names a route for each screen, but no screen for a path that is not one of them. Since Bucata 6 the client replaces such a path with the map (DS-001), without a message; DS-002 has its own "Negăsită" state for an id with no sesizare (Q-052). The real HTTP 404 comes with Bucata 17.
 - **Note (2026-11-30):** The owner keeps the redirect to the map until the real 404 of Bucata 17 (BUILD-PLAN.md).
+- **Proposed answer (2026-12-01):** Bucata 17 gives the real HTTP 404 (with the shell and `noindex`) and leaves the client's redirect to the map as it is, so no unmocked screen is invented. The question stays open until the owner confirms (Q-082 (2)).

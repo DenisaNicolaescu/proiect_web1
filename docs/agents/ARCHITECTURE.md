@@ -7,7 +7,7 @@
 
 ## Overview
 Civic issue map (P08), built in the parts of [BUILD-PLAN.md](BUILD-PLAN.md). One repo with npm workspaces (D-031): a React client, a Fastify server and a
-shared package, on PostgreSQL + PostGIS. So far: the reference tables of the database (Bucata 3), the image module (Bucata 4), the accounts, photos and sesizări tables with the seed of the 22 field sesizări and `npm run admin:create` (Bucata 5); the read-only public API and the views DS-001 and DS-002 as a Vizitator (Bucata 6); later parts add their own, among them the Admin API `server/src/admin/` and the views DS-006 and DS-013 (Bucata 15), the notification job and the unsubscribe endpoints `server/src/notifications/` (Bucata 13), the profile endpoints of `server/src/accounts/routes.ts` and the views DS-010 (`Profile.tsx`, `Unsubscribe.tsx`, Bucata 14).
+shared package, on PostgreSQL + PostGIS. So far: the reference tables of the database (Bucata 3), the image module (Bucata 4), the accounts, photos and sesizări tables with the seed of the 22 field sesizări and `npm run admin:create` (Bucata 5); the read-only public API and the views DS-001 and DS-002 as a Vizitator (Bucata 6); later parts add their own, among them the Admin API `server/src/admin/` and the views DS-006 and DS-013 (Bucata 15), the notification job and the unsubscribe endpoints `server/src/notifications/` (Bucata 13), the profile endpoints of `server/src/accounts/routes.ts` and the views DS-010 (`Profile.tsx`, `Unsubscribe.tsx`, Bucata 14), and `server/src/web.ts`, which serves `client/dist` with real 404s and `/health` (Bucata 17).
 
 ```text
 [Browser: client/ (React + Vite)] <--HTTP--> [server/ (Fastify)] <--SQL--> [PostgreSQL + PostGIS]

@@ -668,3 +668,21 @@ npm test -w server -- test/profile.test.ts
 npm test -w client -- test/profile.test.ts
 ```
 
+
+## „Cum rulează aplicația live și ce se întâmplă la o pagină care nu există?” (Bucata 17, Q-044, Q-052, Q-054)
+
+1. Serverul servește și clientul construit: `npm run build`, `npm run db:migrate`, apoi `npm start`. Dacă `client/dist` există, `server/src/web.ts` dă fișierele build-ului (cache lung pe `/assets/`) și `index.html` la fiecare vedere a clientului.
+2. O adresă fără vedere, `/issues/999` fără sesizare și `/issues/abc` primesc **HTTP 404 real**, cu același `index.html` și `X-Robots-Tag: noindex`; un fișier lipsă (`/assets/vechi.js`) primește un 404 simplu. Clientul păstrează redirecționarea spre hartă (Q-054) și starea „Negăsită” a DS-002 (Q-052). Un `/api/...` necunoscut rămâne un 404 JSON.
+3. `GET /health` răspunde `{"status":"ok"}` după un `SELECT 1`, sau 503 fără detalii dacă baza nu răspunde.
+4. În spatele unui proxy, `TRUST_PROXY` e adresa sau intervalul lui (`uniquelocal` pentru adrese private), ca limitele pe IP (D-016, D-041) să vadă vizitatorul; un antet `X-Forwarded-For` trimis de un vizitator direct nu e crezut. Un număr de hopuri nu merge în Fastify 5 (nu are încredere în nimeni), de aceea nu e folosit. `HOST=0.0.0.0` și un `APP_URL` cu `https://` (cookie `Secure`) se pun la deploy.
+5. Răspunsurile text mari se comprimă (brotli, altfel gzip), fără dependență nouă: `GET /api/sesizari` la 10.000 de sesizări are 2.736 KB brut și 374 KB comprimat (`docs/masuratori.md`). Limitatoarele din memorie (D-031 (7)) mătură cheile expirate cel mult o dată pe minut și nu țin mai mult de 10.000 de chei. Bundle-ul clientului: 630 → 494 kB, fiindcă vederile rare se încarcă la nevoie.
+6. **Nu e făcut aici:** deploy-ul efectiv, contul la gazdă, SMTP-ul furnizorului și o săptămână de triaj depind de proprietar (Q-044).
+
+| Ce dovedește | Testul |
+|---|---|
+| 404 real, shell-ul, fișierele build-ului fără ieșire din director, `/health`, compresia, `trustProxy` | `server/test/web.test.ts` |
+| Plafonul de chei și măturarea o dată pe minut a limitatoarelor | `server/test/limits.test.ts` |
+
+```bash
+npm test -w server -- test/web.test.ts test/limits.test.ts
+```
