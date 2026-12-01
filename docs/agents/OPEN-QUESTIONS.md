@@ -96,4 +96,6 @@
 - Q-072 · What does DS-011 do when the status changed after the dialog opened? · _answered_
 - Q-073 · Where does DS-011 live in the app, and how are the staff named in the timeline? · _answered_
 - Q-074 · How does the search of DS-004 work? · _answered_
+- Q-075 · Are the new states of DS-011 drawn in Bucata 11b right? · _investigating_
+- Q-076 · Is the reopened sesizare on DS-002 drawn right? · _investigating_
 

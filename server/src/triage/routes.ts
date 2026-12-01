@@ -65,7 +65,7 @@ export function triageRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
     const outcome = await inTransaction(db, async c => {
       const s = await lockSesizare(c, id);
       if (!s) return 'missing';
-      if (s.status !== from) return 'stale';
+      if (s.status !== from) return { stale: s.status };
       if (uploadId !== null && !(await claimUpload(c, uploadId, user.id, at))) return 'upload';
       // D-015, D-021 (2), D-024: at a reopening the termen starts again from today, with the SLA in force today
       const dueOn = isReopening(from) ? addWorkingDays(bucharestDay(at), s.sla_days) : null;
@@ -73,7 +73,10 @@ export function triageRoutes(app: FastifyInstance, { db, now }: { db: pg.Pool; n
       return 'saved';
     });
     if (outcome === 'missing') return reply.callNotFound();
-    if (outcome === 'stale') return fail(reply, 409, 'stale_status', 'Statusul sesizării s-a schimbat între timp.');
+    // The status it has now goes with the refusal, so DS-011 shows it without a second request (Q-072, Bucata 11b)
+    if (typeof outcome === 'object')
+      return reply.code(409).send({ statusCode: 409, error: 'Conflict', code: 'stale_status' satisfies TriageErrorCode,
+        message: 'Statusul sesizării s-a schimbat între timp.', status: outcome.stale });
     if (outcome === 'upload') return fail(reply, 400, 'upload_invalid', 'Poza nu mai e disponibilă. Încarc-o din nou.');
     return getSesizare(db, id, at, user);
   });

@@ -4,8 +4,8 @@
 // The "lung" state takes the long texts of docs/design/mocks/DS-001.html: example data, for the screenshot only, never seeded.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { DUP_METRES, addWorkingDays, bucharestDay, termen, type Category, type Comment, type Duplicate, type NewReport, type SesizareDetail, type SesizareList,
-  type Status, type Subcategory } from '@proiect/shared';
+import { DUP_METRES, addWorkingDays, bucharestDay, termen, triageOrder, type Category, type Comment, type Duplicate, type NewReport,
+  type SesizareDetail, type SesizareList, type Status, type StatusChange, type StatusChangeRequest, type Subcategory, type TriageQueue } from '@proiect/shared';
 import { FIELD_FILE, parseField } from '../server/src/seed/field.js';
 
 export type ApiMode = 'date' | 'gol' | 'nimic' | 'eroare' | 'incarcare' | 'lung';
@@ -133,7 +133,7 @@ function detailAnswer(d: SesizareDetail, session: SessionMode): SesizareDetail {
   const own = d.id === OWN;
   const mine = own && (session === 'cetatean' || session === 'neconfirmat');
   return { ...d, ...(own ? { author: 'Ana P.' } : {}),
-    viewer: session === 'vizitator' ? null : { voted: mine, following: mine, author: mine } };
+    viewer: session === 'vizitator' ? null : { voted: mine, following: mine, author: mine }, triage: staffInfo(d, session) };
 }
 
 function engagementAnswer(id: number, action: string, { method, body, session }: ApiRequest): Answer {
@@ -155,6 +155,70 @@ function engagementAnswer(id: number, action: string, { method, body, session }:
   return { status: 201, json: comment };
 }
 
+// Bucata 11b: the triage of DS-004, DS-011 and DS-002. Example statuses and steps (the mocks' seed.js: #14 confirmată, #13 în lucru,
+// #20 rezolvată with its photo, #22 respinsă, #18 rezolvată then reopened), on the detail and in the queue only: the map's list stays
+// as the seed writes it. The steps are by "Operator" (Q-073). A change to #21 finds it confirmed meanwhile (Q-072); a reason that
+// starts with "eroare" fails, with "incarcare" never answers.
+const step = (id: number, from: Status, to: Status, day: number, extra: Partial<StatusChange> = {}): StatusChange =>
+  ({ id, from, to, reason: null, photo: false, at: at(day, id), ...extra });
+const REJECTED = 'Nu am găsit problema la adresa indicată. Dacă o vezi în continuare, trimite o sesizare nouă cu o poză recentă.';
+const REOPENED = 'Câinele e din nou liber pe stradă în fiecare dimineață, la aceeași adresă. Revenim la fața locului împreună cu Poliția Locală.';
+const EXAMPLES: Record<number, { status: Status; history: StatusChange[] }> = {
+  14: { status: 'confirmata', history: [step(1, 'noua', 'confirmata', 17)] },
+  13: { status: 'in-lucru', history: [step(1, 'noua', 'confirmata', 17), step(2, 'confirmata', 'in-lucru', 19)] },
+  20: { status: 'rezolvata', history: [step(1, 'noua', 'confirmata', 16), step(2, 'confirmata', 'in-lucru', 18), step(3, 'in-lucru', 'rezolvata', 23, { photo: true })] },
+  22: { status: 'respinsa', history: [step(1, 'noua', 'respinsa', 17, { reason: REJECTED })] },
+  18: { status: 'confirmata', history: [step(1, 'noua', 'confirmata', 16), step(2, 'confirmata', 'in-lucru', 18), step(3, 'in-lucru', 'rezolvata', 21, { photo: true }),
+    step(4, 'rezolvata', 'confirmata', 24, { reason: REOPENED })] },
+};
+const STALE = 21;
+const OPEN_STATUSES: string[] = ['noua', 'confirmata', 'in-lucru']; // the queue's default (Q-025)
+const FOLLOWERS: Record<number, number> = { 3: 0, 17: 1248 }; // #3: nobody follows (DS-011 "Gol"); otherwise the author and one more
+const slaOf = (d: SesizareDetail) => CATEGORIES.find(c => c.name === d.category)!.slaDays;
+
+/** A sesizare with its example status and steps; a reopening starts the termen again from that day (D-015). */
+function triaged(d: SesizareDetail): SesizareDetail {
+  const ex = EXAMPLES[d.id];
+  if (!ex) return d;
+  const last = ex.history.at(-1)!;
+  const dueOn = last.from === 'rezolvata' || last.from === 'respinsa' ? addWorkingDays(bucharestDay(new Date(last.at)), slaOf(d))
+    : addWorkingDays(bucharestDay(new Date(d.reportedAt)), slaOf(d));
+  return { ...d, status: ex.status, history: ex.history, statusSince: last.at, termen: termen(ex.status, dueOn, TODAY) };
+}
+const staffInfo = (d: SesizareDetail, session: SessionMode) =>
+  session === 'operator' ? { followers: FOLLOWERS[d.id] ?? 2, slaDays: slaOf(d) } : null;
+const notStaff = (session: SessionMode) => session === 'vizitator' ? refuse(401, 'not_signed_in') : session !== 'operator' ? refuse(403, 'not_staff') : null;
+
+function triageQueue(url: URL, mode: ApiMode, session: SessionMode): Answer {
+  const no = notStaff(session);
+  if (no) return no;
+  const all = (mode === 'lung' ? DETAILS.map(d => ({ ...d, ...LONG.find(l => l.id === d.id) })) : DETAILS).map(triaged);
+  const open = mode === 'nimic' ? [] : all.filter(d => OPEN_STATUSES.includes(d.status));
+  const late = open.filter(d => d.termen && 'over' in d.termen).length;
+  const status = url.searchParams.getAll('status'), cat = CATEGORIES.find(c => c.id === Number(url.searchParams.get('categorie')))?.name;
+  const strada = url.searchParams.get('strada');
+  const items = mode === 'gol' || mode === 'nimic' ? [] : all.filter(d => (status.length ? status : OPEN_STATUSES).includes(d.status)
+    && (!url.searchParams.has('categorie') || d.category === cat) && (!strada || d.street === strada)).map(item).sort(triageOrder);
+  const json: TriageQueue = { open: open.length, late, items };
+  return { status: 200, json };
+}
+
+function statusAnswer(id: number, { body, session }: ApiRequest): Answer | null {
+  const no = notStaff(session);
+  if (no) return no;
+  const d = DETAILS.find(x => x.id === id);
+  if (!d) return { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+  const r = body as unknown as StatusChangeRequest, reason = String(r.reason ?? '');
+  if (reason.startsWith('incarcare')) return null;
+  if (reason.startsWith('eroare')) return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+  if (id === STALE) return { status: 409, json: { statusCode: 409, code: 'stale_status', message: 'Statusul sesizării s-a schimbat între timp.', status: 'confirmata' } };
+  const t = triaged(d);
+  const history = [...t.history, step(t.history.length + 1, r.from, r.to, 25, { reason: r.reason ?? null, photo: r.to === 'rezolvata' })];
+  const json: SesizareDetail = { ...detailAnswer(t, session), status: r.to, history, statusSince: FIXED_NOW.toISOString(),
+    termen: r.to === 'rezolvata' || r.to === 'respinsa' ? null : t.termen };
+  return { status: 200, json };
+}
+
 /** The answer to one /api request, or null for "never answers" (the loading state). */
 export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: 'GET', body: {}, session: 'vizitator' }): Answer | null {
   const path = url.pathname;
@@ -165,9 +229,13 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   if (path.startsWith('/api/auth/')) return authAnswer(path, req);
   const act = /^\/api\/sesizari\/(\d+)\/(vote|follow|comments)$/.exec(path);
   if (act && req.method !== 'GET') return engagementAnswer(Number(act[1]), act[2]!, req);
+  const change = /^\/api\/sesizari\/(\d+)\/status$/.exec(path);
+  if (change && req.method === 'POST') return statusAnswer(Number(change[1]), req);
   if (mode === 'incarcare') return null;
   if (mode === 'eroare') return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
-  const photo = /^\/api\/sesizari\/(\d+)\/photo\/(thumb|large)$/.exec(path);
+  if (path === '/api/triage') return triageQueue(url, mode, req.session);
+  // the resolution photo of a step: the sesizare's own field photo stands in for it (example)
+  const photo = /^\/api\/sesizari\/(\d+)(?:\/status\/\d+)?\/photo\/(thumb|large)$/.exec(path);
   if (photo) {
     const file = `${MOCK_PHOTOS}${photo[2] === 'large' ? 'large/' : ''}sesizare_${photo[1]!.padStart(2, '0')}.jpg`;
     return { file };
@@ -175,7 +243,7 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   const one = /^\/api\/sesizari\/(\d+)$/.exec(path);
   if (one) {
     const d = (mode === 'lung' ? longItems() : DETAILS).find(x => x.id === Number(one[1])) ?? DETAILS.find(x => x.id === Number(one[1]));
-    return d ? { status: 200, json: detailAnswer(d, req.session) } : { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+    return d ? { status: 200, json: detailAnswer(mode === 'lung' ? d : triaged(d), req.session) } : { status: 404, json: { statusCode: 404, error: 'Not Found' } };
   }
   if (path === '/api/sesizari') {
     const list: SesizareList = mode === 'gol' ? { total: DETAILS.length, items: [] } : mode === 'nimic' ? { total: 0, items: [] }

@@ -1,12 +1,13 @@
 // DS-002 · Detaliul sesizării (Bucata 6), built from docs/design/mocks/DS-002.html, with the vote, the follow and the comments
 // of Bucata 10b: a Vizitator gets "Intră în cont ca să votezi și să comentezi", an unconfirmed account sees them locked (D-017),
 // an Operator or Admin sees only the number of people affected and comments (D-022), the author has no vote (Q-016). The
-// refusals and failures: Q-065, Q-069 (client/src/engagement.ts). Not here yet: the status history beyond "Sesizare trimisă"
-// (Bucata 11), the operator panel and the link to the triage queue (Q-050), the merged banner (Bucata 12). An id with no
-// sesizare shows "Negăsită" (Q-052).
+// refusals and failures: Q-065, Q-069 (client/src/engagement.ts). Bucata 11b: the status history in the timeline, each step by
+// "Operator" (Q-073), a reopening with its reason; the photo of the last resolution in the gallery (Q-073 (3)); for an Operator or
+// Admin the SLA and the "Triaj" panel with "Schimbă statusul" (DS-011). Not here yet: "Posibile duplicate" (Q-071) and the merged
+// banner (Bucata 12). An id with no sesizare shows "Negăsită" (Q-052).
 import './SesizareDetail.css';
 import L from 'leaflet';
-import { STATUS_NAMES, de, subName, type Comment, type FollowResult, type SesizareDetail as Detail, type VoteResult } from '@proiect/shared';
+import { STATUS_NAMES, de, isReopening, subName, zile, type Comment, type FollowResult, type SesizareDetail as Detail, type StatusChange, type VoteResult } from '@proiect/shared';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { largeUrl, useApi } from '../api';
 import { authCall, loginHref, refreshSession, useSession } from '../auth';
@@ -15,7 +16,7 @@ import { AppBar } from '../components/AppBar';
 import { Toast } from '../components/Toast';
 import { Icon } from '../components/Icon';
 import { createMap } from '../components/map';
-import { TermenBadge, StatusBadge, statusIcon } from '../components/Status';
+import { SlaBadge, TermenBadge, StatusBadge, statusIcon } from '../components/Status';
 import { coordText, dayText, timeText } from '../format';
 import { Link } from '../router';
 import { useDesktop } from '../useDesktop';
@@ -91,13 +92,23 @@ function Loaded({ data, desktop, backLink, refresh }: { data: Detail; desktop: b
   const reload = () => { refresh(); void refreshSession(); };
   const i: Detail = { ...data, ...state };
   const engaged: Engaged = { i, who, fail, setFail, reload, update: patch => setState(s => ({ ...s, ...patch(s) })) };
+  const [photo, setPhoto] = useState(0); // the photo shown in the gallery; the timeline's "Vezi poza de la rezolvare" picks it
+  const operator = who === 'operator';
+  const showPhoto = (k: number) => { setPhoto(k); document.querySelector('.ds-002 .gallery')?.scrollIntoView({ block: 'nearest' }); };
 
   const top = <div className="top">{backLink}</div>;
+  const gallery = <Gallery i={i} k={photo} pick={setPhoto} />;
+  const timeline = <Timeline i={i} operator={operator} showPhoto={showPhoto} />;
+  const triage = operator ? <TriagePanel i={i} role={user?.role === 'admin' ? 'Admin' : 'Operator'} /> : null;
   return desktop
-    ? <div className="wrap">{top}<div className="col"><Gallery i={i} /><Head i={i} /><Facts i={i} /><Timeline i={i} /><Comments e={engaged} /></div>
-        <div className="col"><StatusPanel i={i} /><Actions e={engaged} /></div></div>
-    : <div className="wrap">{top}<Gallery i={i} /><Head i={i} /><StatusPanel i={i} /><Actions e={engaged} /><Facts i={i} /><Timeline i={i} /><Comments e={engaged} /></div>;
+    ? <div className="wrap">{top}<div className="col">{gallery}<Head i={i} /><Facts i={i} />{timeline}<Comments e={engaged} /></div>
+        <div className="col"><StatusPanel i={i} operator={operator} /><Actions e={engaged} />{triage}</div></div>
+    : <div className="wrap">{top}{gallery}<Head i={i} /><StatusPanel i={i} operator={operator} /><Actions e={engaged} />{triage}<Facts i={i} />{timeline}<Comments e={engaged} /></div>;
 }
+
+/** The last resolution with its photo: the gallery shows it as "La rezolvare" (Q-073 (3)). */
+const lastResolution = (i: Detail) => i.history.filter(c => c.to === 'rezolvata' && c.photo).at(-1);
+const changePhoto = (i: Detail, c: StatusChange, size: 'thumb' | 'large') => `/api/sesizari/${i.id}/status/${c.id}/photo/${size}`;
 
 type Kept = Pick<Detail, 'votes' | 'viewer' | 'comments'>;
 interface Engaged {
@@ -112,11 +123,21 @@ const When = ({ i }: { i: Detail }) => {
 };
 const Day = ({ i }: { i: Detail }) => <time dateTime={i.reportedAt}>{dayText(new Date(i.reportedAt))}</time>;
 
-function Gallery({ i }: { i: Detail }) {
+function Gallery({ i, k, pick }: { i: Detail; k: number; pick: (k: number) => void }) {
+  const res = lastResolution(i);
+  const photos = [{ label: 'La raportare', src: largeUrl(i.id), thumb: `/api/sesizari/${i.id}/photo/thumb`,
+    alt: `Fotografia sesizării #${i.id} la raportare: ${i.title}`, caption: <>Fotografie de la raportare · <Day i={i} /></> }];
+  if (res) photos.push({ label: 'La rezolvare', src: changePhoto(i, res, 'large'), thumb: changePhoto(i, res, 'thumb'),
+    alt: `Fotografia sesizării #${i.id} la rezolvare: ${i.title}`,
+    caption: <>Fotografie de la rezolvare · <time dateTime={res.at}>{dayText(new Date(res.at))}</time>, de la operator</> });
+  const n = Math.min(k, photos.length - 1), p = photos[n]!;
   return (
     <section className="gallery" aria-label="Fotografii">
-      <div className="photo-main"><img src={largeUrl(i.id)} alt={`Fotografia sesizării #${i.id} la raportare: ${i.title}`} /></div>
-      <p className="caption">Fotografie de la raportare · <Day i={i} /></p>
+      <div className="photo-main"><img src={p.src} alt={p.alt} />{photos.length > 1 && <span className="photo-count num">{n + 1} / {photos.length}</span>}</div>
+      {photos.length > 1 && <div className="photo-tabs" role="group" aria-label="Fotografii">{photos.map((x, m) => (
+        <button key={x.label} type="button" className="tab-thumb" aria-pressed={m === n} onClick={() => pick(m)}>
+          <span className="thumb"><img src={x.thumb} alt="" /></span>{x.label}</button>))}</div>}
+      <p className="caption">{p.caption}</p>
     </section>
   );
 }
@@ -133,14 +154,28 @@ function Head({ i }: { i: Detail }) {
   );
 }
 
-function StatusPanel({ i }: { i: Detail }) {
+/** The status, since when (the last change, or the report), and the termen; an Operator or Admin sees the SLA (CONTEXT.md). */
+function StatusPanel({ i, operator }: { i: Detail; operator: boolean }) {
   return (
     <section className="panel" aria-labelledby="st-h"><h2 className="sec sr-only" id="st-h">Status</h2>
       <div className={`status-now st-${i.status}`}><span className="status-ico"><Icon id={statusIcon(i.status)} size="lg" /></span>
-        <div><div className="status-name">{STATUS_NAMES[i.status]}</div><div className="hint">din <Day i={i} /></div></div></div>
-      {i.termen && <div className="termen"><TermenBadge termen={i.termen} />
-        <span className="hint">Termenul se numără în zile lucrătoare, fără weekenduri și sărbători legale.</span></div>}
+        <div><div className="status-name">{STATUS_NAMES[i.status]}</div>
+          <div className="hint">din <time dateTime={i.statusSince}>{dayText(new Date(i.statusSince))}</time></div></div></div>
+      {i.termen && (operator && i.triage
+        ? <div className="termen"><SlaBadge termen={i.termen} />
+            <span className="hint">SLA: {zile(i.triage.slaDays)} pentru {i.category}. Fără weekenduri și sărbători legale.</span></div>
+        : <div className="termen"><TermenBadge termen={i.termen} />
+            <span className="hint">Termenul se numără în zile lucrătoare, fără weekenduri și sărbători legale.</span></div>)}
     </section>
+  );
+}
+
+/** The operator panel of the mock (D-022): "Schimbă statusul" opens DS-011, which comes back here. "Posibile duplicate": Bucata 12 (Q-071). */
+function TriagePanel({ i, role }: { i: Detail; role: 'Operator' | 'Admin' }) {
+  if (i.status === 'fuzionata') return null; // its status changes at the sesizare it was merged into (D-015)
+  return (
+    <section className="panel panel-op" aria-labelledby="op-h"><span className="tag"><Icon id="i-triage" />{role}</span><h2 className="sec" id="op-h">Triaj</h2>
+      <Link className="btn btn-primary btn-block" href={`/issues/${i.id}/status`}><Icon id="i-refresh" />Schimbă statusul</Link></section>
   );
 }
 
@@ -168,12 +203,12 @@ function Actions({ e }: { e: Engaged }) {
     <section className="panel" aria-labelledby="act-h">{heading}<Count n={i.votes} />
       <Link className="btn btn-primary btn-block" href={loginHref('DS-002', i.id)}><Icon id="i-login" />Intră în cont ca să votezi și să comentezi</Link></section>
   );
-  // D-022: Operators and Admins neither vote nor follow; the triage queue is linked from its build part (Q-050)
+  // D-022: Operators and Admins neither vote nor follow; they track sesizări from the triage queue
   if (who === 'operator') return (
     <section className="panel" aria-labelledby="act-h"><h2 className="sec" id="act-h">Persoane afectate</h2><Count n={i.votes} operator />
       <p className="hint"><Icon id="i-votes" /> Operatorii și adminii nu votează, ca triajul să nu influențeze prioritatea. Dacă locuiești în cartier, raportează, votează și urmărește din contul tău de cetățean.</p>
       <hr className="divider" />
-      <p className="hint"><Icon id="i-triage" /> Urmărești sesizările din coada de triaj, nu prin email.</p></section>
+      <p className="hint"><Icon id="i-triage" /> Urmărești sesizările din <Link href="/operator/triage">coada de triaj</Link>, nu prin email.</p></section>
   );
 
   const blocked = who === 'neconfirmat';
@@ -317,12 +352,31 @@ function MiniMap({ i }: { i: Detail }) {
   return <div className="minimap" role="img" aria-label={`Harta: locul sesizării #${i.id} în aria Cartierului Tineretului`}><div className="mini-slot" ref={slot} /></div>;
 }
 
-function Timeline({ i }: { i: Detail }) {
+/** The report, then every status change, oldest first; each step by "Operator", without a name (Q-073 (2)). A reopening (D-015) shows
+    "Redeschisă" with its reason; each resolution keeps its own photo (Q-073 (3)). */
+function Timeline({ i, operator, showPhoto }: { i: Detail; operator: boolean; showPhoto: (k: number) => void }) {
+  const last = lastResolution(i);
   return (
     <section className="panel" aria-labelledby="tl-h"><h2 className="sec" id="tl-h">Cronologie</h2>
       <ol className="tl"><li><span className="status-ico st-noua"><Icon id="i-noua" /></span><div className="tl-body">
         <span className="tl-head"><span className="tl-title">Sesizare trimisă</span></span>
-        <span className="hint">{i.author ? `de ${i.author}` : 'Trimisă anonim'} · <When i={i} /></span></div></li></ol>
+        <span className="hint">{i.author ? `de ${i.author}` : 'Trimisă anonim'} · <When i={i} /></span></div></li>
+        {i.history.map(c => {
+          const reopen = isReopening(c.from);
+          const at = new Date(c.at);
+          return (
+            <li key={c.id}><span className={`status-ico st-${c.to}`}><Icon id={reopen ? 'i-undo' : statusIcon(c.to)} /></span><div className="tl-body">
+              <span className="tl-head"><span className="tl-title">{reopen ? 'Redeschisă' : STATUS_NAMES[c.to]}</span></span>
+              <span className="hint">de Operator · <time dateTime={c.at}>{dayText(at)}, ora {timeText(at)}</time></span>
+              {reopen && <span className="hint">Revine la „{STATUS_NAMES[c.to]}”. {operator ? 'SLA-ul' : 'Termenul'} pornește din nou de la această dată.</span>}
+              {c.reason && <div className={`tl-reason${reopen ? ' is-reopen' : ''}`}><strong>{reopen ? 'Motivul redeschiderii' : 'Motivul respingerii'}:</strong> {c.reason}</div>}
+              {c.photo && <div className="tl-photo"><span className="thumb"><img src={changePhoto(i, c, 'thumb')} alt="" /></span>
+                {c.id === last?.id
+                  ? <button type="button" className="btn btn-ghost btn-sm" onClick={() => showPhoto(1)}>Vezi poza de la rezolvare</button>
+                  : <a className="btn btn-ghost btn-sm" href={changePhoto(i, c, 'large')} target="_blank" rel="noopener">Vezi poza de la rezolvare</a>}</div>}
+            </div></li>
+          );
+        })}</ol>
     </section>
   );
 }

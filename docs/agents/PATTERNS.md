@@ -26,6 +26,7 @@
 - PATTERN-018 · A toggle is PUT to turn on and DELETE to turn off, idempotent, and a change that does nothing is not counted · candidate
 - PATTERN-019 · A save on a view keeps what was shown until the server answers, and shows a refusal in the panel of its action · candidate
 - PATTERN-020 · A staff action on a sesizare locks its row and carries the status the operator saw · candidate
+- PATTERN-021 · A dialog view is its own route and draws the screen it came from, dimmed and inert, behind itself · candidate
 
 ---
 
@@ -206,3 +207,12 @@
 - **Example:** `server/src/triage/routes.ts` (`POST /api/sesizari/:id/status`), `server/src/triage/queries.ts` (`lockSesizare`, `saveChange`), `server/test/triage.test.ts` (`two changes sent at once …`)
 - **Why:** Q-072: two operators on the same sesizare must not apply a step chosen from an old status; Q-067 asks the merge for the same lock.
 - **Source:** session · confidence medium
+
+## PATTERN-021 · A dialog view is its own route and draws the screen it came from, dimmed and inert, behind itself
+- **Status:** candidate
+- **Use when:** A build part builds a dialog of the mocks (DS-011; later DS-012 in Bucata 12)
+- **How:** The dialog is a view at its own path (`/issues/:id/status`), with `?din=DS-004` when it is opened from the queue (Q-073). The view's root (`app ds-0NN is-phone|is-desktop`, `position: relative`) holds `.behind` (`aria-hidden`, `inert`: the origin's `AppBar` and a skeleton of it, as `dialogBackdrop()` of `shared.js` draws it), `.scrim` (`--color-overlay`) and a `<main>` with the `.dialog` (`role="dialog"`, `aria-modal`, its title the page's one `<h1>`). The styles `.behind`, `.scrim`, `.dialog`, `.choice` are copied from `shared.css` to `components.css` with `.frame[data-size]` written `.is-phone` / `.is-desktop`. Every way out ("Renunță", "×", the button after success) is a `Link` to the origin: the queue with its filters, carried as `state.back` by the link that opened the dialog, or the sesizare. A role without access gets the ordinary page with `<NoAccess />`.
+- **Example:** `client/src/views/StatusChange.tsx` (`Behind`), `client/src/views/TriageQueue.tsx` (`Row`), `client/src/components/NoAccess.tsx`
+- **Why:** PATTERN-003 draws a dialog over its origin and goes back to it; a route of its own keeps the dialog linkable and reloadable without rendering the whole origin view behind it.
+- **Source:** session · confidence medium
+

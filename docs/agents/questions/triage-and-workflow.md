@@ -133,3 +133,17 @@
 - **Context:** Assumption 2 of the Bucata 11 plan. A search without diacritics on the server needs the `unaccent` extension.
 - **Answer:** The server filters by status, category and street (fixed values); the search runs in the client on the loaded list, as the mock does: `#14` or `14` finds the id, any other text the title, without diacritics and case (owner, 2026-12-01).
 - **Date:** 2026-12-01
+
+## Q-075 · Are the new states of DS-011 drawn in Bucata 11b right?
+- **Status:** investigating
+- **Blocks:** confirming the DS-011 mock and the client's texts (Bucata 11b)
+- **Who answers:** project owner
+- **Context:** The owner asked Bucata 11b to go on without stopping for mock confirmations (2026-12-01). Four states were drawn in `docs/design/mocks/DS-011.html` and built: the reason under 5 and over 500 characters (D-028), a photo the server refused, and the status changed meanwhile (Q-072). For the last one the server now sends the current status with the 409 (`status`), so the dialog shows it without a second request. A refusal with no text in the mock (the session ended, the role changed) shows "Nu am putut salva statusul" and asks the sesizare and the session again, as Q-069 on DS-002. The "photo uploading" state is built but not in the screenshots: the fixtures cannot hold the upload while the sesizare loads.
+- **Proposed answer:** Keep the drawn states: "Motivul are cel puțin 5 caractere." and "Motivul are peste 500 de caractere." under the field, the text kept; the server's message under the photo (as DS-003, Q-062); "Statusul sesizării s-a schimbat între timp" as a note (not red) with the new status, "Pasul ales de tine nu s-a salvat și nu s-a trimis niciun email." and the buttons "Renunță" and "Reîncarcă", which loads the sesizare and starts the form again from the new status.
+
+## Q-076 · Is the reopened sesizare on DS-002 drawn right?
+- **Status:** investigating
+- **Blocks:** confirming the "Redeschisă" state of the DS-002 mock (Bucata 11b)
+- **Who answers:** project owner
+- **Context:** Drawn in `docs/design/mocks/DS-002.html` (state "Redeschisă", #18) and built without stopping, as the owner asked (2026-12-01). The mock had no reopened sesizare. Q-073 (3) keeps each resolution's photo in the timeline; the mock draws only one resolution.
+- **Proposed answer:** The timeline keeps "Rezolvată" with its photo and adds "Redeschisă" (the undo icon in the confirmată color), "de Operator", "Revine la „Confirmată”. Termenul pornește din nou de la această dată." ("SLA-ul" for an Operator or Admin) and "Motivul redeschiderii:" in a box bordered in the confirmată color, never red. The gallery keeps the photo of the last resolution as "La rezolvare". In the timeline, "Vezi poza de la rezolvare" of the last resolution shows it in the gallery; of an earlier resolution it opens the large photo in a new tab.

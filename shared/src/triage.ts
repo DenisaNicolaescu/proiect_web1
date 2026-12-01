@@ -29,7 +29,7 @@ export interface TriageQueue { open: number; late: number; items: SesizareListIt
 export interface StatusChange { id: number; from: Status; to: Status; reason: string | null; photo: boolean; at: string }
 /** What an Operator or Admin also sees on DS-002 and DS-011: the Cetățean followers (D-032) and the SLA of the category (D-004). */
 export interface TriageInfo { followers: number; slaDays: number }
-/** POST /api/sesizari/:id/status: from is the status the operator saw (Q-072). */
+/** POST /api/sesizari/:id/status: from is the status the operator saw (Q-072); a 409 stale_status also carries `status`, the one it has now. */
 export interface StatusChangeRequest { from: Status; to: Status; reason?: string | null; uploadId?: number | null }
 
 export type TriageErrorCode = 'not_signed_in' | 'not_confirmed' | 'not_staff' | 'step_invalid' | 'stale_status' | 'invalid_reason'
