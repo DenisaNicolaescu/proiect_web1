@@ -545,3 +545,28 @@ npm test -w shared -- test/triage.test.ts
 npm test -w client -- test/triage.test.ts
 npm run screens
 ```
+
+## Unirea și desfacerea: ce se întâmplă cu voturile (Bucata 12, D-005)
+
+Exemplu din test: #401 are voturile Anei și ale lui Ion; #402 ale Anei și ale lui Dan. Ana a raportat ambele sesizări, iar raportarea contează ca vot (Q-016).
+
+1. **Înainte de unire:** fiecare sesizare are 2 persoane afectate, numărate cu `COUNT(DISTINCT user_id)` pe conturile de cetățean (D-022). În tabela `votes` sunt 4 rânduri pentru pereche.
+2. **Unirea #402 → #401:** secundara primește `merged_into_id = 401` și statusul fuzionată. Tabela `votes` nu se atinge: nu se șterge, nu se mută și nu se copiază niciun rând.
+3. **După unire:** principala numără voturile ei și pe ale sesizărilor unite în ea, o dată pe cont: Ana, Ion, Dan = **3 persoane**, nu 4. Aceeași regulă e în listă, în export, în răspunsul la vot și în dialogul DS-012, unde se vede calculul „2 + 2 voturi, 1 comun → 3 persoane afectate”.
+4. **Desfacerea:** se șterge `merged_into_id`, iar statusul revine la cel din pasul de unire. Fiindcă nimic nu s-a mutat, nimic nu trebuie refăcut: **2 și 2**, exact ca la început, cu aceleași rânduri în `votes`.
+5. **Un vot dat în timpul unirii:** unirea blochează rândurile sesizărilor, iar un vot, o urmărire sau un comentariu se scrie sub un lock partajat, după ce statusul e citit din nou (Q-067). Votul fie intră înainte și se numără la principală, fie primește 409 `merged` și nu lasă niciun rând.
+
+| Ce dovedește | Testul (`server/test/merge.test.ts`) |
+|---|---|
+| 2 și 2 → 3 după unire → 2 și 2 după desfacere, cu 9 rânduri în `votes` neschimbate | `the votes: COUNT(DISTINCT user_id) …` › `4 vote rows, 3 people …` |
+| Lista, export și vot numără perechea o dată pe cont | `… count the pair once per account` |
+| Un cont devenit Operator sau Admin nu se numără (D-022) | `an Operator or Admin account that voted before a promotion …` |
+| O principală cu mai multe sesizări unite, desfăcute pe rând | `the primary already holding a merged sesizare …` |
+| Vot, urmărire și comentariu pe o sesizare fuzionată: 409 | `a vote, follow or comment while the merge runs` |
+| Vot și unire în paralel: rândul există doar dacă votul a primit 200 | `a vote and a merge at once …` |
+| Comentariile revin la desfacere | `the comments, photo and followers of the pair …` |
+
+```bash
+npm run db:up
+npm test -w server -- test/merge.test.ts
+```
