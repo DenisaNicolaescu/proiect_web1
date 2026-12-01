@@ -21,7 +21,7 @@ const MIN_COMPRESS = 1024;
 
 /** The views of the client (client/src/App.tsx) except /issues/:id, which also needs the sesizare to exist. */
 const VIEWS = [
-  /^\/$/, /^\/report\/?$/, /^\/statistics\/?$/, /^\/operator\/triage\/?$/, /^\/unsubscribe\/?$/, /^\/me\/profile\/?$/,
+  /^\/$/, /^\/report\/?$/, /^\/statistics\/?$/, /^\/operator\/triage\/?$/, /^\/unsubscribe\/?$/, /^\/me\/(profile|reports)\/?$/,
   /^\/auth\/(login|register|reset-password)\/?$/, /^\/admin\/(categories|users)\/?$/,
 ];
 /** Private views: never in a search index, whatever the client shows (the 404 shell has its own noindex below). */

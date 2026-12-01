@@ -90,9 +90,10 @@ export interface SesizareDetail extends SesizareListItem {
   /** the sesizări merged into this one now, oldest first; their photos show as "Din #N" (D-005) */
   merges: MergedInto[];
 }
-/** A row of DS-009 (GET /api/me/sesizari, Bucata 14): a list item with what only its author sees (Q-018: `anonymous`) and the
-    sesizare it was merged into (D-005), for "Unită cu #N". */
-export interface MyListItem extends SesizareListItem { anonymous: boolean; mergedInto: number | null }
+/** A row of DS-009 (GET /api/me/sesizari, Bucata 14): a list item with `mine` (the account reported it; a followed sesizare of another
+    account is not), what only its author sees (Q-018: `anonymous`, always false when not `mine`) and the sesizare it was merged into
+    (D-005), for "Unită cu #N". */
+export interface MyListItem extends SesizareListItem { mine: boolean; anonymous: boolean; mergedInto: number | null }
 /** DS-009: the two tabs, each newest first by report date (Q-032). A Cetățean follows what they report (Q-016), so `following` holds `reported` too. */
 export interface MySesizari { reported: MyListItem[]; following: MyListItem[] }
 /** The answers of PUT / DELETE /api/sesizari/:id/vote and /follow (Bucata 10) */

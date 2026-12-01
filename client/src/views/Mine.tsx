@@ -12,7 +12,7 @@ import { CitizenOnly } from '../components/CitizenOnly';
 import { Icon } from '../components/Icon';
 import { StatusBadge, TermenBadge } from '../components/Status';
 import { Toast } from '../components/Toast';
-import { MINE_API, TABS, count, mergedLink, otherTab, persoane, readTab, tabQuery, type Tab } from '../mine';
+import { MINE_API, TABS, count, mergedLink, otherTab, persoane, readTab, rowTags, tabControls, tabQuery, type Tab } from '../mine';
 import { Link, navigate } from '../router';
 import { useDesktop } from '../useDesktop';
 import { MINE_TITLE, useTitle } from './useTitle';
@@ -95,7 +95,7 @@ function VerifyNote() {
 }
 
 /** The counts show once the lists are loaded (the mock hides them while loading and on error). */
-function Tabs({ tab, counts }: { tab: Tab; counts: MySesizari | null }) {
+function Tabs({ tab, counts, panel = true }: { tab: Tab; counts: MySesizari | null; panel?: boolean }) {
   const go = (t: Tab) => navigate(`${PATH}${tabQuery(t)}`, { replace: true });
   const n = (t: Tab) => (counts ? (t === 'raportate' ? counts.reported : counts.following).length : null);
   const onKey = (e: KeyboardEvent) => {
@@ -107,7 +107,7 @@ function Tabs({ tab, counts }: { tab: Tab; counts: MySesizari | null }) {
   return (
     <div className="auth-tabs" role="tablist" aria-label="Sesizările mele" onKeyDown={onKey}>
       {TABS.map(t => (
-        <button key={t} type="button" role="tab" id={`tab-${t}`} aria-selected={tab === t} aria-controls="panel" tabIndex={tab === t ? 0 : -1} onClick={() => go(t)}>
+        <button key={t} type="button" role="tab" id={`tab-${t}`} aria-selected={tab === t} aria-controls={tabControls(panel)} tabIndex={tab === t ? 0 : -1} onClick={() => go(t)}>
           {NAMES[t]}{n(t) !== null && <> <span className="tab-count">({count(n(t)!)})</span></>}</button>))}
     </div>
   );
@@ -121,13 +121,14 @@ function Panel({ tab, items }: { tab: Tab; items: MyListItem[] }) {
 /** One sesizare: the title link covers the row (DS-002); the merge link sits above it. Q-018: only the author sees "Raportată anonim". */
 function Row({ i, tab }: { i: MyListItem; tab: Tab }) {
   const into = mergedLink(i);
+  const tags = rowTags(i, tab);
   return (
     <li className="row">
       <span className="thumb"><img src={thumbUrl(i.id)} alt="" width={64} height={64} loading="lazy" /></span>
       <div className="row-body">
         <div className="row-top"><span className="card-id">#{i.id}</span><StatusBadge status={i.status} />
-          {i.anonymous && <span className="tag"><Icon id="i-user-off" />Raportată anonim</span>}
-          {tab === 'urmarite' && <span className="tag"><Icon id="i-user" />Raportată de tine</span>}</div>
+          {tags.anonymous && <span className="tag"><Icon id="i-user-off" />Raportată anonim</span>}
+          {tags.own && <span className="tag"><Icon id="i-user" />Raportată de tine</span>}</div>
         <h2 className="row-title"><Link className="row-link" href={`/issues/${i.id}`}>{i.title}</Link></h2>
         <div className="row-meta"><TermenBadge termen={i.termen} />
           <span className="meta"><Icon id="i-votes" /><span className="num">{persoane(i.votes)}</span></span></div>
@@ -157,7 +158,7 @@ function Empty({ tab, blocked = false }: { tab: Tab; blocked?: boolean }) {
 }
 
 function Loading() {
-  return <><Tabs tab="raportate" counts={null} /><Skeleton /></>;
+  return <><Tabs tab="raportate" counts={null} panel={false} /><Skeleton /></>;
 }
 
 function Skeleton() {

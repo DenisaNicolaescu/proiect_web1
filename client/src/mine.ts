@@ -21,3 +21,10 @@ export const count = fmt;
 /** The merge link of a row: "Unită cu #14: vezi sesizarea principală" (D-005); null for a sesizare that was not merged. */
 export const mergedLink = (i: Pick<MyListItem, 'mergedInto'>) => (i.mergedInto === null ? null
   : { href: `/issues/${i.mergedInto}`, text: `Unită cu #${i.mergedInto}: vezi sesizarea principală` });
+
+/** The tags of a row (Q-018, Q-083): "Raportată anonim" only on the account's own anonymous report, "Raportată de tine" only, in
+    "Urmărite", on what it reported; a sesizare it just follows has neither. */
+export const rowTags = (i: Pick<MyListItem, 'mine' | 'anonymous'>, tab: Tab) => ({ anonymous: i.mine && i.anonymous, own: tab === 'urmarite' && i.mine });
+
+/** `aria-controls` of a tab: the panel exists only once the lists are drawn, not while they load. */
+export const tabControls = (panel: boolean) => (panel ? 'panel' : undefined);

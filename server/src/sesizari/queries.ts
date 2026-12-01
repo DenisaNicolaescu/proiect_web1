@@ -43,13 +43,14 @@ export async function listSesizari(db: pg.Pool | pg.ClientBase, f: ListFilters, 
 }
 
 /** DS-009 (Bucata 14): what an account reported and what it follows, every status (a fuzionată shows "Unită cu #N", D-005), newest
-    first by report date in both (Q-032). Only the account's own id is used; `anonymous` is sent to its author alone (Q-018). */
+    first by report date in both (Q-032). Only the account's own id is used; `mine` tells what it reported, and `anonymous` is sent to its author alone
+    (Q-018): a followed sesizare of another account is never marked anonymous. */
 export async function mySesizari(db: pg.Pool | pg.ClientBase, userId: number, now: Date): Promise<MySesizari> {
   const today = bucharestDay(now);
   const list = async (where: string): Promise<MyListItem[]> => {
-    const { rows } = await db.query<Row & { anonymous: boolean; merged_into_id: number | null }>(
-      `${SELECT}, s.anonymous, s.merged_into_id ${FROM} WHERE ${where} ORDER BY s.reported_at DESC, s.id DESC`, [userId]);
-    return rows.map(r => ({ ...item(r, today), anonymous: r.anonymous, mergedInto: r.merged_into_id }));
+    const { rows } = await db.query<Row & { mine: boolean; anonymous: boolean; merged_into_id: number | null }>(
+      `${SELECT}, (s.author_id = $1) AS mine, (s.author_id = $1 AND s.anonymous) AS anonymous, s.merged_into_id ${FROM} WHERE ${where} ORDER BY s.reported_at DESC, s.id DESC`, [userId]);
+    return rows.map(r => ({ ...item(r, today), mine: r.mine, anonymous: r.anonymous, mergedInto: r.merged_into_id }));
   };
   return {
     reported: await list('s.author_id = $1'),

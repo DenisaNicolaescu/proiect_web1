@@ -3,7 +3,7 @@
 import type { MyListItem } from '@proiect/shared';
 import { expect, test } from 'vitest';
 import { returnTo } from '../src/auth.js';
-import { MINE_API, TABS, count, mergedLink, otherTab, persoane, readTab, tabQuery } from '../src/mine.js';
+import { MINE_API, TABS, count, mergedLink, otherTab, persoane, readTab, rowTags, tabControls, tabQuery } from '../src/mine.js';
 
 test('only ?fila=urmarite opens "Urmărite"; no query, or anything else, is "Raportate de mine"', () => {
   expect(readTab('')).toBe('raportate');
@@ -42,4 +42,20 @@ test('a merged sesizare links to its primary; any other has no link (D-005)', ()
 test('the call is the one endpoint with both lists; sign-in from DS-009 comes back to /me/reports (PATTERN-004)', () => {
   expect(MINE_API).toBe('/api/me/sesizari');
   expect(returnTo('?din=DS-009')).toEqual({ href: '/me/reports', label: 'Înapoi la sesizările mele', query: '?din=DS-009' });
+});
+
+test('"Raportată de tine" only on a followed sesizare the account reported; "Raportată anonim" only on its own anonymous one (Q-018)', () => {
+  const mine = { mine: true, anonymous: false } as MyListItem;
+  const other = { mine: false, anonymous: false } as MyListItem;
+  expect(rowTags(mine, 'raportate')).toEqual({ anonymous: false, own: false });
+  expect(rowTags(mine, 'urmarite')).toEqual({ anonymous: false, own: true });
+  expect(rowTags(other, 'urmarite')).toEqual({ anonymous: false, own: false });
+  expect(rowTags({ ...mine, anonymous: true } as MyListItem, 'urmarite')).toEqual({ anonymous: true, own: true });
+  // a flag that is not the author's is ignored, even if a server sent it
+  expect(rowTags({ mine: false, anonymous: true } as MyListItem, 'urmarite')).toEqual({ anonymous: false, own: false });
+});
+
+test('a tab points at its panel only when the panel is drawn (not while the lists load)', () => {
+  expect(tabControls(true)).toBe('panel');
+  expect(tabControls(false)).toBeUndefined();
 });

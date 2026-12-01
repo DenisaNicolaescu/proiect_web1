@@ -228,7 +228,7 @@ function mineAnswer(mode: ApiMode, session: SessionMode): Answer {
   if (session === 'neconfirmat') return refuse(403, 'not_confirmed');
   if (session !== 'cetatean') return refuse(403, 'not_citizen');
   const all = (mode === 'lung' ? longItems() : DETAILS).map(d => unite(triaged(d)));
-  const list: MyListItem[] = mode === 'gol' || mode === 'nimic' ? [] : all.map(d => ({ ...item(d), anonymous: d.id === ANON_MINE, mergedInto: d.mergedInto }));
+  const list: MyListItem[] = mode === 'gol' || mode === 'nimic' ? [] : all.map(d => ({ ...item(d), mine: true, anonymous: d.id === ANON_MINE, mergedInto: d.mergedInto }));
   const json: MySesizari = { reported: list, following: list };
   return { status: 200, json };
 }

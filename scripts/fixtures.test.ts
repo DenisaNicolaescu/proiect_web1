@@ -347,13 +347,14 @@ describe('DS-009 answers (Bucata 14)', () => {
     const a = apiAnswer(new URL('/api/me/sesizari', 'http://x'), mode, { method: 'GET', body: {}, session });
     return a && 'status' in a ? a as { status: number; json?: Record<string, unknown> } : null;
   };
-  type Mine = { reported: { id: number; anonymous: boolean; mergedInto: number | null; status: string }[]; following: unknown[] };
+  type Mine = { reported: { id: number; mine: boolean; anonymous: boolean; mergedInto: number | null; status: string }[]; following: unknown[] };
   test('a Cetățean has both lists: every field sesizare, #13 anonymous, #1 merged into #13', () => {
     const a = ask('cetatean')!;
     expect(a.status).toBe(200);
     const { reported, following } = a.json as unknown as Mine;
     expect(reported).toHaveLength(22);
     expect(following).toEqual(reported);
+    expect(reported.every(i => i.mine)).toBe(true);
     expect(reported.filter(i => i.anonymous).map(i => i.id)).toEqual([13]);
     expect(reported.find(i => i.id === 1)).toMatchObject({ status: 'fuzionata', mergedInto: 13 });
   });

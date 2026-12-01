@@ -39,7 +39,7 @@ test('/health answers 200 while the database answers, 503 without the details wh
 });
 
 test('the client shell is served at every view of the client with 200', async () => {
-  for (const url of ['/', '/report', '/statistics', '/auth/login', '/auth/reset-password?token=x', '/operator/triage', '/admin/users', '/me/profile', '/unsubscribe?t=a', '/issues/7', '/issues/7/status', '/issues/7/merge?cu=8']) {
+  for (const url of ['/', '/report', '/statistics', '/auth/login', '/auth/reset-password?token=x', '/operator/triage', '/admin/users', '/me/profile', '/me/reports', '/me/reports?fila=urmarite', '/unsubscribe?t=a', '/issues/7', '/issues/7/status', '/issues/7/merge?cu=8']) {
     const res = await app.inject(url);
     expect(res.statusCode, url).toBe(200);
     expect(res.headers['content-type'], url).toMatch(/^text\/html/);
@@ -122,7 +122,7 @@ test('without a client directory the server has /health and the JSON 404 only', 
 });
 
 test('private views get X-Robots-Tag noindex; public ones do not (review hardening)', async () => {
-  for (const url of ['/auth/login', '/auth/register', '/report', '/me/profile', '/operator/triage', '/admin/users', '/unsubscribe?t=a'])
+  for (const url of ['/auth/login', '/auth/register', '/report', '/me/profile', '/me/reports', '/operator/triage', '/admin/users', '/unsubscribe?t=a'])
     expect((await app.inject(url)).headers['x-robots-tag'], url).toBe('noindex');
   for (const url of ['/', '/statistics', '/issues/7']) expect((await app.inject(url)).headers['x-robots-tag'], url).toBeUndefined();
 });

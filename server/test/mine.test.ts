@@ -94,9 +94,25 @@ describe('GET /api/me/sesizari (DS-009)', () => {
     await seed([[421, ana, 'noua', '2026-11-24T08:00:00Z', true, null], [422, ana, 'rezolvata', '2026-11-23T08:00:00Z', false, null]]);
     const [anon, solved] = (await mine(ana.cookie)).json().reported;
     expect(anon).toMatchObject({ id: 421, title: 'Sesizarea de test 421', status: 'noua', votes: 1, anonymous: true, mergedInto: null,
-      category: 'Salubritate', street: 'Strada Oslo', termen: { left: 4 } }); // 26, 27, 30 Nov and 2 Dec: 1 Dec is a holiday (D-024)
+      category: 'Salubritate', street: 'Strada Oslo', termen: { left: 4 }, mine: true }); // 26, 27, 30 Nov and 2 Dec: 1 Dec is a holiday (D-024)
     expect(solved).toMatchObject({ id: 422, anonymous: false, termen: null });
     expect(JSON.stringify(anon)).not.toMatch(/author|email|ana@/); // no account data leaves with the item
+  });
+
+  test('mine: true only for what the account reported; a sesizare it only follows is not its own (Q-083)', async () => {
+    await seed([[451, ana, 'noua', '2026-11-20T08:00:00Z', false, null], [452, ion, 'noua', '2026-11-23T08:00:00Z', false, null]]);
+    await client.query('INSERT INTO follows (sesizare_id, user_id) VALUES (452, $1)', [ana.id]);
+    const { reported, following } = (await mine(ana.cookie)).json();
+    expect(reported.map((i: { mine: boolean }) => i.mine)).toEqual([true]);
+    expect(following).toMatchObject([{ id: 452, mine: false }, { id: 451, mine: true }]);
+  });
+
+  test('another account\'s anonymous report is never marked anonymous for a follower (Q-018); the author sees its own so', async () => {
+    await seed([[461, ion, 'noua', '2026-11-23T08:00:00Z', true, null], [462, ana, 'noua', '2026-11-22T08:00:00Z', true, null]]);
+    await client.query('INSERT INTO follows (sesizare_id, user_id) VALUES (461, $1)', [ana.id]);
+    const { following } = (await mine(ana.cookie)).json();
+    expect(following).toMatchObject([{ id: 461, mine: false, anonymous: false }, { id: 462, mine: true, anonymous: true }]);
+    expect((await mine(ion.cookie)).json().reported).toMatchObject([{ id: 461, mine: true, anonymous: true }]);
   });
 
   test('a fuzionată stays in its author\'s lists, with the sesizare it was merged into (D-005)', async () => {
