@@ -1,5 +1,6 @@
 // A sesizare as client and server see it (D-031): the statuses (D-015), the age filter (Q-011), the termen a person sees
 // (D-037), the Romanian texts of the mocks (docs/design/mocks/shared.js) and the shapes the public API sends (D-038).
+import type { MergedInto } from './merge.js';
 import type { StatusChange, TriageInfo } from './triage.js';
 import { workingDaysBetween } from './workdays.js';
 
@@ -65,7 +66,9 @@ export interface SesizareListItem {
 export interface SesizareList { total: number; items: SesizareListItem[] }
 /** A comment on DS-002, text only (Q-004). author: the name, "Operator" (Q-064) or "Cetățean anonim" (Q-063); never an email.
     byOperator: written by an Operator or Admin; the only sign of staff, never the author string (D-043 (a)). */
-export interface Comment { id: number; author: string; byOperator: boolean; text: string; createdAt: string }
+export interface Comment { id: number; author: string; byOperator: boolean; text: string; createdAt: string;
+  /** written on a sesizare merged into this one: its id, for "din #N" (D-005) */
+  from?: number }
 /** What the signed-in account has done on a sesizare; null for a Vizitator. author: it reported it (Q-016). */
 export interface Viewer { voted: boolean; following: boolean; author: boolean }
 /** DS-002 (GET /api/sesizari/:id): author is null when the sesizare was reported anonymously (Q-018). */
@@ -82,6 +85,10 @@ export interface SesizareDetail extends SesizareListItem {
   statusSince: string;
   /** only for an Operator or Admin, otherwise null */
   triage: TriageInfo | null;
+  /** the sesizare this one was merged into (status fuzionată), otherwise null (Bucata 12) */
+  mergedInto: number | null;
+  /** the sesizări merged into this one now, oldest first; their photos show as "Din #N" (D-005) */
+  merges: MergedInto[];
 }
 /** The answers of PUT / DELETE /api/sesizari/:id/vote and /follow (Bucata 10) */
 export interface VoteResult { votes: number; voted: boolean }

@@ -3,11 +3,12 @@
 // an Operator or Admin sees only the number of people affected and comments (D-022), the author has no vote (Q-016). The
 // refusals and failures: Q-065, Q-069 (client/src/engagement.ts). Bucata 11b: the status history in the timeline, each step by
 // "Operator" (Q-073), a reopening with its reason; the photo of the last resolution in the gallery (Q-073 (3)); for an Operator or
-// Admin the SLA and the "Triaj" panel with "Schimbă statusul" (DS-011). Not here yet: "Posibile duplicate" (Q-071) and the merged
-// banner (Bucata 12). An id with no sesizare shows "Negăsită" (Q-052).
+// Admin the SLA and the "Triaj" panel with "Schimbă statusul" (DS-011). Bucata 12: "Posibile duplicate" and the merge history with
+// "Anulează unirea" in that panel (DS-012, Q-071), the banner of a fuzionată sesizare, the merge steps in the timeline, the photo and
+// the comments of a merged sesizare marked "Din #N" (D-005). An id with no sesizare shows "Negăsită" (Q-052).
 import './SesizareDetail.css';
 import L from 'leaflet';
-import { STATUS_NAMES, de, isReopening, subName, zile, type Comment, type FollowResult, type SesizareDetail as Detail, type StatusChange, type VoteResult } from '@proiect/shared';
+import { STATUS_NAMES, de, isReopening, subName, zile, type Comment, type DuplicateCandidate, type FollowResult, type SesizareDetail as Detail, type StatusChange, type VoteResult } from '@proiect/shared';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { largeUrl, useApi } from '../api';
 import { authCall, loginHref, refreshSession, useSession } from '../auth';
@@ -130,6 +131,9 @@ function Gallery({ i, k, pick }: { i: Detail; k: number; pick: (k: number) => vo
   if (res) photos.push({ label: 'La rezolvare', src: changePhoto(i, res, 'large'), thumb: changePhoto(i, res, 'thumb'),
     alt: `Fotografia sesizării #${i.id} la rezolvare: ${i.title}`,
     caption: <>Fotografie de la rezolvare · <time dateTime={res.at}>{dayText(new Date(res.at))}</time>, de la operator</> });
+  // D-005: the photo of every sesizare merged into this one, marked "Din #N"
+  for (const m of i.merges) photos.push({ label: `Din #${m.id}`, src: largeUrl(m.id), thumb: `/api/sesizari/${m.id}/photo/thumb`,
+    alt: `Fotografia sesizării #${m.id}, unită cu #${i.id}: ${m.title}`, caption: <>Fotografie din #{m.id}, unită cu această sesizare · <time dateTime={m.at}>{dayText(new Date(m.at))}</time></> });
   const n = Math.min(k, photos.length - 1), p = photos[n]!;
   return (
     <section className="gallery" aria-label="Fotografii">
@@ -147,6 +151,9 @@ function Head({ i }: { i: Detail }) {
     <div className="head">
       <div className="idrow"><span className="card-id">#{i.id}</span><StatusBadge status={i.status} /></div>
       <h1 className="title">{i.title}</h1>
+      {i.status === 'fuzionata' && i.mergedInto && (
+        <div className="merged" role="note"><Icon id="i-fuzionata" size="lg" /><div><strong>Această sesizare a fost unită cu <Link href={`/issues/${i.mergedInto}`}>#{i.mergedInto}</Link></strong>
+          <span className="hint">Voturile, comentariile și urmăritorii ei se văd acolo. Nu mai apare pe hartă.</span></div></div>)}
       <p className="meta">{i.author
         ? <><Icon id="i-user" /><span>Raportată de <strong>{i.author}</strong>{i.viewer?.author ? ' (tu)' : ''} · <When i={i} /></span></>
         : <span><Icon id="i-user-off" /><span>Raportată anonim</span> · <When i={i} /></span>}</p>
@@ -170,13 +177,39 @@ function StatusPanel({ i, operator }: { i: Detail; operator: boolean }) {
   );
 }
 
-/** The operator panel of the mock (D-022): "Schimbă statusul" opens DS-011, which comes back here. "Posibile duplicate": Bucata 12 (Q-071). */
+/** The operator panel of the mock (D-022): "Schimbă statusul" opens DS-011, "Posibile duplicate" and "Anulează unirea" open DS-012 (Q-071);
+    both come back here. A fuzionată sesizare has no steps of its own (D-015): only the way back to its primary. */
 function TriagePanel({ i, role }: { i: Detail; role: 'Operator' | 'Admin' }) {
-  if (i.status === 'fuzionata') return null; // its status changes at the sesizare it was merged into (D-015)
+  const open = i.status === 'noua' || i.status === 'confirmata' || i.status === 'in-lucru';
   return (
     <section className="panel panel-op" aria-labelledby="op-h"><span className="tag"><Icon id="i-triage" />{role}</span><h2 className="sec" id="op-h">Triaj</h2>
-      <Link className="btn btn-primary btn-block" href={`/issues/${i.id}/status`}><Icon id="i-refresh" />Schimbă statusul</Link></section>
+      {i.status === 'fuzionata'
+        ? <><p className="hint">Statusul se schimbă la sesizarea principală{i.mergedInto ? ` (#${i.mergedInto})` : ''}.</p>
+            <Link className="btn btn-secondary btn-block" href={`/issues/${i.id}/unmerge`}><Icon id="i-undo" />Anulează unirea</Link></>
+        : <Link className="btn btn-primary btn-block" href={`/issues/${i.id}/status`}><Icon id="i-refresh" />Schimbă statusul</Link>}
+      {open && <Duplicates i={i} />}
+      {i.merges.length > 0 && (
+        <div className="dups"><h3 className="sub">Sesizări unite aici</h3>
+          <ul className="dup-list">{i.merges.map(m => (
+            <li key={m.id} className="dup"><div className="dup-main"><Link href={`/issues/${m.id}`}><span className="card-id">#{m.id}</span> {m.title}</Link>
+              <span className="hint">unită pe <time dateTime={m.at}>{dayText(new Date(m.at))}</time></span></div>
+              <Link className="btn btn-ghost btn-sm" href={`/issues/${m.id}/unmerge`} aria-label={`Anulează unirea cu #${m.id}`}><Icon id="i-undo" />Anulează unirea</Link></li>))}</ul></div>)}
+    </section>
   );
+}
+
+/** "Posibile duplicate": the same category, under 50 m, open, in the last 30 days (D-005, D-030); each opens DS-012 with the pair. */
+function Duplicates({ i }: { i: Detail }) {
+  const { load, retry } = useApi<{ items: DuplicateCandidate[] }>(`/api/sesizari/${i.id}/duplicates`);
+  let body: ReactNode;
+  if (load.status === 'loading') body = <span className="sk w-70" />;
+  else if (load.status !== 'ok') body = <p className="hint">Nu am putut căuta duplicate. <button type="button" className="btn btn-ghost btn-sm" onClick={retry}><Icon id="i-refresh" />Încearcă din nou</button></p>;
+  else if (!load.data.items.length) body = <p className="hint">Nicio sesizare din aceeași categorie la mai puțin de 50 m, din ultimele 30 de zile.</p>;
+  else body = <ul className="dup-list">{load.data.items.map(d => (
+    <li key={d.id} className="dup"><div className="dup-main"><Link href={`/issues/${d.id}`}><span className="card-id">#{d.id}</span> {d.title}</Link>
+      <span className="hint">{d.street} · la {d.distance} m · {STATUS_NAMES[d.status]}</span></div>
+      <Link className="btn btn-secondary btn-sm" href={`/issues/${i.id}/merge?cu=${d.id}`} aria-label={`Unește #${i.id} cu #${d.id}`}><Icon id="i-fuzionata" />Unește</Link></li>))}</ul>;
+  return <div className="dups"><h3 className="sub">Posibile duplicate</h3>{body}</div>;
 }
 
 const NotSaved = () => (
@@ -314,7 +347,7 @@ function Comments({ e }: { e: Engaged }) {
       {i.comments.length
         ? <ol className="comments">{i.comments.map(c => (
             <li key={c.id} className="comment"><span className="avatar" aria-hidden="true"><Icon id={c.byOperator ? 'i-triage' : 'i-user'} /></span><div>
-              <div className="comment-head"><strong>{c.author}</strong><span className="hint"><time dateTime={c.createdAt}>{dayText(new Date(c.createdAt))}</time></span></div>
+              <div className="comment-head"><strong>{c.author}</strong>{c.from && <span className="role-tag">din #{c.from}</span>}<span className="hint"><time dateTime={c.createdAt}>{dayText(new Date(c.createdAt))}</time></span></div>
               <p>{c.text}</p></div></li>))}</ol>
         : <div className="msg msg-empty"><span className="ico"><Icon id="i-comment" size="lg" /></span><div className="msg-title">Niciun comentariu încă</div>
             <p className="muted">{canWrite ? 'Aici apar comentariile vecinilor și ale operatorului. Scrie primul comentariu.' : 'Aici apar comentariile vecinilor și ale operatorului.'}</p></div>}
@@ -364,6 +397,7 @@ function Timeline({ i, operator, showPhoto }: { i: Detail; operator: boolean; sh
         {i.history.map(c => {
           const reopen = isReopening(c.from);
           const at = new Date(c.at);
+          if (c.merge) return <MergeStep key={c.id} i={i} c={c} />;
           return (
             <li key={c.id}><span className={`status-ico st-${c.to}`}><Icon id={reopen ? 'i-undo' : statusIcon(c.to)} /></span><div className="tl-body">
               <span className="tl-head"><span className="tl-title">{reopen ? 'Redeschisă' : STATUS_NAMES[c.to]}</span></span>
@@ -378,5 +412,20 @@ function Timeline({ i, operator, showPhoto }: { i: Detail; operator: boolean; sh
           );
         })}</ol>
     </section>
+  );
+}
+
+/** A merge or unmerge in the timeline (D-015): of this sesizare as the secondary, or of one merged into it as the primary. Both
+    timelines keep the merge and add "Unire anulată" (DS-002 mock). */
+function MergeStep({ i, c }: { i: Detail; c: StatusChange }) {
+  const m = c.merge!, undone = c.from === 'fuzionata', at = new Date(c.at);
+  const [title, line] = i.id === m.secondary
+    ? undone ? ['Unire anulată', `Nu mai e unită cu #${m.primary}; revine la „${STATUS_NAMES[c.to]}”.`] : [`Unită cu #${m.primary}`, `Statusul se schimbă la #${m.primary}.`]
+    : undone ? ['Unire anulată', `#${m.secondary} nu mai e unită cu această sesizare.`] : [`Unită cu #${m.secondary}`, `#${m.secondary} a fost unită cu această sesizare.`];
+  return (
+    <li><span className={`status-ico st-${undone ? c.to : 'fuzionata'}`}><Icon id={undone ? 'i-undo' : 'i-fuzionata'} /></span><div className="tl-body">
+      <span className="tl-head"><span className="tl-title">{title}</span></span>
+      <span className="hint">de Operator · <time dateTime={c.at}>{dayText(at)}, ora {timeText(at)}</time></span>
+      <span className="hint">{line}</span></div></li>
   );
 }

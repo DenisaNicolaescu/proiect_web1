@@ -24,6 +24,14 @@ export function statusParam(pathname: string): string | null {
   try { return decodeURIComponent(m[1]!); } catch { return ''; }
 }
 
+/** DS-012 (Bucata 12): /issues/:id/merge?cu=N (merge; :id is one of the pair) or /issues/:id/unmerge (:id is the secondary), id decoded as
+    issueParam's; null for any other path. */
+export function mergeParam(pathname: string): { id: string; kind: 'merge' | 'unmerge' } | null {
+  const m = /^\/issues\/([^/]+)\/(merge|unmerge)\/?$/.exec(pathname);
+  if (!m) return null;
+  try { return { id: decodeURIComponent(m[1]!), kind: m[2] as 'merge' | 'unmerge' }; } catch { return { id: '', kind: m[2] as 'merge' | 'unmerge' }; }
+}
+
 /** Goes to `href` in the app. `state.back` is where "Înapoi la hartă" leads (the map with its filters); `state.toast` is a short
     message the next view shows once (Bucata 8: "Bine ai revenit", "Ai ieșit din cont."); replace keeps no history entry. */
 export function navigate(href: string, { replace = false, back, toast }: { replace?: boolean; back?: string; toast?: ToastMessage } = {}) {

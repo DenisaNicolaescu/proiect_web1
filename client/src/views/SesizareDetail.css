@@ -115,4 +115,17 @@
     .tl-photo { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); line-height: var(--lh-sm); }
     /* not in the mock (drawn at 375 px): at 320 px "Vezi poza de la rezolvare" goes on two lines instead of being cut, as .btn-block */
     .tl-photo .btn { white-space: normal; text-align: left; min-width: 0; }
+
+    /* Bucata 12: the merged banner, "din #N", and the lists of the Triaj panel (DS-012, from the DS-002 mock) */
+    .merged { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border-radius: var(--radius-lg);
+      background: var(--color-status-fuzionata-bg); border: 1px solid var(--color-status-fuzionata); font-size: var(--text-sm); line-height: var(--lh-sm); }
+    .merged > .i { color: var(--color-status-fuzionata); }
+    .merged > div { display: grid; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+    .role-tag { display: inline-flex; align-items: center; padding: 0 var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-xs);
+      line-height: var(--lh-xs); font-weight: 600; border: 1px solid var(--color-primary); color: var(--color-primary); background: var(--color-surface); }
+    .dups { display: grid; gap: var(--space-2); }
+    .dup-list { list-style: none; display: grid; gap: var(--space-2); }
+    .dup { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; justify-content: space-between; padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md); border: 1px solid var(--color-border); }
+    .dup-main { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--text-sm); line-height: var(--lh-sm); overflow-wrap: anywhere; }
 }

@@ -21,10 +21,11 @@ export function engagementRoutes(app: FastifyInstance, { db, now }: { db: pg.Poo
   const votes = hourlyLimit(now, 30, 10 * MIN), comments = hourlyLimit(now, 10, 10 * MIN);
 
   /** The sesizare, if it exists and is not fuzionată; otherwise the reply already sent. */
+  const mergedMessage = 'Sesizarea a fost unită cu alta: votează, comentează și urmărește acolo.';
   const open = async (id: number, reply: FastifyReply) => {
     const s = await q.sesizareState(db, id);
     if (!s) { await reply.callNotFound(); return null; }
-    if (s.status === 'fuzionata') { await fail(reply, 409, 'merged', 'Sesizarea a fost unită cu alta: votează, comentează și urmărește acolo.'); return null; }
+    if (s.status === 'fuzionata') { await fail(reply, 409, 'merged', mergedMessage); return null; }
     return s;
   };
 
@@ -41,7 +42,10 @@ export function engagementRoutes(app: FastifyInstance, { db, now }: { db: pg.Poo
     const giveBack = votes.reserve(limitKeys(user, req));
     if (!giveBack) return fail(reply, 429, 'too_many_requests', 'Ai votat sau ți-ai retras votul de prea multe ori în ultimele minute. Încearcă din nou peste câteva minute.');
     // A request sent at the same moment may have made the change first: then this one changed nothing and gives its place back
-    if (!(await q.setRow(db, 'votes', id, user.id, on, now()))) giveBack();
+    // The write checks the status again under the lock of the sesizare: a merge may have come in between (Q-067)
+    const w = await q.ifOpen(db, id, c => q.setRow(c, 'votes', id, user.id, on, now()));
+    if (!w || w.merged) { giveBack(); if (!w) return reply.callNotFound(); return fail(reply, 409, 'merged', mergedMessage); }
+    if (!w.value) giveBack();
     return answer();
   };
   app.put<{ Params: { id: number } }>('/api/sesizari/:id/vote', { schema: PARAMS }, vote(true));
@@ -53,7 +57,9 @@ export function engagementRoutes(app: FastifyInstance, { db, now }: { db: pg.Poo
       notConfirmed: 'Verifică-ți emailul ca să poți urmări sesizări.', notCitizen: 'Operatorii și adminii urmăresc sesizările din coada de triaj.' });
     if (!user) return reply;
     if (!(await open(req.params.id, reply))) return reply;
-    await q.setRow(db, 'follows', req.params.id, user.id, on, now());
+    const w = await q.ifOpen(db, req.params.id, c => q.setRow(c, 'follows', req.params.id, user.id, on, now()));
+    if (!w) return reply.callNotFound();
+    if (w.merged) return fail(reply, 409, 'merged', mergedMessage);
     const result: FollowResult = { following: on };
     return result;
   };
@@ -82,9 +88,11 @@ export function engagementRoutes(app: FastifyInstance, { db, now }: { db: pg.Poo
       // PostgreSQL cannot store a NUL character in text: refused here, not a 500 from the insert (review of PR #11)
       if (text.includes('\0')) return fail(reply, 400, 'invalid_text', 'Comentariul conține un caracter nepermis.');
       if (!(await open(req.params.id, reply))) return reply;
-      const comment = await q.insertComment(db, { sesizareId: req.params.id, userId: user.id, byOperator: user.role !== 'cetatean', text }, now());
+      const w = await q.ifOpen(db, req.params.id, c => q.insertComment(c, { sesizareId: req.params.id, userId: user.id, byOperator: user.role !== 'cetatean', text }, now()));
+      if (!w) { await reply.callNotFound(); return reply; }
+      if (w.merged) return fail(reply, 409, 'merged', mergedMessage);
       accepted = true;
-      return reply.code(201).send(comment);
+      return reply.code(201).send(w.value);
     } finally {
       if (!accepted) giveBack();
     }

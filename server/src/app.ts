@@ -6,6 +6,7 @@ import type { Mail } from './accounts/mail.js';
 import { authRoutes } from './accounts/routes.js';
 import { engagementRoutes } from './engagement/routes.js';
 import { exportRoutes } from './export/routes.js';
+import { mergeRoutes } from './merge/routes.js';
 import { reportRoutes } from './reports/routes.js';
 import { sesizariRoutes } from './sesizari/routes.js';
 import { triageRoutes } from './triage/routes.js';
@@ -31,5 +32,6 @@ export function buildServer({ db, now = () => new Date(), logger = false, mail =
   reportRoutes(app, { db, now });
   engagementRoutes(app, { db, now });
   triageRoutes(app, { db, now });
+  mergeRoutes(app, { db, now });
   return app;
 }
