@@ -158,9 +158,7 @@ const Head = ({ list }: { list: AdminCategory[] }) => {
   return (
     <div className="head"><h1 className="title">Categorii și SLA</h1><AdminTabs current="DS-006" />
       <p className="hint">{plural(list.length, 'categorie', 'categorii')}, {sesizari(total)}. SLA-ul se pune pe categorie și îl moștenesc subcategoriile; se numără în zile lucrătoare (D-004).
-        Ordinea e după SLA, ca în filtrele de pe hartă.</p>
-      <div className="msg msg-note"><div className="msg-title"><Icon id="i-excl" />SLA-urile implicite sunt estimări</div>
-        <p>Le-am estimat pornind de la intervalul dat de Primărie („de la 1–3 zile lucrătoare la 6 luni – 1 an”). Primăria nu le-a validat încă.</p></div></div>
+        Ordinea e după SLA, ca în filtrele de pe hartă.</p></div>
   );
 };
 
