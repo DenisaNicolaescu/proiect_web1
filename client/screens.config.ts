@@ -304,6 +304,21 @@ export const screens: Screen[] = [
     { name: 'text lung', path: '/auth/reset-password',
       steps: [...request('maria-magdalena.constantinescu-dumitrescu@asociatia-proprietarilor-tineretului.ro'), { wait: 'text=Verifică-ți emailul' }] },
   ] },
+  // DS-009 (Bucata 14): the two tabs at /me/reports (?fila=urmarite); fixtures.ts: every field sesizare reported (and so followed), #13 anonymous, #1 merged into #13
+  { id: 'DS-009', states: [
+    { name: 'raportate', path: '/me/reports', session: 'cetatean', steps: [{ wait: '.row' }] },
+    { name: 'urmărite', path: '/me/reports?fila=urmarite', session: 'cetatean', steps: [{ wait: '.row' }] },
+    { name: 'schimbă fila', path: '/me/reports', session: 'cetatean', steps: [{ click: '#tab-urmarite' }, { wait: 'text=Raportată de tine' }] },
+    { name: 'gol', path: '/me/reports', session: 'cetatean', api: 'gol' },
+    { name: 'gol, urmărite', path: '/me/reports?fila=urmarite', session: 'cetatean', api: 'gol' },
+    { name: 'încărcare', path: '/me/reports', session: 'cetatean', api: 'incarcare' },
+    { name: 'eroare', path: '/me/reports', session: 'cetatean', api: 'eroare' },
+    { name: 'text lung', path: '/me/reports', session: 'cetatean', api: 'lung', steps: [{ wait: '.row' }] },
+    { name: 'cont neconfirmat', path: '/me/reports', session: 'neconfirmat' },
+    { name: 'email retrimis', path: '/me/reports', session: 'neconfirmat', steps: [{ click: 'text=Retrimite emailul' }, { wait: '.msg-success' }] },
+    { name: 'operator', path: '/me/reports', session: 'operator' },
+    { name: 'vizitator', path: '/me/reports' },
+  ] },
   // DS-010 (Bucata 14): the profile at /me/profile and the page of the unsubscribe link (the token of fixtures.ts: bun, oprit, eroare, incarcare)
   { id: 'DS-010', states: [
     { name: 'profil', path: '/me/profile', session: 'cetatean' },

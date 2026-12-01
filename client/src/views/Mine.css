@@ -1,0 +1,33 @@
+/* DS-009 only, from the <style> of docs/design/mocks/DS-009.html (.is-phone / .is-desktop stand for the mock's frame sizes).
+   Scoped to the view's root (.ds-009). Tokens and the shared parts (badges, messages, tabs, skeleton) are in components.css. */
+.ds-009 {
+    .mine { display: grid; gap: var(--space-4); padding: var(--space-4); align-content: start; }
+    &.is-desktop .mine { width: calc(var(--space-8) * 25); margin: 0 auto; padding: var(--space-8) 0; }
+    .mine-h { font-size: var(--text-xl); line-height: var(--lh-xl); font-weight: 700; }
+    .tab-count { font-variant-numeric: var(--font-numeric); font-weight: 500; }
+    .list { list-style: none; display: grid; gap: var(--space-3); padding: 0; margin: 0; }
+    /* A row opens DS-002: the title is the link and stretches over the whole card; the merge link sits above it */
+    .row { position: relative; display: flex; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg);
+      background: var(--color-surface); border: 1px solid var(--color-border); box-shadow: var(--shadow-sm); }
+    .row:hover { box-shadow: var(--shadow-md); border-color: var(--color-border-input); }
+    .row:has(.row-link:focus-visible) { outline: calc(var(--space-1) / 2) solid var(--color-focus); outline-offset: calc(var(--space-1) / 2); }
+    .row-body { flex: 1; min-width: 0; display: grid; gap: var(--space-1); align-content: start; justify-items: start; }
+    .row-top { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+    .row-title { font-size: var(--text-base); line-height: var(--lh-base); font-weight: 600; overflow-wrap: anywhere; }
+    .row-link { color: var(--color-text); text-decoration: none; }
+    .row-link:focus-visible { outline: none; }
+    .row-link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-lg); }
+    .row-link:hover { text-decoration: underline; }
+    .row-meta { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); align-items: center; }
+    .tag { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); line-height: var(--lh-xs); font-weight: 600;
+      color: var(--color-text-muted); border: 1px solid var(--color-border-input); border-radius: var(--radius-sm); padding: 0 var(--space-2);
+      min-height: calc(var(--lh-xs) + var(--space-2)); }
+    .tag .i { width: var(--space-3); height: var(--space-3); }
+    .merged-into { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--size-touch);
+      font-size: var(--text-sm); line-height: var(--lh-sm); font-weight: 500; }
+    .merged-into .i { color: var(--color-status-fuzionata); }
+    .chev { align-self: center; color: var(--color-text-muted); }
+    .msg .btns { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .redirect { display: grid; gap: var(--space-3); justify-items: start; }
+    .sk.w-30 { width: 30%; } .sk.w-60 { width: 60%; } .sk.w-90 { width: 90%; }
+}

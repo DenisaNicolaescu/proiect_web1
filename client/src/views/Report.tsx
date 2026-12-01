@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type M
 import { thumbUrl, useApi } from '../api';
 import { authCall, loginHref, refreshSession, useSession } from '../auth';
 import { AppBar } from '../components/AppBar';
+import { CitizenOnly } from '../components/CitizenOnly';
 import { Icon } from '../components/Icon';
 import { createMap } from '../components/map';
 import { StatusBadge, TermenBadge, statusIcon } from '../components/Status';
@@ -62,7 +63,7 @@ export function Report() {
   let content: ReactNode = null;
   if (session.status === 'loading') content = <div className="wrap"><Heading sub="" /></div>; // the one <h1> while the session is asked
   else if (!user) content = <VisitorView />;
-  else if (user.role !== 'cetatean') content = <CitizenOnly admin={user.role === 'admin'} />; // D-022: work accounts do not report
+  else if (user.role !== 'cetatean') content = <CitizenOnly title="Ca să raportezi, folosește contul tău de cetățean." admin={user.role === 'admin'} />; // D-022: work accounts do not report
   else content = <ReportFormView desktop={desktop} locked={!user.confirmed} onSent={setSentId} />;
 
   return (
@@ -90,15 +91,6 @@ function VisitorView() {
         <div className="btns"><Link className="btn btn-primary" href={loginHref('DS-003')}><Icon id="i-login" />Intră în cont ca să raportezi</Link>
           <Link className="btn btn-ghost" href="/">Înapoi la hartă</Link></div></div>
     </div>
-  );
-}
-
-function CitizenOnly({ admin }: { admin: boolean }) {
-  return (
-    <div className="noaccess"><div className="msg msg-empty" role="status"><span className="ico"><Icon id="i-user" size="lg" /></span>
-      <h1 className="msg-title">Ca să raportezi, folosește contul tău de cetățean.</h1>
-      <p className="muted">Contul de {admin ? 'admin' : 'operator'} e pentru triaj{admin ? ' și administrare' : ''}. Pentru raportare, vot și urmărire folosești un cont separat de cetățean, pe altă adresă de email.</p>
-      <div className="btns"><Link className="btn btn-primary" href="/"><Icon id="i-map" />Mergi la hartă</Link></div></div></div>
   );
 }
 

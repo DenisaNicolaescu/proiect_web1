@@ -1,6 +1,6 @@
 // The views built so far, by route (registry.yaml): DS-001 at /, DS-002 at /issues/:id, DS-007 at /auth/login and
 // /auth/register, DS-008 at /auth/reset-password, DS-003 at /report (Bucata 9b), DS-004 at /operator/triage and DS-011 at
-// /issues/:id/status (Bucata 11b, Q-073), DS-012 at /issues/:id/merge and /issues/:id/unmerge (Bucata 12), DS-005 at /statistics (Bucata 16), DS-006 at /admin/categories and DS-013 at /admin/users (Bucata 15), DS-010 at /me/profile and /unsubscribe (Bucata 14). Each later build part adds its own.
+// /issues/:id/status (Bucata 11b, Q-073), DS-012 at /issues/:id/merge and /issues/:id/unmerge (Bucata 12), DS-005 at /statistics (Bucata 16), DS-006 at /admin/categories and DS-013 at /admin/users (Bucata 15), DS-009 at /me/reports and DS-010 at /me/profile and /unsubscribe (Bucata 14). Each later build part adds its own.
 import { lazy, Suspense, useEffect } from 'react';
 import { IconSprite } from './components/Icon';
 import { issueParam, mergeParam, navigate, statusParam, useLocation, withoutParam } from './router';
@@ -14,6 +14,7 @@ const AdminCategories = lazy(() => import('./views/AdminCategories').then(m => (
 const AdminUsers = lazy(() => import('./views/AdminUsers').then(m => ({ default: m.AdminUsers })));
 const MergeDialog = lazy(() => import('./views/MergeDialog').then(m => ({ default: m.MergeDialog })));
 const PasswordReset = lazy(() => import('./views/PasswordReset').then(m => ({ default: m.PasswordReset })));
+const Mine = lazy(() => import('./views/Mine').then(m => ({ default: m.Mine })));
 const Profile = lazy(() => import('./views/Profile').then(m => ({ default: m.Profile })));
 const Statistics = lazy(() => import('./views/Statistics').then(m => ({ default: m.Statistics })));
 const StatusChange = lazy(() => import('./views/StatusChange').then(m => ({ default: m.StatusChange })));
@@ -27,6 +28,7 @@ const TRIAGE = /^\/operator\/triage\/?$/;
 const STATISTICS = /^\/statistics\/?$/;
 const ADMIN_CATEGORIES = /^\/admin\/categories\/?$/;
 const ADMIN_USERS = /^\/admin\/users\/?$/;
+const MINE = /^\/me\/reports\/?$/;
 const PROFILE = /^\/me\/profile\/?$/;
 const UNSUBSCRIBE = /^\/unsubscribe\/?$/;
 
@@ -37,8 +39,8 @@ export function App() {
   const merge = mergeParam(pathname);
   const auth = AUTH.test(pathname), reset = RESET.test(pathname), report = REPORT.test(pathname), triage = TRIAGE.test(pathname), statistics = STATISTICS.test(pathname);
   const adminCategories = ADMIN_CATEGORIES.test(pathname), adminUsers = ADMIN_USERS.test(pathname);
-  const profile = PROFILE.test(pathname), unsubscribe = UNSUBSCRIBE.test(pathname);
-  const known = pathname === '/' || issue !== null || status !== null || merge !== null || auth || reset || report || triage || statistics || adminCategories || adminUsers || profile || unsubscribe;
+  const mine = MINE.test(pathname), profile = PROFILE.test(pathname), unsubscribe = UNSUBSCRIBE.test(pathname);
+  const known = pathname === '/' || issue !== null || status !== null || merge !== null || auth || reset || report || triage || statistics || adminCategories || adminUsers || mine || profile || unsubscribe;
   // A path no view has goes to the map (Q-054 asks what it should show)
   useEffect(() => { if (!known) navigate('/', { replace: true }); }, [known]);
   return (
@@ -53,6 +55,7 @@ export function App() {
         : statistics ? <Statistics />
         : adminCategories ? <AdminCategories />
         : adminUsers ? <AdminUsers />
+        : mine ? <Mine search={search} />
         : profile ? <Profile />
         : unsubscribe ? <Unsubscribe search={search} />
         : auth ? <Auth pathname={pathname} search={search} />

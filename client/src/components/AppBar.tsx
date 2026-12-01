@@ -9,7 +9,7 @@ import { SIGNED_OUT, authCall, loginHref, setUser, useSession } from '../auth';
 import { Link, navigate } from '../router';
 import { Icon } from './Icon';
 
-type Current = 'DS-001' | 'DS-002' | 'DS-003' | 'DS-004' | 'DS-005' | 'DS-006' | 'DS-007' | 'DS-008' | 'DS-010' | 'DS-013';
+type Current = 'DS-001' | 'DS-002' | 'DS-003' | 'DS-004' | 'DS-005' | 'DS-006' | 'DS-007' | 'DS-008' | 'DS-009' | 'DS-010' | 'DS-013';
 
 /** `current`: the view, for aria-current and for where sign-in goes back to; `id`: the sesizare of DS-002. */
 export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; brandH1: boolean; current?: Current; id?: number }) {
@@ -29,6 +29,8 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
     setUser(null);
     navigate('/', { toast: SIGNED_OUT });
   };
+  const citizen = user?.role === 'cetatean'; // D-022
+  const mineItem = <Link key="mine" href="/me/reports" aria-current={cur('DS-009')}><Icon id="i-bookmark" />Sesizările mele</Link>;
   const accountItem = <Link key="me" href="/me/profile" aria-current={cur('DS-010')}><Icon id="i-user" />Contul meu</Link>;
   const signOutItem = <a key="out" className="menu-out" href="/" onClick={signOut}><Icon id="i-login" />Ieși din cont</a>;
 
@@ -44,7 +46,7 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
 
   if (!desktop) {
     // Phone: one menu (a native <details>, PATTERN-005), from the moment the session is known: Hartă, then the account's items
-    const items = user ? [accountItem, signOutItem]
+    const items = user ? [...(citizen ? [mineItem] : []), accountItem, signOutItem]
       : user === null && !onAuth && current ? [<Link key="in" href={loginHref(current, id)}><Icon id="i-login" />Intră în cont</Link>] : [];
     return (
       <header className="appbar">{brand}
@@ -74,6 +76,7 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
         <Link href="/" aria-current={cur('DS-001')}><Icon id="i-map" />Hartă</Link>
         <Link href="/statistics" aria-current={cur('DS-005')}><Icon id="i-chart" />Statistici</Link>
         {staff && <Link href="/operator/triage" aria-current={cur('DS-004')}><Icon id="i-triage" />Triere</Link>}
+        {citizen && mineItem}
         {admin && <Link href="/admin/categories" aria-current={curAdmin}><Icon id="i-settings" />Administrare</Link>}
       </nav>
       <div className="actions">

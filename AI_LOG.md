@@ -1218,3 +1218,22 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - Q-082 adăugată (`investigating`); Q-054 și Q-044 primesc note; `BUILD-PLAN.md` rândul 17, `ARCHITECTURE.md`, `docs/sustinere.md`. Nicio decizie sau pattern aprobat schimbat; niciun pattern nou.
   - Propunere pentru proprietar (nu aplicată): o decizie despre `TRUST_PROXY` ca adresă, nu număr, când Q-082 e confirmată.
   - Observații: lista de vederi din `web.ts` repetă rutele din `App.tsx` (trebuie ținute la zi împreună); limitatorul poate uita o cheie veche sub un val de chei noi (alegerea (6)); nu am încercat un deploy real, deci `HOST=0.0.0.0`, cookie-ul `Secure` și `trustProxy` în spatele unui proxy adevărat nu sunt verificate decât în teste.
+
+
+## Sesiunea 39 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Un branch nou `feat/sesizarile-mele` și Bucata 14, partea rămasă: pagina „Sesizările mele” (DS-009), după documentație și mock, cu ruta și linkul în `AppBar.tsx`, endpointul de server, stilurile și testele Vitest; toate testele la final, apoi un Pull Request
+
+- **Ce am primit (What I received):**  
+  - `GET /api/me/sesizari` (`server/src/sesizari/`): `reported` și `following`, cele mai noi întâi (Q-032), cu `anonymous` și `mergedInto`; doar pentru un Cetățean confirmat (401, 403 `not_confirmed`, 403 `not_citizen`).
+  - `client/src/views/Mine.tsx` + `Mine.css` la `/me/reports` (`?fila=urmarite`), `client/src/mine.ts`, `CitizenOnly` scos din `Report.tsx` într-o componentă comună, „Sesizările mele” în ambele meniuri ale antetului pentru cetățean, `?din=DS-009` în `returnTo`.
+  - Teste: `server/test/mine.test.ts` (6, pe PostGIS), `client/test/mine.test.ts` (6), 2 în `scripts/fixtures.test.ts`; DS-009 în `screens.config.ts` și `fixtures.ts`.
+  - Alegerile făcute fără întrebări: Q-083 (`investigating`, de confirmat). Nicio decizie sau pattern aprobat schimbat; nicio aserțiune existentă schimbată.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Verificări: `npm run typecheck` fără erori; `npm test` complet verde (server 431, client 80, scripts 39, shared 65); `ledger-lint.py` trece (avertisment vechi despre `PATTERNS.md`).
+  - Un test al meu a picat o dată: așteptam 5 zile lucrătoare până la 2 decembrie, dar 1 decembrie e sărbătoare (D-024), deci 4; am corectat așteptarea din testul meu, nu codul.
+  - **Revizia PR #22 (trei revizori, doar raport):** două probleme de corectitudine reparate, cu teste scrise întâi (au picat pentru motivul corect): (1) „Urmărite” marca drept „Raportată de tine” și „Raportată anonim” sesizări ale altor conturi; acum `mine` vine de la server, iar `anonymous` e fals când nu e `mine` (`rowTags` în `client/src/mine.ts`); (2) `/me/reports` lipsea din `VIEWS` (`server/src/web.ts`) și primea 404; plus `aria-controls` doar când panoul există. Indexurile pe `sesizari.author_id` și `follows.user_id` și paginarea rămân pentru un task separat.
+  - Verificări: `npm run typecheck` fără erori; `npm test` verde (server 433, client 82, scripts 39, shared 65). Capturile nu s-au schimbat (în fixture-uri toate rândurile sunt `mine`), deci nu le-am rulat din nou.
