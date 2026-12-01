@@ -18,14 +18,20 @@ export function checkEmail(email: string): void {
   if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new AccountError('email', 'Scrie o adresă de email validă.');
 }
 
-/** Checks the account and inserts it; returns its id. Throws a message for the person, never the password. */
-export async function createAccount(client: pg.ClientBase | pg.Pool, account: NewAccount): Promise<number> {
-  const email = normalEmail(account.email);
-  const name = account.name.trim();
-  checkEmail(email);
+/** The trimmed name, or an AccountError (D-028, D-043 (b)): registration, the seed and the profile of DS-010 use it. */
+export function checkName(raw: string): string {
+  const name = raw.trim();
   if (!name) throw new AccountError('name', 'Scrie numele contului.');
   if (!nameValid(name)) throw new AccountError('name', `Numele trebuie să aibă între ${NAME_MIN} și ${NAME_MAX} de caractere.`);
   if (nameReserved(name)) throw new AccountError('name', NAME_RESERVED);
+  return name;
+}
+
+/** Checks the account and inserts it; returns its id. Throws a message for the person, never the password. */
+export async function createAccount(client: pg.ClientBase | pg.Pool, account: NewAccount): Promise<number> {
+  const email = normalEmail(account.email);
+  const name = checkName(account.name);
+  checkEmail(email);
   checkPassword(account.password);
   try {
     const { rows: [row] } = await client.query<{ id: number }>(

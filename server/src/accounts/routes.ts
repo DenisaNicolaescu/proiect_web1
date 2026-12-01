@@ -6,10 +6,11 @@ import { randomBytes } from 'node:crypto';
 import type { AuthErrorCode } from '@proiect/shared';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type pg from 'pg';
-import { AccountError, checkEmail, createAccount, isUniqueViolation, normalEmail } from './accounts.js';
+import { AccountError, checkEmail, checkName, createAccount, isUniqueViolation, normalEmail } from './accounts.js';
 import { hourlyLimit, signInLimit } from './limits.js';
 import { confirmationEmail, resetEmail, type Mail } from './mail.js';
 import { checkPassword, hashPassword, PasswordError, verifyPassword } from './password.js';
+import { writer } from './guards.js';
 import * as q from './queries.js';
 
 const MIN = 60_000, HOUR = 60 * MIN;
@@ -158,6 +159,42 @@ export function authRoutes(app: FastifyInstance, { db, now, mail, appUrl }: { db
     }
     await mail(confirmationEmail({ to: email, name: user.name, link: confirmLink(token) }));
     return { user: await q.userById(db, user.id) };
+  });
+
+  // DS-010 (Bucata 14). The name: any signed-in account (D-028, D-043 (b): the checks of registration).
+  app.post<{ Body: { name: string } }>('/api/auth/profile', { schema: body({ name: { type: 'string', maxLength: 200 } }) }, async (req, reply) => {
+    const user = await current(req);
+    if (!user) return fail(reply, 401, 'not_signed_in', 'Intră în cont.');
+    try { await q.setName(db, user.id, checkName(req.body.name)); } catch (err) { return accountFail(reply, err); }
+    return { user: await q.userById(db, user.id) };
+  });
+
+  // The switch for notification emails (D-019, D-022): only a confirmed Cetățean has one; the follows stay when it is off.
+  app.get('/api/auth/profile', async (req, reply) => {
+    const user = await current(req);
+    if (!user) return fail(reply, 401, 'not_signed_in', 'Intră în cont.');
+    return { notify: await q.getNotify(db, user.id) };
+  });
+  app.post<{ Body: { notify: boolean } }>('/api/auth/notify', { schema: body({ notify: { type: 'boolean' } }) }, async (req, reply) => {
+    const user = await writer(db, req, reply, now(), { notSignedIn: 'Intră în cont.', notConfirmed: 'Confirmă-ți emailul întâi.', notCitizen: 'Doar un cont de cetățean urmărește sesizări.' });
+    if (!user) return reply;
+    return { notify: await q.setNotify(db, user.id, req.body.notify) };
+  });
+
+  // Q-035: a wrong current password counts toward the sign-in limit of D-016 (the same keys), and a blocked key stops this too.
+  // D-029: the other sessions end, this one stays.
+  app.post<{ Body: { current: string; password: string } }>('/api/auth/password', { schema: body({ current: PASSWORD, password: PASSWORD }) }, async (req, reply) => {
+    const user = await current(req);
+    if (!user) return fail(reply, 401, 'not_signed_in', 'Intră în cont.');
+    const keys = [`email:${user.email}`, `ip:${req.ip}`];
+    if (signIn.blocked(keys)) return fail(reply, 429, 'too_many_attempts', 'Prea multe încercări. Încearcă din nou peste 10 minute.');
+    if (!await verifyPassword(req.body.current, await q.passwordHashOf(db, user.id))) {
+      signIn.fail(keys);
+      return fail(reply, 401, 'wrong_credentials', 'Parola actuală nu e corectă.');
+    }
+    try { checkPassword(req.body.password); } catch (err) { return accountFail(reply, err); }
+    await q.changePassword(db, user.id, await hashPassword(req.body.password), readCookie(req)!);
+    return reply.code(204).send();
   });
 
   // D-016: the same answer whether or not the address has an account; within 60 seconds of the last link nothing is sent.

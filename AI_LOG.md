@@ -1179,3 +1179,22 @@ Acest fișier documentează utilizarea asistenților AI în cadrul proiectului P
   - `npm run screens`: nerulat, pentru că nicio vedere din client nu s-a schimbat (DS-014 e un email); `docs/design/registry.yaml` spune asta.
   - Q-080 adăugată (`investigating`); PATTERN-022 (candidate); `BUILD-PLAN.md` rândul 13, `ARCHITECTURE.md`, `docs/sustinere.md` cu secțiunea despre job și dezabonare. Nicio decizie sau pattern aprobat schimbat.
   - Observații: emailul de test a fost verificat doar în teste și prin Mailpit ca mesaj cu ambele versiuni, nu deschis într-un client de email; `/me/reports` și `/me/profile` din linkuri sunt rutele din registry, construite în Bucata 14; clientul nu are încă pagina `/unsubscribe`, deci linkul din email duce acolo până la Bucata 14.
+
+## Sesiunea 37 — 1 decembrie 2026
+
+- **Data:** 2026-12-01
+- **Ce am cerut (What I asked):**  
+  Bucata 14 (setările de notificări și pagina de dezabonare, DS-010): `/plan` apoi imediat `/build`, fără oprire și fără întrebări blocante (recomandările mele devin decizii aprobate, notate aici), pe o singură ramură nouă din `main` (`feat/profile-notifications`), teste întâi, rulate doar testele noi, capturi o singură rulare, commit, push și PR spre `main`, fără merge, fără schimbarea aserțiunilor existente.
+
+- **Ce am primit (What I received):**  
+  - **Plan (M, un singur builder):** `POST /api/auth/profile`, `GET /api/auth/profile`, `POST /api/auth/notify`, `POST /api/auth/password` în `server/src/accounts/routes.ts`; `Profile.tsx` (`/me/profile`) și `Unsubscribe.tsx` (`/unsubscribe?t=`) în client; „Contul meu” în antet.
+  - **Decizii aprobate pentru această bucată (alese fără oprire, de confirmat în Q-081):** (1) doar DS-010; DS-009 rămâne pentru o bucată următoare; (2) tot DS-010, nu doar comutatorul; (3) patru endpointuri sub `/api/auth`, `SessionUser` nu se schimbă (altfel ar fi trebuit schimbate aserțiuni existente); (4) parola actuală greșită folosește cheile limitatorului de intrare (Q-035), iar celelalte sesiuni se închid, a curentei rămâne (D-029); (5) pagina de dezabonare verifică tokenul la încărcare, deschiderea nu schimbă nimic; (6) „Schimbă adresa” duce la `/auth/login?din=DS-010`; (7) „Contul meu” în ambele meniuri; (8) scheletul de încărcare e construit, dar nu e capturat.
+  - Teste scrise înaintea codului, care au picat pentru motivul corect (rutele și modulul lipseau): `server/test/profile.test.ts` (12, pe PostGIS), `client/test/profile.test.ts` (4), 2 în `scripts/fixtures.test.ts`.
+  - Nu am schimbat nicio aserțiune existentă.
+
+- **Ce am făcut cu răspunsul (What I did with the response):**  
+  - Verificări: testele noi `profile.test.ts` (server) și `auth.test.ts` (rulat fiindcă am atins `accounts.ts` și `routes.ts`) trec, 60 de teste; testele noi din client și `fixtures.test.ts` trec; `npm run typecheck` fără erori; `ledger-lint.py` trece (avertisment vechi: `PATTERNS.md` are peste 200 de linii). `npm test` complet nerulat, la cererea ta.
+  - Q-081 adăugată (`investigating`); `BUILD-PLAN.md` rândul 14, `registry.yaml`, `ARCHITECTURE.md`, `docs/sustinere.md`. Nicio decizie sau pattern aprobat schimbat.
+  - `npm run screens`: o singură rulare, ieșire 0 (fiecare stare cu un singur `<h1>`); am privit `DS-010.light.desktop` și `DS-010.dark.telefon`, care urmează mock-ul. Am dat înapoi `DS-012.dark.telefon.png` și `DS-012.light.desktop.png`, schimbate de rulare fără legătură cu bucata (a doua oară).
+  - Observații: scheletul de încărcare al profilului nu e capturat (fixtures nu pot întârzia `/api/auth/me`); DS-009 rămâne de construit; „Sesizările mele” rămâne ascuns în antet.
+

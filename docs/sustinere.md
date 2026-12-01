@@ -648,3 +648,23 @@ npm test -w client -- test/admin.test.ts
 npm run db:up
 npm test -w server -- test/notifications.test.ts test/mail.test.ts
 ```
+
+## „Cum oprești emailurile de notificare și cum îți schimbi parola?” (Bucata 14, D-018, D-019, D-029, Q-035)
+
+1. `/me/profile` (DS-010) are numele, emailul (o adresă confirmată nu se mai schimbă, D-018), parola, comutatorul pentru emailuri și „Ieși din cont”. Un operator sau un admin nu are comutator: nu urmărește sesizări (D-022).
+2. Comutatorul se salvează pe loc (`POST /api/auth/notify`); oprește doar emailurile, urmăririle rămân. Un cont neconfirmat îl vede blocat, un operator primește 403.
+3. Parola actuală greșită intră în aceeași limită ca intrarea în cont: 5 încercări în 10 minute opresc și schimbarea, și intrarea, pentru 10 minute (Q-035). Parola nouă încheie celelalte sesiuni și o păstrează pe cea curentă (D-029).
+4. Linkul din email (`/unsubscribe?t=…`) nu cere cont și nu schimbă nimic la deschidere: un buton oprește emailurile, apoi „Repornește emailurile”. Doar un token care nu există dă „Linkul nu e valid”.
+
+| Ce dovedește | Testul |
+|---|---|
+| Comutatorul, numele, schimbarea parolei și limita, dezabonarea fără cont | `server/test/profile.test.ts` |
+| Token-ul din link, mesajele comutatorului, întoarcerea la profil după intrarea în cont | `client/test/profile.test.ts` |
+| Răspunsurile din capturi pentru profil și dezabonare | `scripts/fixtures.test.ts` |
+
+```bash
+npm run db:up
+npm test -w server -- test/profile.test.ts
+npm test -w client -- test/profile.test.ts
+```
+

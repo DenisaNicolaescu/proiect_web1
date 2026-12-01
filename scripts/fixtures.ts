@@ -91,8 +91,35 @@ function authAnswer(path: string, { method, body, session }: ApiRequest): Answer
   if (path === '/api/auth/reset') return password === '12345678' ? refuse(400, 'password_common') : { status: 204 };
   if (path === '/api/auth/email' && email.startsWith('curand@')) return refuse(429, 'too_soon', 'Poți trimite un link nou peste 60 de secunde.');
   if (path === '/api/auth/email') return { status: 200, json: { user: { ...ANA, email, confirmed: false } } };
+  // Bucata 14 (DS-010): the profile follows what a state types: a name "eroare" fails and an empty one is refused; the current password
+  // "gresita" is wrong, "blocat" is the limit of Q-035, "incarcare" never answers; "12345678" is a very common new one
+  if (path === '/api/auth/profile' && method === 'GET') return { status: 200, json: { notify: true } };
+  if (path === '/api/auth/profile') {
+    const name = String(body.name ?? '').trim();
+    if (name === 'eroare') return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+    return name ? { status: 200, json: { user: { ...ANA, name, confirmed: session !== 'neconfirmat' } } } : refuse(400, 'name', 'Scrie numele contului.');
+  }
+  if (path === '/api/auth/notify') return { status: 200, json: { notify: body.notify === true } };
+  if (path === '/api/auth/password') {
+    const current = String(body.current ?? '');
+    if (current.startsWith('incarcare')) return null;
+    if (current === 'gresita') return refuse(401, 'wrong_credentials', 'Parola actuală nu e corectă.');
+    if (current === 'blocat') return refuse(429, 'too_many_attempts', 'Prea multe încercări. Încearcă din nou peste 10 minute.');
+    if (current === 'eroare') return { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } };
+    return String(body.password ?? '') === '12345678' ? refuse(400, 'password_common') : { status: 204 };
+  }
   if (['/api/auth/reset/request', '/api/auth/confirm/resend', '/api/auth/logout'].includes(path)) return { status: 204 };
   return { status: 404, json: { statusCode: 404, error: 'Not Found' } };
+}
+
+// Bucata 14: the unsubscribe page of DS-010. The token of the link: "bun" is a person with the emails on, "oprit" one with them off,
+// "incarcare" never answers, "eroare" fails to save (the check still answers), anything else does not exist.
+function unsubscribeAnswer(path: string, { method, body }: ApiRequest): Answer | null {
+  const token = method === 'GET' ? decodeURIComponent(path.slice('/api/unsubscribe/'.length)) : String(body.token ?? '');
+  if (token.startsWith('incarcare')) return null;
+  if (!['bun', 'oprit', 'eroare'].includes(token)) return { status: 404, json: { statusCode: 404, code: 'invalid_link', message: 'Linkul nu e valid.' } };
+  if (method === 'GET') return { status: 200, json: { notify: token !== 'oprit' } };
+  return token === 'eroare' ? { status: 500, json: { statusCode: 500, error: 'Internal Server Error' } } : { status: 200, json: { notify: body.notify === true } };
 }
 
 // Bucata 9b: reporting on DS-003. The upload answers the preview of a field photo and, as the example GPS of the mock, its duplicate
@@ -427,6 +454,7 @@ export function apiAnswer(url: URL, mode: ApiMode, req: ApiRequest = { method: '
   if (path === '/api/uploads' || path === '/api/sesizari/duplicate' || (path === '/api/sesizari' && req.method === 'POST')) return reportAnswer(path, url, mode, req);
   // The session and the account forms do not follow the mode, so a view can load (or fail) while its header knows who is signed in
   if (path.startsWith('/api/auth/')) return authAnswer(path, req);
+  if (path === '/api/unsubscribe' || path.startsWith('/api/unsubscribe/')) return unsubscribeAnswer(path, req);
   const act = /^\/api\/sesizari\/(\d+)\/(vote|follow|comments)$/.exec(path);
   if (act && req.method !== 'GET') return engagementAnswer(Number(act[1]), act[2]!, req);
   if (/^\/api\/sesizari\/\d+\/(duplicates|merge-preview|unmerge-preview|merge|unmerge)$/.test(path) && (req.method === 'POST' || mode !== 'incarcare'))

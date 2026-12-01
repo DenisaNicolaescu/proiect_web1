@@ -1,6 +1,6 @@
 // The app header of the mocks (shared.js → appbar), for a Vizitator or a signed-in account (Bucata 8). Links to views not
-// built yet stay hidden until their build part (Q-050): "Sesizările mele" and "Contul meu"
-// (Bucata 14). So a signed-in account has "Hartă" and "Ieși din cont" (Q-036), and an Operator or Admin
+// built yet stay hidden until their build part (Q-050): "Sesizările mele" (DS-009,
+// Bucata 14 still to build). So a signed-in account has "Hartă", "Contul meu" (DS-010) and "Ieși din cont" (Q-036), and an Operator or Admin
 // also "Triere" (DS-004, Bucata 11b), and an Admin "Administrare" (DS-006, Bucata 15), marked on DS-013 too;
 // on a desktop a Cetățean also has "Raportează o problemă" (Bucata 9b; D-022: not a work account). While the session is being asked, the actions stay empty, so the header does not
 // show "Intră în cont" to someone already signed in.
@@ -9,7 +9,7 @@ import { SIGNED_OUT, authCall, loginHref, setUser, useSession } from '../auth';
 import { Link, navigate } from '../router';
 import { Icon } from './Icon';
 
-type Current = 'DS-001' | 'DS-002' | 'DS-003' | 'DS-004' | 'DS-005' | 'DS-006' | 'DS-007' | 'DS-008' | 'DS-013';
+type Current = 'DS-001' | 'DS-002' | 'DS-003' | 'DS-004' | 'DS-005' | 'DS-006' | 'DS-007' | 'DS-008' | 'DS-010' | 'DS-013';
 
 /** `current`: the view, for aria-current and for where sign-in goes back to; `id`: the sesizare of DS-002. */
 export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; brandH1: boolean; current?: Current; id?: number }) {
@@ -29,6 +29,7 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
     setUser(null);
     navigate('/', { toast: SIGNED_OUT });
   };
+  const accountItem = <Link key="me" href="/me/profile" aria-current={cur('DS-010')}><Icon id="i-user" />Contul meu</Link>;
   const signOutItem = <a key="out" className="menu-out" href="/" onClick={signOut}><Icon id="i-login" />Ieși din cont</a>;
 
   // A choice in a menu closes it, also when the view stays the same (a native <details> stays open otherwise)
@@ -43,7 +44,7 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
 
   if (!desktop) {
     // Phone: one menu (a native <details>, PATTERN-005), from the moment the session is known: Hartă, then the account's items
-    const items = user ? [signOutItem]
+    const items = user ? [accountItem, signOutItem]
       : user === null && !onAuth && current ? [<Link key="in" href={loginHref(current, id)}><Icon id="i-login" />Intră în cont</Link>] : [];
     return (
       <header className="appbar">{brand}
@@ -80,7 +81,7 @@ export function AppBar({ desktop, brandH1, current, id }: { desktop: boolean; br
           {user.role === 'cetatean' && <Link className="btn btn-primary" href="/report"><Icon id="i-plus" />Raportează o problemă</Link>}
           <details className="menu-wrap">
             <summary className="avatar" aria-label="Contul meu"><Icon id="i-user" /></summary>
-            <nav className="menu" aria-label="Contul meu" onClick={closeMenu}>{signOutItem}</nav>
+            <nav className="menu" aria-label="Contul meu" onClick={closeMenu}>{accountItem}{signOutItem}</nav>
           </details>
         </>) : user === null && !onAuth ? (
           // As in the mock: after sign-in, back to reporting (PATTERN-004)
