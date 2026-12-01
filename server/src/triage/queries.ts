@@ -42,7 +42,7 @@ export async function saveChange(c: pg.ClientBase, ch: NewChange, now: Date): Pr
   await c.query(
     `INSERT INTO notification_events (user_id, change_id, created_at)
      SELECT DISTINCT f.user_id, $2::int, $3::timestamptz FROM follows f JOIN users u ON u.id = f.user_id
-     WHERE (f.sesizare_id = $1 OR f.sesizare_id IN (SELECT m.id FROM sesizari m WHERE m.merged_into_id = $1)) AND u.role = 'cetatean'`,
+     WHERE (f.sesizare_id = $1 OR f.sesizare_id IN (SELECT m.id FROM sesizari m WHERE m.merged_into_id = $1)) AND u.role = 'cetatean' AND u.notify`,
     [ch.sesizareId, r!.id, now]);
 }
 

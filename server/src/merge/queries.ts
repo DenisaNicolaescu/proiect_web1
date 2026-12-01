@@ -131,5 +131,5 @@ async function step(c: pg.ClientBase, s: Step, now: Date): Promise<void> {
   await c.query('UPDATE sesizari SET status = $2, merged_into_id = $3 WHERE id = $1', [s.id, s.to, s.intoId]);
   await c.query(
     `INSERT INTO notification_events (user_id, change_id, created_at)
-     SELECT f.user_id, $2, $3 FROM follows f JOIN users u ON u.id = f.user_id WHERE f.sesizare_id = $1 AND u.role = 'cetatean'`, [s.id, h!.id, now]);
+     SELECT f.user_id, $2, $3 FROM follows f JOIN users u ON u.id = f.user_id WHERE f.sesizare_id = $1 AND u.role = 'cetatean' AND u.notify`, [s.id, h!.id, now]);
 }

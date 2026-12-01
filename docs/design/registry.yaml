@@ -154,6 +154,7 @@ designs:
       respinsă (with the reason), redeschisă (with the reason; the termen starts again, D-015), unită cu #M and unire anulată (only the followers of the secondary, Q-024).
       Footer: why you get it, "Oprește emailurile de notificare" → the unsubscribe page of DS-010 (D-019), "Setările contului" → DS-010. HTML and plain-text versions;
       friendly tone, "tu"; dark theme as in clients that follow it. Sent only to Cetățean accounts: Operators and Admins do not follow (D-022).
+      Built in Bucata 13 (server/src/notifications/email.ts, the job in job.ts): an email, not a view of the client, so no screenshots; the mock stays the design (Q-080).
       States: 5 changes, one change (unmerge), 10 changes, over 10 changes, images not loaded, nothing sent, long text.
     brief: Notificări prin email la schimbări de status, din job, cu grupare
 

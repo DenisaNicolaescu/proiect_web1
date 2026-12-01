@@ -4,12 +4,13 @@
 import nodemailer from 'nodemailer';
 import { firstName } from '@proiect/shared';
 
-export interface MailMessage { to: string; subject: string; text: string }
+/** `html` is for the notification email (DS-014), which has both versions; the account emails are plain text (D-026). */
+export interface MailMessage { to: string; subject: string; text: string; html?: string }
 export type Mail = (message: MailMessage) => Promise<void>;
 
 export function smtpMail({ host, port, from }: { host: string; port: number; from: string }): Mail {
   const transport = nodemailer.createTransport({ host, port, secure: port === 465 });
-  return async ({ to, subject, text }) => { await transport.sendMail({ from, to, subject, text }); };
+  return async ({ to, subject, text, html }) => { await transport.sendMail({ from, to, subject, text, html }); };
 }
 
 const SIGNATURE = '\n\nHarta sesizărilor · Cartierul Tineretului, Sibiu';

@@ -2,6 +2,7 @@
 import pg from 'pg';
 import { smtpMail } from './accounts/mail.js';
 import { buildServer } from './app.js';
+import { startNotificationJob } from './notifications/job.js';
 
 const port = Number(process.env.PORT);
 if (!Number.isInteger(port) || port <= 0) {
@@ -24,7 +25,8 @@ const db = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 // Only errors (D-039): the request lines would log the visitors' IP addresses
 const mail = smtpMail({ host: smtpHost!, port: Number(smtpPort), from: from! });
 const app = buildServer({ db, logger: { level: 'error' }, mail, appUrl: appUrl!.replace(/\/$/, '') });
-app.addHook('onClose', () => db.end());
+const stopJob = startNotificationJob({ db, mail, appUrl: appUrl!.replace(/\/$/, '') }); // D-032: every minute
+app.addHook('onClose', async () => { stopJob(); await db.end(); });
 app.listen({ port, host: '127.0.0.1' }).then(
   (address) => console.log(`Serverul ascultă pe ${address}`),
   (err: unknown) => { console.error(err); process.exit(1); },
